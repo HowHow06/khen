@@ -1,7 +1,9 @@
 /**
  * Maps line numbers in the lyrics to their corresponding slide indices
- * This enables the scroll-to-slide functionality when text changes
+ * This enables the scroll-to-slide functionality when text changes.
+ * The mappings are read from the slide plan (see slide-planner.ts).
  */
+import type { SlidePlan } from "./slide-planner";
 
 export interface LineToSlideMapping {
   lineNumber: number;
@@ -24,9 +26,39 @@ export enum LineType {
   SKIPPED = "skipped", // line was merged into previous slide
 }
 
+/**
+ * One mapping per planned line. `lineNumber` is the 0-based index among the
+ * rendered lines; `slideIndex` is 1-based (0: no slide yet), plus `slideOffset`.
+ */
+export function getLineMappingsFromPlan(
+  plan: SlidePlan,
+  slideOffset = 0,
+): LineToSlideMapping[] {
+  return plan.lines.map((line) => {
+    const slideIndex = slideOffset + line.slideNumber;
+    return {
+      lineNumber: line.lineIndex,
+      slideIndex,
+      slideId: `slide-${slideIndex}`,
+      sectionName: line.sectionName,
+      isSpecialLine: line.role !== "normal" && line.role !== "skipped",
+      lineType: line.role as LineType,
+    };
+  });
+}
+
 export class LineToSlideMapper {
   private mappings: LineToSlideMapping[] = [];
   public currentSlideIndex = 0; // one based index, if zero means no slide
+
+  /**
+   * Record every line of a slide plan. Slide indices continue from the
+   * mappings already recorded, unless the mapper was cleared.
+   */
+  recordPlan(plan: SlidePlan): void {
+    this.mappings.push(...getLineMappingsFromPlan(plan, this.currentSlideIndex));
+    this.currentSlideIndex += plan.slides.length;
+  }
 
   /**
    * Record that a line maps to a specific slide
