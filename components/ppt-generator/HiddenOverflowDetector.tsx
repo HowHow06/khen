@@ -1,7 +1,11 @@
 "use client";
 
 import { PRESET_CONTENT_BOUNDS } from "@/lib/constant/content-bounds";
-import { useTextOverflowDetection } from "@/lib/hooks/use-text-overflow-detection";
+import {
+  NO_OVERFLOW_SLIDES,
+  NO_OVERFLOW_WARNINGS,
+  useTextOverflowDetection,
+} from "@/lib/hooks/use-text-overflow-detection";
 import { InternalPresentation } from "@/lib/react-pptx-preview/normalizer";
 import { LineToSlideMapper } from "@/lib/utils/ppt-generator/line-to-slide-mapper";
 import { generatePreviewConfig } from "@/lib/utils/ppt-generator/ppt-preview";
@@ -36,8 +40,8 @@ const HiddenOverflowDetector = () => {
   useEffect(() => {
     if (!mainText.trim()) {
       setPreviewConfig(undefined);
-      setOverflowWarnings([]);
-      setOverflowSlideIndices(new Set());
+      setOverflowWarnings(NO_OVERFLOW_WARNINGS);
+      setOverflowSlideIndices(NO_OVERFLOW_SLIDES);
       return;
     }
 

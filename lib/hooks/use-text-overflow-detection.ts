@@ -17,6 +17,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const MEASUREMENT_SLIDE_WIDTH = 800; // Fixed reference width in pixels
 
 /**
+ * Shared "nothing found" values. Resetting state to a fresh `[]` or `new Set()`
+ * is a state change every time, which re-renders the form and can loop until
+ * React stops it ("Maximum update depth exceeded"). Reusing one instance makes
+ * a repeated reset a no-op.
+ */
+export const NO_OVERFLOW_WARNINGS: LyricWarning[] = [];
+export const NO_OVERFLOW_SLIDES: Set<number> = new Set();
+
+/**
  * Measures text objects in a previewConfig for horizontal overflow (text wrapping).
  * Uses a hidden off-screen container to render text with matching styles
  * and checks if any single text part wraps to multiple lines.
@@ -35,10 +44,10 @@ export const useTextOverflowDetection = ({
   /** Pre-computed content-box width in px per slide (0-based). null = no constraint. */
   contentWidthPxBySlideIdx?: (number | null)[];
 }) => {
-  const [overflowWarnings, setOverflowWarnings] = useState<LyricWarning[]>([]);
-  const [overflowSlideIndices, setOverflowSlideIndices] = useState<Set<number>>(
-    new Set(),
-  );
+  const [overflowWarnings, setOverflowWarnings] =
+    useState<LyricWarning[]>(NO_OVERFLOW_WARNINGS);
+  const [overflowSlideIndices, setOverflowSlideIndices] =
+    useState<Set<number>>(NO_OVERFLOW_SLIDES);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Create hidden container on mount
@@ -61,8 +70,8 @@ export const useTextOverflowDetection = ({
 
   const measureOverflow = useCallback(() => {
     if (!previewConfig || !containerRef.current) {
-      setOverflowWarnings([]);
-      setOverflowSlideIndices(new Set());
+      setOverflowWarnings(NO_OVERFLOW_WARNINGS);
+      setOverflowSlideIndices(NO_OVERFLOW_SLIDES);
       return;
     }
 
@@ -257,8 +266,8 @@ export const useTextOverflowDetection = ({
   // Run measurement when previewConfig changes (debounced)
   useEffect(() => {
     if (!previewConfig) {
-      setOverflowWarnings([]);
-      setOverflowSlideIndices(new Set());
+      setOverflowWarnings(NO_OVERFLOW_WARNINGS);
+      setOverflowSlideIndices(NO_OVERFLOW_SLIDES);
       return;
     }
 
