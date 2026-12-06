@@ -738,7 +738,7 @@ exports[`golden slide output slide-scope font override applies to one slide only
   "slide 3 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
   [x=0% y=26% 50pt Microsoft YaHei #FFFFFF bold center] 我心向祢
   [x=0% y=39% 31pt Ebrima #ffffff bold center] wo xin xiang ni
-  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 献上感谢
+  [x=0% y=56% 50pt Microsoft YaHei #FFFFFF bold center] 献上感谢
   [x=0% y=69% 31pt Ebrima #ffffff bold center] xian shang gan xie",
   "slide 4 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
   [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 无人能相比

@@ -43,7 +43,8 @@ export type BooleanSettingItemMetaType = {
 };
 export type NumberSettingItemMetaType = {
   fieldType: SETTING_FIELD_TYPE.NUMBER;
-  defaultValue: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.NUMBER];
+  // undefined only for optional settings without a default (e.g. textboxFontSize)
+  defaultValue: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.NUMBER] | undefined;
   rangeMin?: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.NUMBER];
   rangeMax?: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.NUMBER];
   step?: number;

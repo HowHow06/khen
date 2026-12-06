@@ -68,8 +68,10 @@ function computeDiff(
         diff[key] = nestedDiff;
       }
     } else {
-      // Compare primitive values
-      if (currentValue !== presetValue) {
+      // Compare primitive values. null and undefined both mean "unset"
+      // (an optional field cleared in the form is stored as null).
+      const isBothUnset = currentValue == null && presetValue == null;
+      if (currentValue !== presetValue && !isBothUnset) {
         diff[key] = currentValue;
       }
     }

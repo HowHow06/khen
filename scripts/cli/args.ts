@@ -6,7 +6,8 @@ export type CliCommand =
   | "generate"
   | "batch"
   | "presets"
-  | "override-schema";
+  | "override-schema"
+  | "derive-live";
 
 export type ParsedCliArgs = {
   command: CliCommand;
@@ -15,6 +16,7 @@ export type ParsedCliArgs = {
   autoPinyin: boolean;
   config?: string;
   output: string;
+  out?: string;
   filename?: string;
   preset?: string;
   previewGrid?: string;
@@ -36,6 +38,7 @@ const commands = new Set<CliCommand>([
   "batch",
   "presets",
   "override-schema",
+  "derive-live",
 ]);
 
 export function parseCliArgs(argv: string[]): ParsedCliArgs {
@@ -53,6 +56,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       "auto-pinyin": { type: "boolean", short: "y", default: false },
       config: { type: "string", short: "c" },
       output: { type: "string", short: "o", default: "." },
+      out: { type: "string" },
       filename: { type: "string", short: "f" },
       preset: { type: "string" },
       "preview-grid": { type: "string" },
@@ -76,6 +80,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     autoPinyin: values["auto-pinyin"] as boolean,
     config: values.config as string | undefined,
     output: values.output as string,
+    out: values.out as string | undefined,
     filename: values.filename as string | undefined,
     preset: values.preset as string | undefined,
     previewGrid: values["preview-grid"] as string | undefined,
@@ -106,6 +111,7 @@ Commands:
   presets     List available preset aliases
   override-schema
               Print the inline JSON override schema
+  derive-live Derive a live lyrics baseline from the onsite file given by --main
 
 Options:
   --main, -m              Path to main lyrics file
@@ -116,6 +122,7 @@ Options:
   --config, -c            Settings JSON file
   --output, -o            Output directory (default: current directory)
   --filename, -f          Output filename without extension
+  --out                   (derive-live) File to write the live lyrics to (default: stdout)
   --preview-grid          Path to write preview PNG
   --report                Path to write report JSON
   --json                  Print report JSON to stdout only when --report is not set

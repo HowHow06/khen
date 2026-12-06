@@ -144,9 +144,7 @@ async function loadSettings(
   configPath: string | undefined,
   presetName: string | undefined,
 ): Promise<{ settings: PptSettingsStateType; presetId: string | null }> {
-  let settings = runtime.combineWithDefaultSettings(
-    {} as PptSettingsStateType,
-  );
+  let settings = runtime.combineWithDefaultSettings({} as PptSettingsStateType);
   let presetId: string | null = null;
 
   if (presetName) {
@@ -164,7 +162,10 @@ async function loadSettings(
     const userSettings = JSON.parse(
       await readFile(configPath, "utf-8"),
     ) as PptSettingsStateType;
-    settings = runtime.deepMerge(settings, userSettings) as PptSettingsStateType;
+    settings = runtime.deepMerge(
+      settings,
+      userSettings,
+    ) as PptSettingsStateType;
   }
 
   return { settings, presetId };
@@ -177,7 +178,10 @@ async function loadLyrics(
   const mainText = await readFile(options.main, "utf-8");
 
   if (options.secondary) {
-    return { mainText, secondaryText: await readFile(options.secondary, "utf-8") };
+    return {
+      mainText,
+      secondaryText: await readFile(options.secondary, "utf-8"),
+    };
   }
 
   if (options.autoPinyin) {
@@ -233,7 +237,8 @@ function resolveSectionPresets(
         type: "error",
         code: "SECTION_PRESET_AMBIGUOUS",
         message: `--section-preset "${value}" matches ${matches.length} songs with the same name (songs ${matches.map((song) => song.number).join(", ")}).`,
-        suggestion: "Select the song by number instead, once for each song that needs the preset.",
+        suggestion:
+          "Select the song by number instead, once for each song that needs the preset.",
       });
       continue;
     }
@@ -250,17 +255,39 @@ function getEffectivePreset(
   sectionPrefix: string,
 ): string | null {
   const general = settings.general as Record<string, any>;
-  const sectionGeneral = (settings.section as Record<string, any> | undefined)?.[
-    `${sectionPrefix}${songNumber}`
-  ]?.general;
+  const sectionGeneral = (
+    settings.section as Record<string, any> | undefined
+  )?.[`${sectionPrefix}${songNumber}`]?.general;
   const usesOwnSettings =
     general.useDifferentSettingForEachSection === true &&
     sectionGeneral !== undefined &&
     !sectionGeneral.useMainSectionSettings;
 
+  // An unset preset is stored as an empty string.
   return (
-    (usesOwnSettings ? sectionGeneral.presetChosen : general.presetChosen) ??
+    (usesOwnSettings ? sectionGeneral.presetChosen : general.presetChosen) ||
     null
+  );
+}
+
+/**
+ * Song settings that only name the preset the deck already uses change
+ * nothing, so it does not matter that they are ignored.
+ */
+function onlyRepeatsDeckPreset(
+  songSettings: Record<string, any>,
+  deckPreset: unknown,
+): boolean {
+  const { general, ...otherCategories } = songSettings;
+  const {
+    presetChosen,
+    useMainSectionSettings: _unused,
+    ...otherGeneral
+  } = general ?? {};
+  return (
+    Object.keys(otherCategories).length === 0 &&
+    Object.keys(otherGeneral).length === 0 &&
+    (presetChosen === undefined || presetChosen === deckPreset)
   );
 }
 
@@ -355,12 +382,16 @@ async function prepareWorkflow(
     const sectionGeneral = (settings.section as Record<string, any>)?.[
       `${SECTION_PREFIX}${song.number}`
     ]?.general;
-    const hasOwnSettings =
-      sectionOverwrites.get(`${SECTION_PREFIX}${song.number}`) != null;
+    const ownSettings = sectionOverwrites.get(
+      `${SECTION_PREFIX}${song.number}`,
+    );
+    const isIgnored =
+      general.useDifferentSettingForEachSection !== true ||
+      sectionGeneral?.useMainSectionSettings;
     if (
-      hasOwnSettings &&
-      (general.useDifferentSettingForEachSection !== true ||
-        sectionGeneral?.useMainSectionSettings)
+      ownSettings != null &&
+      isIgnored &&
+      !onlyRepeatsDeckPreset(ownSettings, general.presetChosen)
     ) {
       diagnostics.push({
         type: "error",
@@ -381,7 +412,8 @@ async function prepareWorkflow(
     mainRenderedLines: lyrics.getRenderedLines(mainDocument),
     secondaryRenderedLines: lyrics.getRenderedLines(secondaryDocument),
     settings,
-    globalPresetId: (settings.general as Record<string, any>).presetChosen ?? globalPresetId,
+    globalPresetId:
+      (settings.general as Record<string, any>).presetChosen || globalPresetId,
     presetBySong,
     diagnostics,
   };
@@ -578,12 +610,17 @@ async function runAnalysis(prepared: PreparedWorkflow) {
   );
   if (hasInputErrors) {
     // Laying out broken input only adds misleading warnings on top of the real problem.
-    return { report: buildReport(prepared, null, prepared.diagnostics), pres: null };
+    return {
+      report: buildReport(prepared, null, prepared.diagnostics),
+      pres: null,
+    };
   }
 
   const lineMapper = new runtime.LineToSlideMapper();
   const mainLines = prepared.mainRenderedLines.map((line) => line.raw);
-  const secondaryLines = prepared.secondaryRenderedLines.map((line) => line.raw);
+  const secondaryLines = prepared.secondaryRenderedLines.map(
+    (line) => line.raw,
+  );
   const { pres } = await runtime.createPptInstance({
     settingValues: prepared.settings,
     primaryLyric: mainLines.join("\n"),
@@ -601,7 +638,9 @@ async function runAnalysis(prepared: PreparedWorkflow) {
       section.slideIndices.includes(slideIdx + 1),
     )?.preset;
     const bounds = presetId ? PRESET_CONTENT_BOUNDS[presetId] : undefined;
-    return bounds ? (bounds.widthPercent / 100) * MEASUREMENT_SLIDE_WIDTH : null;
+    return bounds
+      ? (bounds.widthPercent / 100) * MEASUREMENT_SLIDE_WIDTH
+      : null;
   });
 
   const textOverflowDetector =
@@ -691,9 +730,7 @@ export function summarizeReport(report: CliReport) {
     fix: diagnostic.suggestion,
   });
   const range = (slides: number[]) =>
-    slides.length === 0
-      ? null
-      : `${slides[0]}-${slides[slides.length - 1]}`;
+    slides.length === 0 ? null : `${slides[0]}-${slides[slides.length - 1]}`;
 
   return {
     ok: report.ok,

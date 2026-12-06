@@ -130,7 +130,7 @@ export function classifyLyricLine(line: string): ClassifiedLine {
     return {
       kind: "json",
       text: trimmed,
-      isSlideScope: trimmed.includes('"$scope"') && trimmed.includes("slide"),
+      isSlideScope: isSlideScopeJson(trimmed),
     };
   }
 
@@ -139,6 +139,24 @@ export function classifyLyricLine(line: string): ClassifiedLine {
   }
 
   return { kind: "lyric", text: trimmed, issue: getLyricIssue(line, trimmed) };
+}
+
+/**
+ * A slide override is a JSON object with `"$scope":"slide"`. A line that is
+ * not valid JSON but was clearly meant as one still counts, so that it is
+ * reported as invalid JSON instead of being shown on a slide.
+ */
+function isSlideScopeJson(trimmed: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return (
+      parsed !== null &&
+      typeof parsed === "object" &&
+      (parsed as Record<string, unknown>).$scope === "slide"
+    );
+  } catch {
+    return /"\$scope"\s*:\s*"slide"/.test(trimmed);
+  }
 }
 
 function getLyricIssue(

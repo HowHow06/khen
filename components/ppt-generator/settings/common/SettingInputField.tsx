@@ -47,11 +47,20 @@ const renderInputField = (
     return (
       <Input
         {...field}
+        // optional fields without a default may hold undefined/null; keep the input controlled
+        value={field.value ?? ""}
         className="col-span-2 text-xs"
         type="number"
         min={settingItemMeta.rangeMin}
         max={settingItemMeta.rangeMax}
+        placeholder={settingItemMeta.isOptional ? "Default" : undefined}
         onChange={(event) => {
+          if (settingItemMeta.isOptional && event.target.value === "") {
+            // null (not undefined): react-hook-form falls back to the form's
+            // defaultValues when a field is set to undefined
+            field.onChange(null);
+            return;
+          }
           let value = parseFloat(event.target.value);
 
           if (settingItemMeta.rangeMin && value < settingItemMeta.rangeMin) {

@@ -36,6 +36,10 @@ const createZodSchemaFromSettingItem = (setting: BaseSettingItemMetaType) => {
             message: `The maximum value is ${setting.rangeMax}.`,
           });
         }
+        if (setting.defaultValue === undefined) {
+          // optional number without a default: a cleared form field is stored as null
+          return baseSchema.nullable();
+        }
         return baseSchema.default(setting.defaultValue);
       case "image":
         return z

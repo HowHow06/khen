@@ -36,7 +36,8 @@ const SYNTAX_ISSUE_TEXT: Record<
       'Write "---- Song name", "--- Section name" or "# Title" with a space and a name after the marker.',
   },
   MARKER_INDENTED: {
-    message: "is a marker with leading whitespace, so it is rendered as lyric text",
+    message:
+      "is a marker with leading whitespace, so it is rendered as lyric text",
     suggestion: "Remove the whitespace before the marker.",
   },
   MARKER_TRAILING_TEXT: {
@@ -50,7 +51,8 @@ const SYNTAX_ISSUE_TEXT: Record<
       'Use "@key: value" for metadata. A lyric line must not start with "@".',
   },
   JSON_UNCLOSED: {
-    message: 'starts with "{" but does not end with "}", so it is rendered as lyric text',
+    message:
+      'starts with "{" but does not end with "}", so it is rendered as lyric text',
     suggestion: "Keep the whole JSON object on one line.",
   },
 };
@@ -178,7 +180,20 @@ function validateDirective(line: ParsedLine, report: Report): void {
     return;
   }
 
-  if (!isWorkflowNoteKey(key)) {
+  if (isWorkflowNoteKey(key)) {
+    if (line.songNumber === 0) {
+      report(
+        line,
+        "error",
+        "NOTE_OUTSIDE_SONG",
+        "is a khen note before the first song, where it belongs to no song and is not reported",
+        'Move it below the "---- " line of the song it is about.',
+      );
+    }
+    return;
+  }
+
+  {
     report(
       line,
       "warning",
@@ -213,6 +228,18 @@ function validateServiceConventions(
       ? lines.length - 2
       : lines.length - 1;
 
+  const reportEmptyName = (line: ParsedLine) => {
+    if (line.text.trim() === "") {
+      report(
+        line,
+        "error",
+        "NAME_MISSING",
+        "is a marker without a name",
+        'Add the name after the marker, for example "---- Song name", "# Title" or "--- Verse 1".',
+      );
+    }
+  };
+
   for (const line of lines.slice(0, lastIndex + 1)) {
     switch (line.kind) {
       case "blank":
@@ -225,11 +252,22 @@ function validateServiceConventions(
         );
         break;
       case "song":
+        reportEmptyName(line);
         hasCover = false;
         hasSection = false;
         inSection = false;
         break;
       case "cover":
+        reportEmptyName(line);
+        if (hasCover) {
+          report(
+            line,
+            "error",
+            "TITLE_DUPLICATE",
+            'is a second "# Title" line in the same song, which adds a second cover slide',
+            'Keep one "# Title" line per song, directly below the "---- " line.',
+          );
+        }
         hasCover = true;
         inSection = false;
         break;
@@ -253,6 +291,7 @@ function validateServiceConventions(
         }
         break;
       case "section":
+        reportEmptyName(line);
         if (!hasCover) {
           report(
             line,
@@ -515,7 +554,9 @@ export function applyAcknowledgements(
           continue;
         }
         result.push({
-          type: "warning",
+          // Not a warning: whether text wraps depends on the fonts installed
+          // on the machine, so an unused acceptance must never block a run.
+          type: "info",
           code: "ALLOW_UNUSED",
           message: `Line ${acknowledgement.lineNumber} accepts ${code} for song ${song.number} (${song.name}), but that song has no ${code} warning.`,
           suggestion:

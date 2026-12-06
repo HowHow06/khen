@@ -96,6 +96,16 @@ function validateFieldValue({
     );
   };
 
+  // Optional settings without a default (e.g. textboxFontSize) accept null,
+  // meaning "unset": the web form stores a cleared field as null.
+  if (
+    value === null &&
+    setting.isOptional &&
+    setting.defaultValue === undefined
+  ) {
+    return warnings;
+  }
+
   switch (setting.fieldType) {
     case SETTING_FIELD_TYPE.TEXT:
     case SETTING_FIELD_TYPE.FONT:

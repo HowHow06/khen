@@ -1,9 +1,10 @@
 #!/usr/bin/env npx tsx
 
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { parseCliArgs, showHelp } from "./cli/args";
 import { buildVariantWorkflowOptions, parseVariant } from "./cli/batch";
+import { deriveLiveLyrics } from "./cli/derive-live";
 import { shouldPrintReportToStdout } from "./cli/output";
 import {
   analyzeWorkflow,
@@ -37,6 +38,20 @@ async function main() {
     }
 
     console.log(JSON.stringify(schema, null, 2));
+    return;
+  }
+
+  if (options.command === "derive-live") {
+    if (!options.main) {
+      throw new Error("derive-live requires --main <onsite lyrics file>.");
+    }
+    const live = deriveLiveLyrics(await readFile(options.main, "utf8"));
+    if (options.out) {
+      await mkdir(path.dirname(options.out), { recursive: true });
+      await writeFile(options.out, live);
+    } else {
+      process.stdout.write(live);
+    }
     return;
   }
 
