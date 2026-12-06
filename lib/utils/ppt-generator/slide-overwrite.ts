@@ -1,4 +1,5 @@
 import { SETTING_CATEGORY } from "@/lib/constant";
+import { classifyLyricLine } from "@/lib/lyrics/syntax";
 import { SectionSettingsType } from "@/lib/types";
 import { deepCopy, deepMerge } from "@/lib/utils/general";
 import {
@@ -26,13 +27,8 @@ function isJsonLine(line: string): boolean {
 }
 
 export function isSlideOverrideCandidateLine(line: string): boolean {
-  const trimmed = line.trim();
-  return (
-    trimmed.startsWith("{") &&
-    trimmed.endsWith("}") &&
-    trimmed.includes('"$scope"') &&
-    trimmed.includes("slide")
-  );
+  const { kind, isSlideScope } = classifyLyricLine(line);
+  return kind === "json" && isSlideScope === true;
 }
 
 export function parseSlideOverride(line: string): SlideOverride | null {

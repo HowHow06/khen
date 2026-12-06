@@ -1,24 +1,15 @@
-import { LYRIC_SECTION, SECTION_PREFIX } from "@/lib/constant";
+import { SECTION_PREFIX } from "@/lib/constant";
+import { classifyLyricLine } from "@/lib/lyrics/syntax";
 import { SectionSettingsKeyType } from "@/lib/types";
 
-/**
- * Regex to match the overwrite JSON line after a section header.
- * The JSON line is expected to start with '{' and end with '}'.
- */
-const OVERWRITE_JSON_REGEX = /^\{.*\}$/;
-
-/**
- * Check if a line is a section header (starts with "----")
- */
+/** A song header: `---- Song name`. */
 function isSectionHeader(line: string): boolean {
-  return line.startsWith(LYRIC_SECTION.SECTION);
+  return classifyLyricLine(line).kind === "song";
 }
 
-/**
- * Check if a line is an overwrite JSON line.
- */
+/** A `{...}` line. */
 function isOverwriteJsonLine(line: string): boolean {
-  return OVERWRITE_JSON_REGEX.test(line.trim());
+  return classifyLyricLine(line).kind === "json";
 }
 
 /**

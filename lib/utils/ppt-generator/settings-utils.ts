@@ -6,7 +6,7 @@ import {
 } from "@/lib/constant";
 import { FieldTypeToTypeScriptType } from "@/lib/types";
 import { getBase64, getBlobFromUrl } from "@/lib/utils/general";
-import { isSlideOverrideCandidateLine } from "./slide-overwrite";
+import { classifyLyricLine } from "@/lib/lyrics/syntax";
 
 export const getBase64FromImageField = async (
   imageValue: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.IMAGE],
@@ -28,7 +28,9 @@ export const getBase64FromImageField = async (
       try {
         const fs = await import("fs/promises");
         const path = await import("path");
-        const filePath = path.join(process.cwd(), "public", image);
+        // The CLI launcher sets KHEN_PROJECT_ROOT so it works from any directory.
+        const projectRoot = process.env.KHEN_PROJECT_ROOT ?? process.cwd();
+        const filePath = path.join(projectRoot, "public", image);
         const fileBuffer = await fs.readFile(filePath);
         const ext = path.extname(image).toLowerCase();
         const mimeType = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
@@ -57,17 +59,8 @@ export const getBase64FromImageField = async (
  * Check whether the given line is any special type (empty slide, fill slide, cover, section etc.)
  */
 export function getIsNormalLine(line: string): boolean {
-  if (isSlideOverrideCandidateLine(line)) {
-    return false;
-  }
-
-  for (const key in LYRIC_SECTION) {
-    const syntax = LYRIC_SECTION[key as keyof typeof LYRIC_SECTION];
-    if (line.startsWith(syntax)) {
-      return false;
-    }
-  }
-  return true;
+  const { kind, isSlideScope } = classifyLyricLine(line);
+  return kind === "lyric" || kind === "blank" || (kind === "json" && !isSlideScope);
 }
 
 // Function overload signatures, to tell typescript that when hexColor is not undefined, the output must be string

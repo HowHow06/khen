@@ -103,6 +103,17 @@ export const generatePreviewConfig = async ({
     lineMapper,
   });
 
+  return buildPreviewConfigFromPres(pres);
+};
+
+/**
+ * Describes an already built presentation for the preview renderer and the
+ * overflow check. Reads pptxgenjs internals, so it is the only place that
+ * should.
+ */
+export const buildPreviewConfigFromPres = (
+  pres: Awaited<ReturnType<typeof createPptInstance>>["pres"],
+): InternalPresentation => {
   // 3.1 Convert to the real PptxGenJS type
   const presV2 = pres as unknown as PptxGenJSType2;
   const masterSlides = presV2.slideLayouts;

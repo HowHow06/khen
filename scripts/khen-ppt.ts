@@ -7,7 +7,9 @@ import { buildVariantWorkflowOptions, parseVariant } from "./cli/batch";
 import { shouldPrintReportToStdout } from "./cli/output";
 import {
   analyzeWorkflow,
+  checkWorkflow,
   generateWorkflow,
+  summarizeReport,
   getInlineOverrideSchema,
   listPresets,
 } from "./cli/workflow";
@@ -53,6 +55,8 @@ async function main() {
     previewGrid: options.previewGrid,
     report: options.report,
     sectionPresets: options.sectionPresets,
+    strict: options.strict,
+    failOnWarning: options.failOnWarning,
   };
 
   if (options.command === "batch") {
@@ -93,21 +97,23 @@ async function main() {
     return;
   }
 
-  const report =
-    options.command === "analyze"
-      ? await analyzeWorkflow(workflowOptions)
-      : await generateWorkflow(workflowOptions);
+  const run = {
+    check: checkWorkflow,
+    analyze: analyzeWorkflow,
+    generate: generateWorkflow,
+  }[options.command];
+  const report = await run(workflowOptions);
 
-  if (shouldPrintReportToStdout(options.report)) {
+  if (options.summary || !shouldPrintReportToStdout(options.report)) {
+    console.log(JSON.stringify(summarizeReport(report), null, 2));
+  } else {
     console.log(JSON.stringify(report, null, 2));
-  }
-
-  if (options.failOnWarning && report.warnings.length > 0) {
-    process.exitCode = 2;
   }
 
   if (report.errors.length > 0) {
     process.exitCode = 1;
+  } else if (!report.ok) {
+    process.exitCode = 2;
   }
 }
 
