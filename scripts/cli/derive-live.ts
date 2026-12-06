@@ -4,12 +4,18 @@
  * Onsite slides show two short lines each; live slides show one longer line,
  * so adjacent lyric lines are joined when the result stays short. Settings
  * written for onsite presets are translated to their live equivalents, and
- * onsite-only content (cover tuning, `@khen-onsite-*` notes) is dropped.
+ * onsite-only content (cover tuning, `@khen-onsite-*` notes) is dropped. So
+ * is `@khen-allow`: an acknowledgement belongs to the layout it was reviewed
+ * for, and the live layout has not been reviewed.
  *
  * Lines are classified only through `parseLyrics`, so this agrees with the
  * generator and the validator on what every line is.
  */
-import { parseLyrics, ParsedLine } from "../../lib/lyrics/parse";
+import {
+  ALLOW_DIRECTIVE_KEY,
+  parseLyrics,
+  ParsedLine,
+} from "../../lib/lyrics/parse";
 
 const ONSITE_PRESET_PREFIX = "onsite";
 const LIVE_PRESET_PREFIX = "live";
@@ -116,8 +122,13 @@ function pairLyrics(lyrics: string[], out: string[]): void {
   }
 }
 
+/** Metadata that does not carry over to the live file. */
 function isOnsiteOnlyMetadata(line: ParsedLine): boolean {
-  return line.metadata?.key.startsWith(ONSITE_METADATA_PREFIX) ?? false;
+  const key = line.metadata?.key;
+  return (
+    key !== undefined &&
+    (key.startsWith(ONSITE_METADATA_PREFIX) || key === ALLOW_DIRECTIVE_KEY)
+  );
 }
 
 export function deriveLiveLyrics(onsiteText: string): string {

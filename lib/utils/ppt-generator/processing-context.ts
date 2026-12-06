@@ -147,10 +147,6 @@ export class ProcessingContext {
     this.data.isSlideOverrideStarted = true;
   }
 
-  hasPendingSlideOverride(): boolean {
-    return this.data.pendingSlideOverride !== undefined;
-  }
-
   addToCurrentSectionCoverWeight(value: number): void {
     this.data.currentSectionCoverWeight += value;
   }

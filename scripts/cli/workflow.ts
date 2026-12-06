@@ -2,8 +2,13 @@ import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { PRESET_CONTENT_BOUNDS } from "../../lib/constant/content-bounds";
 import type { LyricDiagnostic } from "../../lib/lyrics/diagnostics";
-import type { LyricsDocument, ParsedLine } from "../../lib/lyrics/parse";
+import type {
+  LyricsDocument,
+  ParsedLine,
+  ParsedSong,
+} from "../../lib/lyrics/parse";
 import type { PptSettingsStateType } from "../../lib/types";
+import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import { hydrateCliImageSettings } from "./assets";
 import {
   buildInlineOverrideSchema,
@@ -15,7 +20,7 @@ type Diagnostic = LyricDiagnostic & Record<string, unknown>;
 
 type TextOverflowDetector = (args: {
   previewConfig: any;
-  lineMappings: any[];
+  lineMappings: LineToSlideMapping[];
   mainLines: string[];
   secondaryLines: string[];
   contentWidthPxBySlideIdx?: Array<number | null>;
@@ -143,9 +148,14 @@ async function loadSettings(
   runtime: Runtime,
   configPath: string | undefined,
   presetName: string | undefined,
-): Promise<{ settings: PptSettingsStateType; presetId: string | null }> {
+): Promise<{
+  settings: PptSettingsStateType;
+  presetId: string | null;
+  diagnostics: Diagnostic[];
+}> {
   let settings = runtime.combineWithDefaultSettings({} as PptSettingsStateType);
   let presetId: string | null = null;
+  const diagnostics: Diagnostic[] = [];
 
   if (presetName) {
     presetId = resolvePresetId(presetName);
@@ -166,9 +176,23 @@ async function loadSettings(
       settings,
       userSettings,
     ) as PptSettingsStateType;
+
+    // The config's values are merged over the preset's, but its presetChosen
+    // would only rename the preset: the slides still start from --preset.
+    const configPreset = userSettings.general?.presetChosen;
+    if (presetId && configPreset && configPreset !== presetId) {
+      settings.general.presetChosen = presetId;
+      diagnostics.push({
+        type: "warning",
+        code: "PRESET_CONFLICT_WITH_CONFIG",
+        message: `--preset asks for ${presetId}, but --config sets presetChosen to ${configPreset}, and --preset wins: the slides start from ${presetId} with the config's other values on top.`,
+        suggestion:
+          "Pass the preset the config names, or remove presetChosen from the config file.",
+      });
+    }
   }
 
-  return { settings, presetId };
+  return { settings, presetId, diagnostics };
 }
 
 async function loadLyrics(
@@ -248,26 +272,50 @@ function resolveSectionPresets(
   return { presetBySong, diagnostics };
 }
 
+/** The `general` settings of one song, after every override is applied. */
+function getSongGeneralSettings(
+  settings: PptSettingsStateType,
+  songNumber: number,
+  sectionPrefix: string,
+): Record<string, any> | undefined {
+  return (settings.section as Record<string, any> | undefined)?.[
+    `${sectionPrefix}${songNumber}`
+  ]?.general;
+}
+
+/**
+ * A song is laid out with its own settings only when the deck enables
+ * per-song settings and the song does not opt back into the deck's.
+ */
+function songUsesOwnSettings(
+  settings: PptSettingsStateType,
+  songNumber: number,
+  sectionPrefix: string,
+): boolean {
+  const sectionGeneral = getSongGeneralSettings(
+    settings,
+    songNumber,
+    sectionPrefix,
+  );
+  return (
+    settings.general.useDifferentSettingForEachSection === true &&
+    sectionGeneral !== undefined &&
+    !sectionGeneral.useMainSectionSettings
+  );
+}
+
 /** The preset a song's slides are laid out with, after every override is applied. */
 function getEffectivePreset(
   settings: PptSettingsStateType,
   songNumber: number,
   sectionPrefix: string,
 ): string | null {
-  const general = settings.general as Record<string, any>;
-  const sectionGeneral = (
-    settings.section as Record<string, any> | undefined
-  )?.[`${sectionPrefix}${songNumber}`]?.general;
-  const usesOwnSettings =
-    general.useDifferentSettingForEachSection === true &&
-    sectionGeneral !== undefined &&
-    !sectionGeneral.useMainSectionSettings;
+  const presetChosen = songUsesOwnSettings(settings, songNumber, sectionPrefix)
+    ? getSongGeneralSettings(settings, songNumber, sectionPrefix)?.presetChosen
+    : settings.general.presetChosen;
 
   // An unset preset is stored as an empty string.
-  return (
-    (usesOwnSettings ? sectionGeneral.presetChosen : general.presetChosen) ||
-    null
-  );
+  return presetChosen || null;
 }
 
 /**
@@ -295,7 +343,7 @@ type PreparedWorkflow = {
   runtime: Runtime;
   options: WorkflowOptions;
   mainDocument: LyricsDocument;
-  /** Lines the generator works on: settings lines removed. Index = generator line index. */
+  /** Lines the generator works on: settings and `@khen-*` lines removed. Index = generator line index. */
   mainRenderedLines: ParsedLine[];
   secondaryRenderedLines: ParsedLine[];
   settings: PptSettingsStateType;
@@ -325,6 +373,19 @@ async function prepareWorkflow(
     }),
     ...(validateInlineOverrides(mainText) as Diagnostic[]),
   ];
+  const hasSlideContent = mainDocument.lines.some(
+    (line) => line.kind === "cover" || line.kind === "lyric",
+  );
+  if (!hasSlideContent) {
+    diagnostics.push({
+      type: "error",
+      code: "NO_CONTENT",
+      message: `${options.main} has nothing to put on a slide: it has no cover line and no lyric line.`,
+      suggestion:
+        "Check that the path names the lyrics file you meant, or add songs to it (a ---- Song line, a # Title line and lyric lines).",
+      contentType: "main",
+    });
+  }
   if (options.secondary) {
     diagnostics.push(
       ...lyrics
@@ -343,8 +404,12 @@ async function prepareWorkflow(
   );
   diagnostics.push(...sectionPresets.diagnostics);
 
-  const { settings: baseSettings, presetId: globalPresetId } =
-    await loadSettings(runtime, options.config, options.preset);
+  const {
+    settings: baseSettings,
+    presetId: globalPresetId,
+    diagnostics: settingsDiagnostics,
+  } = await loadSettings(runtime, options.config, options.preset);
+  diagnostics.push(...settingsDiagnostics);
   await hydrateCliImageSettings(baseSettings, PROJECT_ROOT);
   if (options.sectionPresets.length > 0) {
     baseSettings.general.useDifferentSettingForEachSection = true;
@@ -401,20 +466,13 @@ async function prepareWorkflow(
       song.number,
       getEffectivePreset(settings, song.number, SECTION_PREFIX),
     );
-    const general = settings.general as Record<string, any>;
-    const sectionGeneral = (settings.section as Record<string, any>)?.[
-      `${SECTION_PREFIX}${song.number}`
-    ]?.general;
     const ownSettings = sectionOverwrites.get(
       `${SECTION_PREFIX}${song.number}`,
     );
-    const isIgnored =
-      general.useDifferentSettingForEachSection !== true ||
-      sectionGeneral?.useMainSectionSettings;
     if (
       ownSettings != null &&
-      isIgnored &&
-      !onlyRepeatsDeckPreset(ownSettings, general.presetChosen)
+      !songUsesOwnSettings(settings, song.number, SECTION_PREFIX) &&
+      !onlyRepeatsDeckPreset(ownSettings, settings.general.presetChosen)
     ) {
       diagnostics.push({
         type: "error",
@@ -444,16 +502,29 @@ async function prepareWorkflow(
 
 const PROJECT_ROOT = path.resolve(__dirname, "..", "..");
 
+/** A song's report entry without slides: the same whether or not slides were laid out. */
+function describeSong(
+  prepared: PreparedWorkflow,
+  song: ParsedSong,
+): Omit<CliReport["sections"][number], "slideIndices"> {
+  return {
+    index: song.number,
+    name: song.name,
+    preset: prepared.presetBySong.get(song.number) ?? prepared.globalPresetId,
+  };
+}
+
 function buildSectionsReport(
   prepared: PreparedWorkflow,
   slideCount: number,
-  lineMappings: any[],
+  lineMappings: LineToSlideMapping[],
 ): CliReport["sections"] {
   const songMappings = lineMappings.filter(
     (mapping) => mapping.lineType === "section",
   );
+  const { songs } = prepared.mainDocument;
 
-  if (songMappings.length === 0) {
+  if (songs.length === 0) {
     return [
       {
         index: 1,
@@ -464,21 +535,16 @@ function buildSectionsReport(
     ];
   }
 
-  return songMappings.map((mapping, index) => {
-    const songNumber = index + 1;
+  return songs.map((song, index) => {
+    const mapping = songMappings[index];
     const nextSong = songMappings[index + 1];
-    const startSlide = Math.max(1, mapping.slideIndex + 1);
+    const startSlide = Math.max(1, (mapping?.slideIndex ?? 0) + 1);
     const endSlide = nextSong
       ? Math.max(startSlide, nextSong.slideIndex)
       : slideCount;
 
     return {
-      index: songNumber,
-      name: (mapping.sectionName || `Section ${songNumber}`)
-        .replace(/^\d+(?:\.\d+)*\.?\s*/, "")
-        .replace(/\*\s*$/, "")
-        .trim(),
-      preset: prepared.presetBySong.get(songNumber) ?? prepared.globalPresetId,
+      ...describeSong(prepared, song),
       slideIndices: Array.from(
         { length: endSlide - startSlide + 1 },
         (_, offset) => startSlide + offset,
@@ -487,17 +553,31 @@ function buildSectionsReport(
   });
 }
 
+const OVERFLOW_SUGGESTIONS: Record<string, string> = {
+  TEXT_WRAP:
+    "Shorten the line or split it into two lines. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+  TEXT_NEAR_BOUNDARY:
+    "Shorten the line or split it into two lines. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+};
+
 /**
- * The overflow check numbers lines by their position among rendered lines.
- * Reports use the line number in the file, so the two are translated here.
+ * Turns a warning from the overflow check into a report diagnostic: adds a
+ * suggestion when the check gave none, and translates line numbers. The check
+ * numbers lines by their position among rendered lines; reports use the line
+ * number in the file.
  */
-function toFileLineNumbers(
+function toReportDiagnostic(
   warning: Record<string, any>,
   prepared: PreparedWorkflow,
 ): Diagnostic {
+  const suggestion: string | undefined =
+    warning.suggestion ?? OVERFLOW_SUGGESTIONS[warning.code];
+  const withSuggestion = (
+    suggestion ? { ...warning, suggestion } : warning
+  ) as Diagnostic;
   const renderedLineNumber = warning.lineNumber;
   if (typeof renderedLineNumber !== "number") {
-    return warning as Diagnostic;
+    return withSuggestion;
   }
   const usesSecondaryFile =
     warning.contentType === "secondary" && prepared.options.secondary;
@@ -508,7 +588,7 @@ function toFileLineNumbers(
     lines[renderedLineNumber - 1]?.lineNumber ?? renderedLineNumber;
 
   return {
-    ...warning,
+    ...withSuggestion,
     lineNumber: fileLineNumber,
     // An acknowledgement is looked up by the main line that produced the slide.
     mainLineNumber:
@@ -527,7 +607,7 @@ function buildReport(
   prepared: PreparedWorkflow,
   rendered: {
     slideCount: number;
-    lineMappings: any[];
+    lineMappings: LineToSlideMapping[];
     overflowSlideIndices: number[];
   } | null,
   diagnostics: Diagnostic[],
@@ -550,9 +630,11 @@ function buildReport(
 
   return {
     version: 2,
-    ok:
-      errors.length === 0 &&
-      (options.failOnWarning !== true || warnings.length === 0),
+    ok: !restored.some((item) =>
+      runtime.lyrics.isBlocking(item, {
+        failOnWarning: options.failOnWarning === true,
+      }),
+    ),
     rendered: rendered !== null,
     input: {
       main: options.main,
@@ -579,9 +661,7 @@ function buildReport(
     sections: rendered
       ? buildSectionsReport(prepared, rendered.slideCount, lineMappings)
       : mainDocument.songs.map((song) => ({
-          index: song.number,
-          name: song.name,
-          preset: prepared.presetBySong.get(song.number) ?? null,
+          ...describeSong(prepared, song),
           slideIndices: [],
         })),
     notes: mainDocument.songs.flatMap((song) =>
@@ -591,7 +671,7 @@ function buildReport(
         ...note,
       })),
     ),
-    lineMappings: lineMappings.map((mapping: any) => ({
+    lineMappings: lineMappings.map((mapping) => ({
       lineNumber:
         prepared.mainRenderedLines[mapping.lineNumber]?.lineNumber ??
         mapping.lineNumber + 1,
@@ -687,7 +767,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     [
       ...prepared.diagnostics,
       ...overflowResult.warnings.map((warning) =>
-        toFileLineNumbers(warning, prepared),
+        toReportDiagnostic(warning, prepared),
       ),
     ],
   );
@@ -716,7 +796,8 @@ export async function analyzeWorkflow(
 
 /**
  * Analyzes first and writes the PPTX last, and only when the report is ok.
- * A failed run therefore never leaves a deck behind that looks finished.
+ * A blocked run writes no PPTX and leaves `outputs.pptx` unset; a file an
+ * earlier run wrote to the same path is not touched.
  */
 export async function generateWorkflow(
   options: WorkflowOptions,

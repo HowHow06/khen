@@ -6,6 +6,7 @@ import { useLocalStoragePersistence } from "@/lib/hooks/use-local-storage-persis
 import useMemoizedSettingsValues from "@/lib/hooks/use-memoized-settings-values";
 import usePptSettingsDynamicTextboxCount from "@/lib/hooks/use-ppt-settings-dynamic-textbox-count";
 import usePptSettingsSections from "@/lib/hooks/use-ppt-settings-sections";
+import { removeLinesNotRendered } from "@/lib/lyrics/parse";
 import { settingsSchema } from "@/lib/schemas";
 import { PptSettingsStateType, SelectionItemsType } from "@/lib/types";
 import { toNormalCase, traverseAndCollect } from "@/lib/utils/general";
@@ -14,7 +15,6 @@ import {
   getLyricsSummary,
   validateLyrics,
 } from "@/lib/utils/ppt-generator/lyric-validation";
-import { removeAllOverwritesFromLyrics } from "@/lib/utils/ppt-generator/lyrics-overwrite";
 import { generatePpt } from "@/lib/utils/ppt-generator/ppt-generation";
 import {
   combineWithDefaultSettings,
@@ -168,10 +168,10 @@ export const PptGeneratorFormProvider: React.FC<
         general: { ignoreSubcontent, useDifferentSettingForEachSection },
       } = submittedValues;
       const primaryLinesArray = stripSlideOverridesFromLyrics(
-        removeAllOverwritesFromLyrics(mainText),
+        removeLinesNotRendered(mainText),
       ).split("\n");
       const secondaryLinesArray = stripSlideOverridesFromLyrics(
-        removeAllOverwritesFromLyrics(secondaryText),
+        removeLinesNotRendered(secondaryText),
       ).split("\n");
       const shouldIgnoreSubcontent =
         ignoreSubcontent && !useDifferentSettingForEachSection;

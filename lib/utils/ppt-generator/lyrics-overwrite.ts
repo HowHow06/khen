@@ -1,4 +1,5 @@
 import { SECTION_PREFIX } from "@/lib/constant";
+import { removeSettingsLines } from "@/lib/lyrics/parse";
 import { classifyLyricLine } from "@/lib/lyrics/syntax";
 import { SectionSettingsKeyType } from "@/lib/types";
 
@@ -147,49 +148,18 @@ export function insertOrUpdateSectionOverwritesInLyrics(
 }
 
 /**
- * Remove all overwrite JSON lines from the lyrics.
- * This includes both global overwrites (before first section) and section-specific overwrites.
+ * Remove all overwrite JSON lines from the lyrics: the global overwrite
+ * (before the first section) and each section's overwrite (directly below its
+ * header). Everything else, `@khen-*` directives included, is kept, so this is
+ * safe for rewriting the editor text.
+ *
+ * To get the text the generator works on, use `removeLinesNotRendered`.
  *
  * @param lyrics - The current lyrics text
  * @returns The lyrics text with all overwrites removed
  */
 export function removeAllOverwritesFromLyrics(lyrics: string): string {
-  const lines = lyrics.split("\n");
-  const resultLines: string[] = [];
-  let i = 0;
-  let hasSeenSection = false;
-
-  while (i < lines.length) {
-    const currentLine = lines[i];
-
-    // Check if this is a global overwrite (JSON line before first section)
-    if (!hasSeenSection && isOverwriteJsonLine(currentLine)) {
-      // Skip global overwrite JSON line
-      i++;
-      continue;
-    }
-
-    // Track when we've seen a section
-    if (isSectionHeader(currentLine)) {
-      hasSeenSection = true;
-    }
-
-    // Check if previous line was a section header and current line is overwrite JSON
-    const prevLine =
-      resultLines.length > 0 ? resultLines[resultLines.length - 1] : null;
-    const isPrevSectionHeader = prevLine && isSectionHeader(prevLine);
-
-    if (isPrevSectionHeader && isOverwriteJsonLine(currentLine)) {
-      // Skip this overwrite JSON line
-      i++;
-      continue;
-    }
-
-    resultLines.push(currentLine);
-    i++;
-  }
-
-  return resultLines.join("\n");
+  return removeSettingsLines(lyrics);
 }
 
 /**

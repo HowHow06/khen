@@ -78,7 +78,7 @@ npx tsx scripts/khen-ppt.ts analyze \
 
 ### `generate`
 
-Runs the same analysis and writes the PPTX last, only when the report is ok (no errors, and no unacknowledged warnings when `--fail-on-warning` is set). A failed run never leaves a deck behind.
+Runs the same analysis and writes the PPTX last, only when the report is ok (no errors, and no unacknowledged warnings when `--fail-on-warning` is set). A blocked run writes no PPTX, and `outputs.pptx` is absent from its report. A PPTX that an earlier run wrote to the same path is left untouched, so trust `outputs.pptx`, not the contents of the output folder.
 
 ```bash
 npx tsx scripts/khen-ppt.ts generate \
@@ -118,7 +118,7 @@ All variants read the same file. Deck and song JSON in that file (for example `"
 
 ### `derive-live`
 
-Derives a live lyrics baseline from an onsite file. Adjacent lyric lines are joined when the result stays short (20 characters for mostly-Chinese lines, 50 otherwise), onsite preset IDs in JSON are translated to live ones, `cover` settings and literal `\n` title breaks are dropped, and `@khen-onsite-*` lines are removed. Blank lines are dropped.
+Derives a live lyrics baseline from an onsite file. Adjacent lyric lines are joined when the result stays short (20 characters for mostly-Chinese lines, 50 otherwise), onsite preset IDs in JSON are translated to live ones, `cover` settings and literal `\n` title breaks are dropped, and `@khen-onsite-*` and `@khen-allow` lines are removed. An `@khen-allow` accepts a warning for the layout it was reviewed against, so the live file starts without any; review the live deck and add its own. Blank lines are dropped.
 
 ```bash
 npx tsx scripts/khen-ppt.ts derive-live \
@@ -314,11 +314,11 @@ For deeper lyric syntax details, see [PPT Generator User Guide](./PPT_GENERATOR_
 
 ### Directives
 
-Metadata lines whose key starts with `khen-` are directives for the CLI. Place them inside the song they apply to (below its `---- ` line); conventionally between the `# Title` line and the first `--- ` line.
+Metadata lines whose key starts with `khen-` are directives for the CLI. Place them inside the song they apply to (below its `---- ` line); conventionally between the `# Title` line and the first `--- ` line. Like deck and song JSON, directives are removed before slides are laid out, so they need no counterpart in a secondary file.
 
 | Directive                                   | Effect                                                                                                         |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `@khen-allow: CODE[, CODE] -- reason`       | Accepts those warning codes for this song. Accepted warnings move to `acknowledged[]` and never block. The reason is required. |
+| `@khen-allow: CODE[, CODE] -- reason`       | Accepts those warning codes for this song. Accepted warnings move to `acknowledged[]` and never block. The reason is required. `derive-live` removes it. |
 | `@khen-note: text`                          | An instruction for whoever prepares the deck. Reported in `notes[]`.                                           |
 | `@khen-onsite-note: text`                   | Same as `@khen-note`, for the onsite deck. `derive-live` removes it.                                           |
 | `@khen-live-note: text`                     | Same as `@khen-note`, for the live deck.                                                                       |
@@ -345,7 +345,7 @@ With these lines, `analyze --fail-on-warning` reports the `TEXT_WRAP` warning un
 
 ### Secondary Lyrics File
 
-Secondary lyrics are paired with main lyrics line by line. A `--secondary` file must mirror the main file: the same markers (`---- `, `# `, `--- `, `**`, `***`, `@` lines, slide overrides) on the same lines, one secondary lyric line for each main lyric line. Deck and song JSON lines are skipped on both sides and may be present or absent.
+Secondary lyrics are paired with main lyrics line by line. A `--secondary` file must mirror the main file: the same markers (`---- `, `# `, `--- `, `**`, `***`, `@` metadata lines, slide overrides) on the same lines, one secondary lyric line for each main lyric line. Deck and song JSON lines and `@khen-*` directive lines are skipped on both sides and may be present or absent. Other metadata lines, such as `@author:`, must be mirrored.
 
 The check runs per song and reports the first difference in each song:
 
@@ -380,7 +380,7 @@ Enforced rules:
 - Metadata sits between `# Title` and the first `--- ` line (`METADATA_AFTER_SECTION`).
 - Lyrics, `**` and slide overrides are inside a `--- ` section (`LYRIC_OUTSIDE_SECTION`, `SLIDE_BREAK_OUTSIDE_SECTION`, `SLIDE_OVERRIDE_OUTSIDE_SECTION`).
 - Markers have names (`NAME_MISSING`).
-- No blank lines (`BLANK_LINE`). A single final newline is fine.
+- No blank lines (`BLANK_LINE`). A final newline is not reported, but it is not harmless: see [Known Limitations](#known-limitations).
 - The file ends with `***` (`MISSING_FINAL_SONG_END`).
 - A song without any `--- ` section is a warning (`SONG_WITHOUT_SECTION`).
 - Lyric lines with punctuation are reported as info (`LYRIC_PUNCTUATION`).
@@ -660,7 +660,7 @@ Top-level fields:
 | `ok`                   | `true` when nothing blocks generation: no errors, and no unacknowledged warnings if `--fail-on-warning` is set.                      |
 | `rendered`             | `false` for `check`, and when input errors stopped the run before slides were laid out. Slide counts and indices are then empty.     |
 | `input`                | Input paths and options: `main`, `secondary`, `autoPinyin`, `preset` (the resolved deck preset ID), `sectionPresets`, `strict`.     |
-| `summary`              | `mainLineCount`, `secondaryLineCount` (lines the generator sees, without settings lines), `songCount`, `subsectionCount`, `slideCount`, `hasCover`. |
+| `summary`              | `mainLineCount`, `secondaryLineCount` (lines the generator sees, without settings and `@khen-*` lines), `songCount`, `subsectionCount`, `slideCount`, `hasCover`. |
 | `outputs`              | Paths written by the command: `pptx`, `previewGrid`, `report`.                                                                       |
 | `overflowSlideIndices` | Slide numbers where wrapped text was detected, in lyric, pinyin, translation, or cover text.                                        |
 | `sections`             | One entry per song: `index`, `name`, `preset` (the preset the song was actually laid out with), `slideIndices`.                      |
@@ -795,7 +795,9 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `SECTION_PRESET_NO_MATCH`                | error   | A `--section-preset` selector matches no song.                                             |
 | `SECTION_PRESET_AMBIGUOUS`               | error   | A `--section-preset` name matches several songs.                                           |
 | `SONG_SETTINGS_IGNORED`                  | error   | A song has its own JSON settings, but they are ignored and the deck settings are used.     |
+| `NO_CONTENT`                             | error   | The main file has no cover line and no lyric line, so there is nothing to put on a slide.   |
 | `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
+| `PRESET_CONFLICT_WITH_CONFIG`            | warning | `--preset` names one preset, `presetChosen` in the `--config` file names another; `--preset` wins and the report names it. |
 | `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
 | `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
@@ -914,6 +916,13 @@ Relevant test files:
 CI (`.github/workflows/ci.yml`) runs lint, type-check and `npm test` on every push to `main` and every pull request.
 
 `npm run test:cli` shells out to the real CLI with Playwright and writes ignored files under `tmp/khen-cli-redo/test-cli/<timestamp>`.
+
+## Known Limitations
+
+- A final newline leaves an empty last line, and the generator renders it as one extra empty slide at the end of the deck. `--strict` does not report it.
+- A slide override (`"$scope":"slide"`) placed between two lyric lines of the same slide starts a new slide at the next lyric line.
+- A slide override with no lyric line after it in its song applies to the next song's cover slide.
+- A slide-scope override that changes `lineCountPerTextbox` or `textboxCountPerContentPerSlide` can mis-paginate the following slides. Font, size and colour overrides are safe.
 
 ## Future TODOs
 

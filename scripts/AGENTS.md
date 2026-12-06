@@ -7,9 +7,10 @@ CLI, see [docs/CLI_PPT_GENERATOR_GUIDE.md](../docs/CLI_PPT_GENERATOR_GUIDE.md).
 
 ```
 bin/khen-ppt.mjs               Launcher: runs scripts/khen-ppt.ts through tsx from any directory
-lib/lyrics/                    Lyric syntax, parsing and validation (shared with the web editor)
+lib/lyrics/                    Lyric syntax, parsing and validation (also used by the web app, see below)
   syntax.ts                    classifyLyricLine: the only code that decides what a line is
-  parse.ts                     parseLyrics: lines, songs, JSON roles, @khen-allow, @khen-*-note
+  parse.ts                     parseLyrics: lines, songs, JSON roles, @khen-allow, @khen-*-note;
+                               getRenderedLines / removeLinesNotRendered: what the generator sees
   validate.ts                  validateLyricsDocument, validateSecondaryAlignment, applyAcknowledgements
   diagnostics.ts               LyricDiagnostic type and isBlocking
 scripts/
@@ -18,7 +19,7 @@ scripts/
   cli/workflow.ts              prepare, check, analyze, generate; the version 2 report; summarizeReport
   cli/inline-overrides.ts      Key/value checks for inline JSON overrides; override-schema output
   cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY
-  cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline
+  cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*)
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
   cli/assets.ts                Embeds background images from public/ into settings
@@ -39,9 +40,12 @@ layout. It is shared by all three report commands:
    `--auto-pinyin`, or is the main text again.
 2. `parseLyrics` both texts, then collect diagnostics: `validateLyricsDocument`
    (with `serviceConventions` when `--strict`), `validateInlineOverrides`,
-   errors from the secondary file, and `validateSecondaryAlignment`.
+   `NO_CONTENT` when the main file has no cover and no lyric line, errors from
+   the secondary file, and `validateSecondaryAlignment`.
 3. Resolve `--section-preset` selectors to song numbers (no match or several
-   matches is an error), load preset and `--config`, merge deck and song JSON,
+   matches is an error), load preset and `--config` (a config `presetChosen`
+   that differs from `--preset` is `PRESET_CONFLICT_WITH_CONFIG`, and the
+   report names the `--preset` id), merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
 
@@ -50,12 +54,18 @@ Then:
 - `checkWorkflow` builds the report from those diagnostics. No slides, no browser.
 - `analyzeWorkflow` stops with `rendered: false` if there is any error. Otherwise
   it lays out slides with `createPptInstance`, runs the overflow detector,
-  translates its line numbers to file line numbers (`toFileLineNumbers`) and
-  optionally renders the preview grid.
+  turns its warnings into report diagnostics (`toReportDiagnostic`: file line
+  numbers, and a suggestion for `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` when the
+  detector gave none) and optionally renders the preview grid.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
+  A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
+  earlier run wrote to the same path is left untouched.
 
-`buildReport` applies `@khen-allow` acknowledgements and splits diagnostics
-into `errors`, `warnings` (unacknowledged), `acknowledged` and `info`.
+`buildReport` applies `@khen-allow` acknowledgements, sets `ok` with
+`isBlocking` from `lib/lyrics/diagnostics.ts`, and splits diagnostics into
+`errors`, `warnings` (unacknowledged), `acknowledged` and `info`. Song names
+and presets in `sections` come from the parsed file and the resolved presets;
+only slide ranges come from the generator's line mappings.
 `khen-ppt.ts` prints the full report, or `summarizeReport` output when
 `--report` or `--summary` is given, and exits 0 (ok), 1 (errors or a thrown
 error) or 2 (not ok without errors, i.e. warnings with `--fail-on-warning`).
@@ -71,6 +81,20 @@ other module may match line prefixes (`----`, `---`, `#`, `**`, `***`, `@`,
 `{`) itself: call `classifyLyricLine` or `parseLyrics` and use `kind`,
 `jsonRole`, `metadata`, `songNumber`. This keeps the generator, the validator,
 the web editor, `derive-live` and the report in agreement about every line.
+
+Lines that are instructions to the tool are removed before slides are laid
+out: deck and song JSON lines and `@khen-*` directive lines
+(`isRemovedBeforeRendering` in `parse.ts`). They take no part in pairing a
+secondary line with a main line, so a secondary file needs no counterpart for
+them. Other metadata, such as `@author:`, stays in the rendered lines and must
+be mirrored. The CLI uses `getRenderedLines`; the web generator
+(`generatePreviewConfig`, `generatePpt`) uses `removeLinesNotRendered`, which
+is the same rule on text. `removeAllOverwritesFromLyrics` removes only the JSON
+settings lines, because the web editor uses it to rewrite the text in place.
+
+The web app uses `lib/lyrics` for parsing and settings overrides. It also
+computes `lyricWarnings` with `validateLyricsDocument`
+(`lib/utils/ppt-generator/lyric-validation.ts`), but does not display them yet.
 
 One place still matches a prefix directly and should move to `lib/lyrics` when
 touched: the secondary cover-title split in
@@ -138,6 +162,14 @@ Review the `.snap` diff before committing. Never run `-u` to make a refactor
 pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
 ## Known Limitations
+
+- A final newline leaves an empty last line, which the generator renders as one
+  extra empty slide at the end of the deck. The golden snapshots include it.
+  `--strict` does not report it.
+- A slide override placed between two lyric lines of the same slide starts a
+  new slide at the next lyric line.
+- A slide override with no lyric line after it in its song applies to the next
+  song's cover slide.
 
 - A slide-scope override that changes the number of lines per textbox or
   textboxes per slide (`lineCountPerTextbox`, `textboxCountPerContentPerSlide`)

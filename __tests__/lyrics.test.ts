@@ -13,6 +13,7 @@ import {
   getRenderedLines,
   LyricDiagnostic,
   parseLyrics,
+  removeLinesNotRendered,
   removeSettingsLines,
   validateLyricsDocument,
   validateSecondaryAlignment,
@@ -444,6 +445,65 @@ describe("parseLyrics", () => {
       expect(
         getRenderedLines(parseLyrics(input)).map((line) => line.lineNumber),
       ).toEqual([2, 4, 5, 6, 7, 8, 9]);
+    });
+
+    const withDirectives = text(
+      DECK_JSON, // 1
+      "---- Harbor", // 2
+      SONG_JSON, // 3
+      "# Harbor", // 4
+      "@author: Test Author", // 5
+      "@khen-allow: TEXT_WRAP -- fine", // 6
+      "@khen-onsite-note: sing slowly", // 7
+      "--- Verse", // 8
+      "The harbor lights", // 9
+      "***", // 10
+    );
+
+    it("removeLinesNotRendered drops settings and @khen-* lines and keeps other metadata", () => {
+      expect(removeLinesNotRendered(withDirectives)).toBe(
+        text(
+          "---- Harbor",
+          "# Harbor",
+          "@author: Test Author",
+          "--- Verse",
+          "The harbor lights",
+          "***",
+        ),
+      );
+    });
+
+    it("removeSettingsLines keeps @khen-* lines", () => {
+      expect(removeSettingsLines(withDirectives)).toBe(
+        text(
+          "---- Harbor",
+          "# Harbor",
+          "@author: Test Author",
+          "@khen-allow: TEXT_WRAP -- fine",
+          "@khen-onsite-note: sing slowly",
+          "--- Verse",
+          "The harbor lights",
+          "***",
+        ),
+      );
+    });
+
+    it("still reads the JSON line below the song line as song settings when @khen-* lines follow the title", () => {
+      const doc = parseLyrics(withDirectives);
+      expect(doc.songs[0].override).toEqual(JSON.parse(SONG_JSON));
+      expect(doc.lines[2].jsonRole).toBe("song");
+      expect(doc.songs[0].acknowledgements).toEqual([
+        { codes: ["TEXT_WRAP"], reason: "fine", lineNumber: 6 },
+      ]);
+    });
+
+    it("does not make a JSON line below a @khen-* line song settings", () => {
+      // A song's settings line is the JSON line directly below its "---- " line.
+      const doc = parseLyrics(
+        text("---- Harbor", "@khen-note: hi", '{"content":{}}', "# Harbor"),
+      );
+      expect(doc.songs[0].override).toBeNull();
+      expect(doc.lines[2].jsonRole).toBe("stray");
     });
   });
 });

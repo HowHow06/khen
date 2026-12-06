@@ -118,7 +118,7 @@ const HARBOR_ALLOWING_WRAP = text(
   "# Harbor", // 4
   "@khen-allow: TEXT_WRAP -- the long harbor line is fine", // 5
   "--- Verse", // 6
-  "The harbor lights are shining", // 7 (rendered 5)
+  "The harbor lights are shining", // 7 (rendered 4: settings and @khen-* lines are not rendered)
   "Guiding every sailor home", // 8
   "***", // 9
 );
@@ -163,6 +163,23 @@ describe("checkWorkflow", () => {
     );
     expect(report.input.preset).toBeNull();
     expect(report.sections.map((section) => section.preset)).toEqual([null]);
+  });
+
+  it.each([
+    ["an empty file", ""],
+    ["a whitespace-only file", "  \n\n\t\n"],
+  ])("reports NO_CONTENT for %s", async (_label, content) => {
+    const report = await checkWorkflow(
+      await options(content, { textOverflowDetector: mustNotRun }),
+    );
+    expect(report.ok).toBe(false);
+    expect(report.errors).toEqual([
+      expect.objectContaining({
+        code: "NO_CONTENT",
+        type: "error",
+        suggestion: expect.any(String),
+      }),
+    ]);
   });
 
   it("applies service conventions only when strict is set", async () => {
@@ -248,6 +265,37 @@ describe("section presets in the report", () => {
     ]);
     // The song's own preset is not used, and the report says so.
     expect(report.sections[1].preset).toBe("onsiteChinesePreset");
+  });
+});
+
+describe("song names in the report", () => {
+  const UNNUMBERED_SONGS = text(
+    '{"general":{"sectionsAutoNumbering":false}}',
+    "---- 10000 Reasons",
+    "# 10000 Reasons",
+    "--- Verse",
+    "Bless the Lord O my soul",
+    "***",
+    "---- Song*",
+    "# Song",
+    "--- Verse",
+    "Worship His holy name",
+    "***",
+  );
+
+  it("are the names from the file in check and analyze alike", async () => {
+    const opts = await options(UNNUMBERED_SONGS, { preset: "onsite-english" });
+    const names = (report: CliReport) =>
+      report.sections.map((section) => section.name);
+
+    expect(names(await checkWorkflow(opts))).toEqual([
+      "10000 Reasons",
+      "Song*",
+    ]);
+    expect(names(await analyzeWorkflow(opts))).toEqual([
+      "10000 Reasons",
+      "Song*",
+    ]);
   });
 });
 
@@ -374,6 +422,66 @@ describe("overflow warnings", () => {
     ]);
   });
 
+  it("gives TEXT_WRAP and TEXT_NEAR_BOUNDARY a suggestion", async () => {
+    const detector: Detector = async () => ({
+      overflowSlideIndices: [],
+      warnings: [
+        {
+          type: "warning",
+          code: "TEXT_WRAP",
+          message: "Line 4 may wrap on slide 2",
+          lineNumber: 4,
+          contentType: "main",
+          slideIndex: 2,
+        },
+        {
+          type: "warning",
+          code: "TEXT_NEAR_BOUNDARY",
+          message: "Line 5 may exceed the visible content boundary on slide 2",
+          lineNumber: 5,
+          contentType: "main",
+          slideIndex: 2,
+        },
+      ],
+    });
+    const report = await analyzeWorkflow(
+      await options(HARBOR, { textOverflowDetector: detector }),
+    );
+    expect(
+      summarizeReport(report).warnings.map(({ code, fix }) => ({ code, fix })),
+    ).toEqual([
+      {
+        code: "TEXT_WRAP",
+        fix: "Shorten the line or split it into two lines. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+      },
+      {
+        code: "TEXT_NEAR_BOUNDARY",
+        fix: "Shorten the line or split it into two lines. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+      },
+    ]);
+  });
+
+  it("keeps a suggestion the detector supplied", async () => {
+    const detector: Detector = async () => ({
+      overflowSlideIndices: [],
+      warnings: [
+        {
+          type: "warning",
+          code: "TEXT_WRAP",
+          message: "Line 4 may wrap on slide 2",
+          suggestion: "Use a smaller font.",
+          lineNumber: 4,
+          contentType: "main",
+          slideIndex: 2,
+        },
+      ],
+    });
+    const report = await analyzeWorkflow(
+      await options(HARBOR, { textOverflowDetector: detector }),
+    );
+    expect(report.warnings[0].suggestion).toBe("Use a smaller font.");
+  });
+
   it("reports line mappings with original file line numbers", async () => {
     const report = await analyzeWorkflow(await options(HARBOR));
     // Lines 1 and 3 are settings lines and produce no slide content.
@@ -399,7 +507,7 @@ describe("overflow warnings", () => {
   it("moves a warning accepted by @khen-allow from warnings to acknowledged", async () => {
     const report = await analyzeWorkflow(
       await options(HARBOR_ALLOWING_WRAP, {
-        textOverflowDetector: wrapWarningOn(5),
+        textOverflowDetector: wrapWarningOn(4),
         failOnWarning: true,
       }),
     );
@@ -459,6 +567,15 @@ describe("generateWorkflow", () => {
     expect(await pptxFilesIn(opts.output)).toEqual([]);
   });
 
+  it("writes no pptx for a file with nothing to put on a slide", async () => {
+    const opts = await options("\n \n", { textOverflowDetector: mustNotRun });
+    const report = await generateWorkflow(opts);
+    expect(report.ok).toBe(false);
+    expect(codes(report.errors)).toEqual(["NO_CONTENT"]);
+    expect(report.outputs.pptx).toBeUndefined();
+    expect(await pptxFilesIn(opts.output)).toEqual([]);
+  });
+
   it("writes no pptx with failOnWarning and an unacknowledged warning", async () => {
     const opts = await options(HARBOR, {
       textOverflowDetector: wrapWarningOn(4),
@@ -472,7 +589,7 @@ describe("generateWorkflow", () => {
 
   it("writes a pptx with failOnWarning when the only warning is acknowledged", async () => {
     const opts = await options(HARBOR_ALLOWING_WRAP, {
-      textOverflowDetector: wrapWarningOn(5),
+      textOverflowDetector: wrapWarningOn(4),
       failOnWarning: true,
     });
     const report = await generateWorkflow(opts);
@@ -491,11 +608,11 @@ describe("summarizeReport", () => {
       "@khen-allow: TEXT_WRAP -- the long harbor line is fine", // 5
       "@khen-note: Sing the verse twice", // 6
       "--- Verse", // 7
-      "The harbor lights are shining", // 8 (rendered 6)
+      "The harbor lights are shining", // 8 (rendered 4)
       "***", // 9
     );
     const report = await analyzeWorkflow(
-      await options(input, { textOverflowDetector: wrapWarningOn(6) }),
+      await options(input, { textOverflowDetector: wrapWarningOn(4) }),
     );
     const summary = summarizeReport(report);
 
@@ -612,5 +729,48 @@ describe("summarizeReport", () => {
 
       expect(report.warnings).toEqual([]);
     });
+  });
+});
+
+describe("--preset against the presetChosen of --config", () => {
+  const ONE_SONG = text("---- A", "# A", "--- Verse", "la", "***");
+
+  async function configFile(content: object) {
+    const filePath = path.join(workDir, "config.json");
+    await writeFile(filePath, JSON.stringify(content));
+    return filePath;
+  }
+
+  it("reports the --preset id and warns when the config names another preset", async () => {
+    const config = await configFile({
+      general: { presetChosen: "onsiteEnglishPreset" },
+    });
+    const report = await checkWorkflow(
+      await options(ONE_SONG, { preset: "onsite-chinese", config }),
+    );
+
+    expect(report.input.preset).toBe("onsiteChinesePreset");
+    expect(report.sections.map((section) => section.preset)).toEqual([
+      "onsiteChinesePreset",
+    ]);
+    expect(report.warnings).toEqual([
+      expect.objectContaining({
+        code: "PRESET_CONFLICT_WITH_CONFIG",
+        type: "warning",
+        message: expect.stringContaining("onsiteEnglishPreset"),
+        suggestion: expect.any(String),
+      }),
+    ]);
+  });
+
+  it("reports the config's preset when no --preset is given", async () => {
+    const config = await configFile({
+      general: { presetChosen: "onsiteEnglishPreset" },
+    });
+    const report = await checkWorkflow(await options(ONE_SONG, { config }));
+
+    expect(report.input.preset).toBe("onsiteEnglishPreset");
+    expect(report.sections[0].preset).toBe("onsiteEnglishPreset");
+    expect(report.warnings).toEqual([]);
   });
 });

@@ -89,7 +89,8 @@ describe("deriveLiveLyrics", () => {
     ]);
   });
 
-  it("drops onsite-only metadata and keeps all other metadata", () => {
+  it("drops onsite-only metadata and @khen-allow, and keeps all other metadata", () => {
+    // An acknowledgement belongs to the onsite layout it was reviewed for.
     expect(
       derive([
         "---- Song",
@@ -97,7 +98,7 @@ describe("deriveLiveLyrics", () => {
         "@khen-note: for everyone",
         "@khen-onsite-note: onsite only",
         "@khen-live-note: live only",
-        "@khen-allow: TEXT_OVERFLOW -- checked",
+        "@khen-allow: TEXT_WRAP -- checked",
         "一",
       ]),
     ).toEqual([
@@ -105,7 +106,6 @@ describe("deriveLiveLyrics", () => {
       "@author: Someone",
       "@khen-note: for everyone",
       "@khen-live-note: live only",
-      "@khen-allow: TEXT_OVERFLOW -- checked",
       "一",
     ]);
   });

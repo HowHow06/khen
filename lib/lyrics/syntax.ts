@@ -175,8 +175,3 @@ function getLyricIssue(
   }
   return undefined;
 }
-
-/** True for lines the generator places on a slide as lyric text. */
-export function isLyricContentKind(kind: LyricLineKind): boolean {
-  return kind === "lyric" || kind === "blank";
-}

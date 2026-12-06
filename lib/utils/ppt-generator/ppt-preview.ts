@@ -1,3 +1,4 @@
+import { removeLinesNotRendered } from "@/lib/lyrics/parse";
 import {
   InternalPresentation,
   InternalText,
@@ -11,7 +12,6 @@ import {
   SectionProps,
 } from "@/lib/types/pptxgenjs/core-interfaces";
 import { LineToSlideMapper } from "./line-to-slide-mapper";
-import { removeAllOverwritesFromLyrics } from "./lyrics-overwrite";
 import { createPptInstance } from "./ppt-generation";
 import { mergeOverwritesFromLyrics } from "./settings-diff";
 
@@ -89,9 +89,9 @@ export const generatePreviewConfig = async ({
   // Merge inline overwrites from lyrics with settings
   const mergedSettings = mergeOverwritesFromLyrics(settingValues, primaryLyric);
 
-  // Strip overwrite JSON lines from lyrics before processing
-  const strippedPrimaryLyric = removeAllOverwritesFromLyrics(primaryLyric);
-  const strippedSecondaryLyric = removeAllOverwritesFromLyrics(secondaryLyric);
+  // Strip settings JSON and @khen-* lines, as the CLI does
+  const strippedPrimaryLyric = removeLinesNotRendered(primaryLyric);
+  const strippedSecondaryLyric = removeLinesNotRendered(secondaryLyric);
 
   // 1. Get background prop for the presentation
   // 2. Create a new Presentation instance

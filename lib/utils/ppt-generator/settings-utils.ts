@@ -1,6 +1,5 @@
 import {
   DEFAULT_FILENAME,
-  LYRIC_SECTION,
   SECTION_PREFIX,
   SETTING_FIELD_TYPE,
 } from "@/lib/constant";

@@ -16,23 +16,12 @@ export type SlideOverride = {
   content?: Partial<SectionSettingsType[SETTING_CATEGORY.CONTENT]>;
 };
 
-const JSON_LINE_REGEX = /^\s*\{.*\}\s*$/;
-
 function isPlainObject(value: unknown): value is Record<string, any> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isJsonLine(line: string): boolean {
-  return JSON_LINE_REGEX.test(line);
-}
-
-export function isSlideOverrideCandidateLine(line: string): boolean {
-  const { kind, isSlideScope } = classifyLyricLine(line);
-  return kind === "json" && isSlideScope === true;
-}
-
 export function parseSlideOverride(line: string): SlideOverride | null {
-  if (!isJsonLine(line)) {
+  if (classifyLyricLine(line).kind !== "json") {
     return null;
   }
 

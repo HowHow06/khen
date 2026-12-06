@@ -65,9 +65,16 @@ export type LyricsDocument = {
   globalOverride: Record<string, unknown> | null;
 };
 
-export const ALLOW_DIRECTIVE_KEY = "khen-allow";
+/** Every metadata key that starts with this is a directive to the tool. */
+const KHEN_DIRECTIVE_PREFIX = "khen-";
+export const ALLOW_DIRECTIVE_KEY = `${KHEN_DIRECTIVE_PREFIX}allow`;
 const NOTE_KEY_REGEX = /^khen-(?:[a-z]+-)?note$/;
 const ALLOW_VALUE_REGEX = /^([A-Z0-9_,\s]+?)\s+--\s+(\S.*)$/;
+
+/** True for `khen-allow`, `khen-note` and every other `khen-*` metadata key. */
+export function isKhenDirectiveKey(key: string): boolean {
+  return key.startsWith(KHEN_DIRECTIVE_PREFIX);
+}
 
 export function isWorkflowNoteKey(key: string): boolean {
   return NOTE_KEY_REGEX.test(key);
@@ -110,7 +117,11 @@ export function parseLyrics(text: string): LyricsDocument {
   let globalOverride: Record<string, unknown> | null = null;
   let currentSong: ParsedSong | undefined;
   let hasGlobalOverrideLine = false;
-  /** Kind of the previous line once settings lines are skipped, as the generator sees it. */
+  /**
+   * Kind of the previous line once settings lines are skipped. Only settings
+   * lines are skipped here, so a song's settings line is still the JSON line
+   * directly below its `---- ` line.
+   */
   let previousRenderedKind: LyricLineKind | undefined;
   let songHasOverrideLine = false;
 
@@ -196,19 +207,45 @@ export function parseLyrics(text: string): LyricsDocument {
   return { lines, songs, globalOverride };
 }
 
-/** Settings lines (`global` and `song` JSON) are removed before slides are generated. */
-export function isSettingsLine(line: ParsedLine): boolean {
+/** `global` and `song` JSON lines: settings for the deck or a song. */
+function isSettingsLine(line: ParsedLine): boolean {
   return line.jsonRole === "global" || line.jsonRole === "song";
 }
 
-/** The lines the generator works on, in order: everything except settings lines. */
-export function getRenderedLines(document: LyricsDocument): ParsedLine[] {
-  return document.lines.filter((line) => !isSettingsLine(line));
+/** `@khen-allow`, `@khen-note`, ...: instructions to the tool, not slide content. */
+function isKhenDirectiveLine(line: ParsedLine): boolean {
+  return line.metadata !== undefined && isKhenDirectiveKey(line.metadata.key);
 }
 
-/** Lyric text with `global` and `song` settings lines removed. */
-export function removeSettingsLines(text: string): string {
+/**
+ * Lines that are instructions to the tool rather than slide content: settings
+ * JSON and `@khen-*` directives. They are removed before slides are generated,
+ * from main and secondary lyrics alike, so they take no part in pairing a
+ * secondary line with a main line. Other metadata (`@author: ...`) stays.
+ */
+export function isRemovedBeforeRendering(line: ParsedLine): boolean {
+  return isSettingsLine(line) || isKhenDirectiveLine(line);
+}
+
+/** The lines the generator works on, in order: every line not removed before rendering. */
+export function getRenderedLines(document: LyricsDocument): ParsedLine[] {
+  return document.lines.filter((line) => !isRemovedBeforeRendering(line));
+}
+
+/** Lyric text as the generator receives it: settings lines and `@khen-*` lines removed. */
+export function removeLinesNotRendered(text: string): string {
   return getRenderedLines(parseLyrics(text))
+    .map((line) => line.raw)
+    .join("\n");
+}
+
+/**
+ * Lyric text with only the settings lines (`global` and `song` JSON) removed.
+ * For editing the text in place, where directives must be kept.
+ */
+export function removeSettingsLines(text: string): string {
+  return parseLyrics(text)
+    .lines.filter((line) => !isSettingsLine(line))
     .map((line) => line.raw)
     .join("\n");
 }

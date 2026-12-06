@@ -7,6 +7,7 @@ import {
   ALLOW_DIRECTIVE_KEY,
   getRenderedLines,
   getSongOfLine,
+  isKhenDirectiveKey,
   isWorkflowNoteKey,
   LyricsDocument,
   parseAcknowledgement,
@@ -155,7 +156,7 @@ function validateJsonLine(line: ParsedLine, report: Report): void {
 
 function validateDirective(line: ParsedLine, report: Report): void {
   const key = line.metadata?.key;
-  if (!key || !key.startsWith("khen-")) {
+  if (!key || !isKhenDirectiveKey(key)) {
     return;
   }
 
@@ -428,8 +429,9 @@ function splitIntoSongs(lines: ParsedLine[]): ParsedLine[][] {
 /**
  * Secondary lyrics are paired with main lyrics line by line. The secondary
  * file therefore has to mirror the main file: the same markers on the same
- * lines, with only the lyric text differing. Settings lines (deck and song
- * JSON) are skipped on both sides and may be present or absent.
+ * lines, with only the lyric text differing. Lines removed before rendering
+ * (deck and song JSON, `@khen-*` directives) are skipped on both sides and
+ * may be present or absent.
  *
  * Reports the first difference in each song, so one run shows every song that
  * needs fixing.
