@@ -729,6 +729,34 @@ When `warnings[]` contains `TEXT_WRAP`:
 
 `TEXT_WRAP` is a warning, not an automatic failure. It tells the user or agent where to inspect; the correct action can be "fix it" or "accept it because it looks fine."
 
+### `TEXT_OVERLAP` Warnings
+
+`TEXT_OVERLAP` means the rendered text of two different text boxes on the same slide runs into each other. The most common case is a cover slide whose long main title wraps onto a second line and covers the secondary title (English title or pinyin) underneath. A small preview grid easily hides this, so check `warnings[]` rather than relying on the image.
+
+The check lays out every slide in Chromium the way the preview grid and PowerPoint place text (box position, vertical anchor, wrapping, line spacing; text centred on a short box runs out above and below it) and compares the ink rectangle of every glyph. Text box frames are not compared: frames may overlap or be larger than their text. Two glyphs from different boxes count as overlapping when they run into each other by more than a tenth of the smaller font size both across and down; touching or grazing glyphs do not count. Text with a font size below 4pt (how presets hide a text they do not use) is ignored. The check loads Microsoft YaHei and Ebrima from `public/fonts`, so for those fonts the result does not depend on the fonts installed on the machine.
+
+```json
+{
+  "type": "warning",
+  "code": "TEXT_OVERLAP",
+  "message": "Line 2: on slide 1 the text \"谁能使我与神的爱隔绝无论是患难或是困苦\" overlaps the text \"Who Can Separate Us From The Love Of God\".",
+  "lineNumber": 2,
+  "contentType": "main",
+  "slideIndex": 1,
+  "lineType": "cover",
+  "text": "谁能使我与神的爱隔绝无论是患难或是困苦",
+  "otherText": "Who Can Separate Us From The Love Of God",
+  "suggestion": "Split the title with a literal `\\n` at a natural phrase boundary on the `# ` line, ...",
+  "mainLineNumber": 2
+}
+```
+
+`text` and `otherText` are the two texts that overlap most. For a cover slide `lineNumber` is the `# ... ## ...` line; for a content slide it is the lyric line that holds `text` (or `otherText`), in the file named by `contentType`.
+
+To fix a cover overlap, split the title with a literal `\n` at a natural phrase boundary on the `# ` line, or move or shrink the titles with a song-level cover override (`cover.main.coverTitlePositionY`, `cover.main.coverTitleFontSize`, `cover.secondary.coverTitlePositionY`, `cover.secondary.coverTitleFontSize`). To fix a content overlap, split the lyric line into two physical lines. If the overlap is acceptable, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.
+
+A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices` or to the preview grid's `WRAP` badge: that field lists slides with text that does not fit its box.
+
 ### Repair Loop For Long Titles And Cover Slides
 
 Cover tuning often needs one or more of these changes together:
@@ -809,6 +837,7 @@ Rendered slides (`analyze`, `generate`, `batch`; `scripts/cli/text-overflow.ts`)
 | -------------------- | ------- | ------------------------------------------------------------ |
 | `TEXT_WRAP`          | warning | A line may wrap on the slide.                                |
 | `TEXT_NEAR_BOUNDARY` | warning | A line may extend past the visible content area of the preset. |
+| `TEXT_OVERLAP`       | warning | The text of two different text boxes on one slide is drawn over each other, typically a long cover title wrapping into the secondary title. |
 
 Inline `general.presetChosen` and slide `preset` must use internal preset IDs such as `onsiteChinesePreset`, not display names like `Default Onsite Chinese` and not CLI aliases like `onsite-chinese`. Dump the valid shape whenever unsure:
 
@@ -819,7 +848,7 @@ npx tsx scripts/khen-ppt.ts override-schema \
 
 ## Blocking On Warnings: `--fail-on-warning`
 
-`--fail-on-warning` makes every unacknowledged warning blocking: the report is not ok, `generate` writes no PPTX, and the exit code is `2`. This includes `TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, inline override warnings and `SONG_WITHOUT_SECTION`. Warnings accepted with `@khen-allow` do not count.
+`--fail-on-warning` makes every unacknowledged warning blocking: the report is not ok, `generate` writes no PPTX, and the exit code is `2`. This includes `TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, `TEXT_OVERLAP`, inline override warnings and `SONG_WITHOUT_SECTION`. Warnings accepted with `@khen-allow` do not count.
 
 ```bash
 npx tsx scripts/khen-ppt.ts generate \
@@ -959,6 +988,10 @@ Then use one of the display names, IDs, or aliases from the output.
 ### Text Wrap Warning
 
 `TEXT_WRAP` means a lyric, secondary lyric, translation, or cover text part is too long for the current preset/textbox. Split that source line manually and rerun `analyze`, or accept it with `@khen-allow`. If the warning is for `contentType: "secondary"`, the pinyin or translation for that same source line is too long.
+
+### Text Overlap Warning
+
+`TEXT_OVERLAP` means two texts on one slide are drawn over each other. On a cover slide, split the `# ` title with `\n` or move/shrink the titles with a song-level `cover` override; on a content slide, split the lyric line into two lines. See [`TEXT_OVERLAP` Warnings](#text_overlap-warnings).
 
 ### Preview Grid Missing
 

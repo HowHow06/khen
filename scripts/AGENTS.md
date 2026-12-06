@@ -18,7 +18,10 @@ scripts/
   cli/args.ts                  Argument parsing and --help text
   cli/workflow.ts              prepare, check, analyze, generate; the version 2 report; summarizeReport
   cli/inline-overrides.ts      Key/value checks for inline JSON overrides; override-schema output
-  cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY
+  cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY, and the
+                               glyph ink rectangles for TEXT_OVERLAP
+  cli/text-overlap.ts          TEXT_OVERLAP: which glyphs of two text boxes overlap (tolerance),
+                               and the warning with its line number and suggestion
   cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*)
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
@@ -56,7 +59,11 @@ Then:
   it lays out slides with `createPptInstance`, runs the overflow detector,
   turns its warnings into report diagnostics (`toReportDiagnostic`: file line
   numbers, and a suggestion for `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` when the
-  detector gave none) and optionally renders the preview grid.
+  detector gave none) and optionally renders the preview grid. The detector
+  also returns `TEXT_OVERLAP` warnings (with their own suggestion): a second
+  page, with the fonts from `public/fonts` loaded, lays each slide out and
+  returns every glyph's ink rectangle; `cli/text-overlap.ts` pairs glyphs of
+  different text boxes. `TEXT_OVERLAP` does not add to `overflowSlideIndices`.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
   A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
   earlier run wrote to the same path is left untouched.
@@ -135,6 +142,10 @@ npm run lint && npm run type-check
 npm run test:cli                                 # real CLI + Playwright smoke test, writes under tmp/
 ```
 
+Checks that need a real browser (`TEXT_WRAP`, `TEXT_OVERLAP` on the fixtures in
+`__tests__/fixtures/cli/`) live in `scripts/test-khen-ppt-cli.ts`. The pure
+overlap geometry is tested in `__tests__/cli-text-overlap.test.ts`.
+
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`,
 `npm run type-check` and `npm test` on Node 22. Jest tests replace the
 Playwright overflow detector with a stub (`textOverflowDetector` option,
@@ -175,7 +186,9 @@ pass: a refactor of parsing or validation should leave the snapshots unchanged.
   textboxes per slide (`lineCountPerTextbox`, `textboxCountPerContentPerSlide`)
   can mis-paginate the following slides. Font, size and colour overrides are safe.
 - Overflow detection (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`) measures text in
-  Chromium with the fonts installed on the machine. Results differ between
+  Chromium with the fonts installed on the machine (`TEXT_OVERLAP` loads
+  Microsoft YaHei and Ebrima from `public/fonts`, other fonts still come from
+  the machine). Results differ between
   machines; this is why an unused `@khen-allow` is `info`, not a warning.
 - `batch` runs every variant on the same input. Deck and song JSON in the file
   (for example `presetChosen`) apply to every variant, so a live variant of an
