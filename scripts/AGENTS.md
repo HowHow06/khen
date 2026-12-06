@@ -22,7 +22,8 @@ scripts/
                                glyph ink rectangles for TEXT_OVERLAP
   cli/text-overlap.ts          TEXT_OVERLAP: which glyphs of two text boxes overlap (tolerance),
                                and the warning with its line number and suggestion
-  cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*)
+  cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*,
+                               cover settings; a slide override keeps only its preset, nothing else)
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
   cli/assets.ts                Embeds background images from public/ into settings

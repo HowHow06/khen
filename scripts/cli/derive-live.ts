@@ -83,9 +83,10 @@ export function transformOverrideJson(value: unknown): unknown {
 }
 
 /**
- * A slide override keeps only its preset choice. Sizes and positions set for
- * one onsite slide were tuned for the onsite layout, and the lines they applied
- * to may have been joined, so they are dropped like cover tuning is.
+ * A slide override keeps only its preset choice; every other setting (sizes,
+ * positions, colours, ...) is dropped. They were tuned for one onsite slide,
+ * and the lines they applied to may have been joined, so they are dropped like
+ * cover tuning is.
  */
 function transformSlideOverride(json: Record<string, unknown>): string | null {
   if (typeof json.preset !== "string") {
