@@ -69,15 +69,15 @@ function getMasterName({ fill, songNumber }: SlideBackground): string {
 
 /** The main text, then the secondary text, at the same textbox position. */
 function drawTextbox(slide: PptxGenJS.default.Slide, textbox: PlannedTextbox) {
-  const { settings, isCover } = textbox;
+  const { style, isCover } = textbox;
   const textboxKey =
     `${TEXTBOX_GROUPING_PREFIX}${textbox.textboxNumber}` as keyof ContentTextboxSettingsType;
 
   addTextToSlide({
     slide,
     text: textbox.mainLines,
-    contentOption: settings.mainContentOption,
-    coverOption: isCover ? settings.mainCoverOption : undefined,
+    contentOption: style.mainContent,
+    coverOption: isCover ? style.mainCover : undefined,
     textboxKey,
   });
 
@@ -85,8 +85,8 @@ function drawTextbox(slide: PptxGenJS.default.Slide, textbox: PlannedTextbox) {
     addTextToSlide({
       slide,
       text: textbox.secondaryLines,
-      contentOption: settings.secondaryContentOption,
-      coverOption: isCover ? settings.secondaryCoverOption : undefined,
+      contentOption: style.secondaryContent,
+      coverOption: isCover ? style.secondaryCover : undefined,
       textboxKey,
     });
   }
@@ -115,12 +115,13 @@ function getTextOptionFromContentSettings({
   const defaultContent = PPT_GENERATION_CONTENT_SETTINGS;
   const defaultTextbox = PPT_GENERATION_CONTENT_TEXTBOX_SETTINGS;
 
+  // targetTextbox is undefined when the plan asks for more textboxes than the
+  // settings define (for example a slide override that raises the count), or
+  // briefly in the web app while usePptSettingsDynamicTextboxCount catches up.
   if (targetTextbox === undefined) {
     throw new Error(`undefined target textbox settings: ${String(textboxKey)}`);
   }
 
-  // NOTE: targetTextbox might be undefined because
-  // the hook update in usePptSettingsDynamicTextboxCount is debounced
   let customOption: PptxGenJS.default.TextPropsOptions = {
     x: `${targetTextbox.textboxPositionX || defaultTextbox.textboxPositionX.defaultValue}%`,
     y: `${targetTextbox.textboxPositionY || defaultTextbox.textboxPositionY.defaultValue}%`,

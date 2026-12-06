@@ -116,12 +116,13 @@ Slides are made in three steps, the same for the web app and the CLI
 
 1. **Parse** (`lib/lyrics`): every rendered line with its `kind`.
 2. **Plan** (`planSlides` in `slide-planner.ts`): a `SlidePlan`, plain data.
-   Its `slides` list each slide's kind (cover, content, empty), why it was
-   started, its song, PPTX section and background, and its textboxes with
-   the main and secondary lines, their source line indices and the resolved
-   settings (`DerivedPptConfig`) they are drawn with. `sections` lists the
-   song and section lines, `lines` says for every line what it did and which
-   slide was current (the line mappings), `songs` the named songs' line ranges.
+   Its `slides` list why each slide was started (first slide, previous slide
+   ended, cover, `***`), its PPTX section and background, and its textboxes
+   with the main and secondary lines, their source line indices and the
+   `TextboxStyle` (text options, one object per song or slide override) they
+   are drawn with. `sections` lists the song and section lines, `lines` says
+   for every line what it did and which slide was current (the line
+   mappings), `songs` the named songs' line ranges.
 3. **Write** (`writeSlidePlan` in `slide-writer.ts`): pptxgenjs calls only.
    Text options per textbox (position, font, colour, glow, ...) are built here.
 
@@ -132,13 +133,18 @@ textboxCountPerContentPerSlide` line slots, textbox N holds the Nth group of
 cursor and moves it on; it starts a new slide when the cursor is at a slide
 start. Covers and `***` always start a slide; `**`, section lines and covers
 move the cursor to the next slide start; metadata lines do nothing. Slide
-overrides style the slide that starts at the next cover or lyric line.
+overrides style the slide that starts at the next cover or lyric line. The
+cursor is a count of slots, read modulo the slide size; the comment at
+"Cursor" in `slide-planner.ts` says when that count and the slide size can
+disagree (they do in two quirks).
 
 To add a marker: give it a kind in `lib/lyrics/syntax.ts` (`classifyLyricLine`),
 map the kind in `layoutKindOf` in `slide-planner.ts`, handle it in
 `SlidePlanner.planLine` (state why it starts a slide, if it does), add a role
 to `PlannedLineRole` and `LineType` if its lines need their own mapping type,
-and add a case to `__tests__/slide-planner.test.ts`. The writer needs no change
+and add a case to `__tests__/slide-planner.test.ts` (and, for corner cases, a
+file in `__tests__/fixtures/layout-edge-cases/`, whose plans
+`__tests__/layout-edge-cases.test.ts` snapshots). The writer needs no change
 unless the marker draws something new.
 
 The planner reproduces the old generator's output exactly, including the
@@ -198,20 +204,29 @@ It runs every lyric file of a lyrics shelf (`version-3`, `version-2`,
 `version-1`, `legacy-version`; a `*_secondary.txt` file is the secondary input
 of its sibling) plus the lyric fixtures of this repo, including the edge cases
 in `__tests__/fixtures/layout-edge-cases/`, through a reference checkout and
-this one, with the four default presets (auto pinyin for the Chinese ones, and
-the sibling secondary file when there is one). It compares the CLI report
+this one, with the four default presets: the Chinese ones with and without
+auto pinyin, the sibling secondary file when there is one, and
+`--section-preset` for song 1 and song 2. It compares the CLI report
 (sections, line mappings, diagnostics), the overflow check's inputs, the
-preview config of the web and CLI paths and every part of the written PPTX.
-No browser is started; the whole sweep takes about two minutes.
+preview config of the web and CLI paths, the line mapper's answers to the
+editor's queries, and every part of the written PPTX and of each per-song file
+(`separateSectionsToFiles`). The fixtures include CRLF and BOM files. No
+browser is started; the sweep takes about three minutes.
+
+It does not cover: `--config` files, deck settings other than those in the
+lyric files, presets other than the four defaults, `--strict` /
+`--fail-on-warning`, the preview grid PNG and overflow measurement (which need
+Chromium), and the web app's UI.
 
 ```bash
 git worktree add --detach ../khen-base origin/main && (cd ../khen-base && npm ci)
 npx tsx scripts/layout-compare.ts --base ../khen-base --shelf ~/Projects/lyrics-shelf
-npx tsx scripts/layout-compare.ts --base ../khen-base --only "version-3/2026" --full   # see what differs
+npx tsx scripts/layout-compare.ts --base ../khen-base --shelf ~/Projects/lyrics-shelf --only "version-3/2026" --full   # see what differs
 ```
 
-Without `--base` it compares this checkout with itself, which must always be
-identical (a determinism check). A file that throws is compared by its error.
+`--shelf` can also come from `KHEN_LYRICS_SHELF`. Without `--base` it compares
+this checkout with itself, which must always be identical (a determinism
+check). A file that throws is compared by its error.
 
 ## Golden Snapshots
 
@@ -233,35 +248,57 @@ pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
 ## Known Limitations
 
-Layout quirks, kept so the output does not change; each is one `QUIRK_*`
-comment in `lib/utils/ppt-generator/slide-planner.ts`:
+Layout quirks, kept so the output does not change. Each has a `QUIRK_*`
+comment in `lib/utils/ppt-generator/slide-planner.ts` that names every place
+a fix must change; the plans of `__tests__/fixtures/layout-edge-cases/` are
+snapshotted, so a fix shows there as a snapshot diff. In short:
 
-- A final newline leaves an empty last line, which the generator renders as one
-  extra empty slide at the end of the deck. The golden snapshots include it.
-  `--strict` does not report it. (`QUIRK_FINAL_NEWLINE`)
-- A slide override placed between two lyric lines of the same slide starts a
-  new slide at the next lyric line. (`QUIRK_OVERRIDE_MID_SLIDE`)
-- A slide override with no lyric line after it in its song applies to the next
-  song's cover slide. (`QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS`)
-- A slide-scope override that changes the number of lines per textbox or
-  textboxes per slide (`lineCountPerTextbox`, `textboxCountPerContentPerSlide`)
-  can mis-paginate the following slides. Font, size and colour overrides are
-  safe. (`QUIRK_OVERRIDE_LINE_COUNTS`)
-- A metadata line or marker inside an override's slide ends the override for
-  the rest of that slide. (`QUIRK_OVERRIDE_ENDS_AT_ANY_LINE`)
-- A metadata line between lyric lines of one textbox splits it into runs drawn
-  at the same textbox position, on top of each other, and the slide does not
-  fill up as expected. (`QUIRK_RUN_STARTS_INSIDE_TEXTBOX`)
-- Lines above the first song (or section) share a slide with the lines below
-  it, and a cover in the deck's first section does not end its slide.
-  (`QUIRK_FIRST_SECTION_KEEPS_SLIDE`, `QUIRK_COVER_IN_FIRST_SECTION`)
-- With per-song settings, a song whose slide size differs from the song before
-  (or that follows an unnamed song) can put its first lyric line on the
-  previous song's last slide. (`QUIRK_SONG_START_CURSOR`)
-- A numbered section name (`--- 3. Verse`) sets the song number used by
-  automatic numbering. (`QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER`)
-- The line mapping of a `***` line points at the slide before the empty slide.
-  (`QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`)
+- `QUIRK_FINAL_NEWLINE`: a blank line is drawn as an empty lyric line, so the
+  empty last line a final newline leaves takes a slot: an extra empty slide
+  when it falls on a slide start, otherwise an empty line on the last slide.
+  The golden snapshots include it; `--strict` does not report it. Fix: leave a
+  blank last line out of the planner's lines.
+- `QUIRK_OVERRIDE_MID_SLIDE`: a slide override between two lines of a slide
+  ends that slide, so the override starts with a fresh slide. Fix: drop the
+  move at the override line and let a waiting override start only at a slide
+  start.
+- `QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS`: an override with no lyric line after
+  it in its song styles the next song's cover. Fix: drop a waiting override at
+  a song line.
+- `QUIRK_OVERRIDE_LINE_COUNTS`: an override that changes `lineCountPerTextbox`
+  or `textboxCountPerContentPerSlide` applies the counts to its first line only,
+  which starts a slide only if the cursor happens to be at a slide start for
+  the override's size, so that slide and the ones after it are mis-paginated. Font, size and colour overrides are safe. Fix: start a slide
+  for the override, lay out its whole slide with its counts, and re-align the
+  cursor to the song's slide size when it ends.
+- `QUIRK_OVERRIDE_ENDS_AT_ANY_LINE`: a metadata line or marker inside an
+  override's slide ends the override for the rest of that slide.
+- `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
+  is. After a metadata line between lines of one textbox (or after a slide
+  size change), the next lines are drawn at the same textbox position, on top
+  of the ones before, and the slide may never fill, so later lines pile onto it.
+- `QUIRK_SONG_START_CURSOR`: a song is meant to start on a new slide, but the
+  cursor after a song line counts the lines since the last named song plus
+  one slide of the previous song's size. So lines above the first song share
+  a slide with its first lines; with per-song settings a song whose slide size
+  differs from the one before (or that follows an unnamed song) can put its
+  first lyric line on the previous song's last slide.
+- `QUIRK_FIRST_SECTION_KEEPS_SLIDE`: a `---` line that is the deck's first
+  section does not start a slide (lines above it share one with lines below).
+- `QUIRK_COVER_IN_FIRST_SECTION`: a cover in the deck's first section does not
+  end its slide; with the cursor inside a slide the next lyric line is drawn
+  on the cover slide. `@author: x` above `---- Song` / `# Title` does this,
+  through `QUIRK_SONG_START_CURSOR`; both need fixing for that case.
+- `QUIRK_COVER_AT_CURSOR_TEXTBOX`: a cover starts a slide but takes its
+  horizontal position from the textbox at the cursor, e.g. textbox 2 after
+  half a slide of lyrics.
+- `QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER`: a numbered section name
+  (`--- 3. Verse`) sets the song number used by automatic numbering.
+- `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
+  at the slide before the empty slide.
+
+Other limitations:
+
 - Overflow detection (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`) measures text in
   Chromium with the fonts installed on the machine. Results differ between
   machines; this is why an unused `@khen-allow` is `info`, not a warning.

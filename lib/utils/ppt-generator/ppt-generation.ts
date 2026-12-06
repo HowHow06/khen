@@ -9,11 +9,8 @@ import {
   SECTION_PREFIX,
   SETTING_FIELD_TYPE,
 } from "@/lib/constant";
-import {
-  parseLyrics,
-  removeLinesNotRendered,
-  splitLyricLines,
-} from "@/lib/lyrics/parse";
+import { removeLinesNotRendered, splitLyricLines } from "@/lib/lyrics/parse";
+import { classifyLyricLine } from "@/lib/lyrics/syntax";
 import { FieldTypeToTypeScriptType, PptSettingsStateType } from "@/lib/types";
 import jszip from "jszip";
 import pptxgenjs from "pptxgenjs";
@@ -117,7 +114,7 @@ function addSlidesFromLyrics({
   settingValues: PptSettingsStateType;
 }): SlidePlan {
   const plan = planSlides({
-    lines: parseLyrics(primaryLinesArray.join("\n")).lines,
+    lines: primaryLinesArray.map((raw) => ({ ...classifyLyricLine(raw), raw })),
     secondaryLines: secondaryLinesArray,
     settings: settingValues,
   });

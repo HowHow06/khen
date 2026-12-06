@@ -44,13 +44,13 @@ function listFiles(dir: string): string[] {
 
 /** Font size of the main text as drawn (see slide-writer.ts). */
 function mainFontSize(box: PlannedTextbox) {
-  const style = box.settings;
-  if (box.isCover) return style.mainCoverOption.coverTitleFontSize;
-  const textbox = (style.mainContentOption.textbox as Record<string, { textboxFontSize?: unknown }>)[
+  const { style } = box;
+  if (box.isCover) return style.mainCover.coverTitleFontSize;
+  const textbox = (style.mainContent.textbox as Record<string, { textboxFontSize?: unknown }>)[
     `textbox${box.textboxNumber}`
   ];
   const own = textbox?.textboxFontSize;
-  return typeof own === "number" && own > 0 ? own : style.mainContentOption.text?.fontSize;
+  return typeof own === "number" && own > 0 ? own : style.mainContent.text?.fontSize;
 }
 
 /** One line per slide and textbox, then the role and slide of every line. */
