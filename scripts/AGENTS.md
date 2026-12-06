@@ -1,405 +1,150 @@
 # AGENTS.md - CLI Scripts
 
-Technical documentation for AI assistants and developers working on the CLI tools.
+Guide for agents and maintainers changing the Khen PPT CLI. For how to use the
+CLI, see [docs/CLI_PPT_GENERATOR_GUIDE.md](../docs/CLI_PPT_GENERATOR_GUIDE.md).
 
-## Directory Structure
+## Directory Map
 
 ```
+bin/khen-ppt.mjs               Launcher: runs scripts/khen-ppt.ts through tsx from any directory
+lib/lyrics/                    Lyric syntax, parsing and validation (shared with the web editor)
+  syntax.ts                    classifyLyricLine: the only code that decides what a line is
+  parse.ts                     parseLyrics: lines, songs, JSON roles, @khen-allow, @khen-*-note
+  validate.ts                  validateLyricsDocument, validateSecondaryAlignment, applyAcknowledgements
+  diagnostics.ts               LyricDiagnostic type and isBlocking
 scripts/
-├── AGENTS.md                      # This file
-├── generate-ppt-from-lyrics.ts    # Main CLI entry point
-├── preview-image-generator.ts     # Preview image rendering module
-├── presets/                       # Pre-configured settings JSON files
-│   ├── README.md
-│   ├── onsite-chinese.json
-│   ├── onsite-english.json
-│   ├── live-chinese.json
-│   └── live-english.json
-└── samples/                       # Sample files for testing
-    ├── README.md
-    ├── sample-lyrics-chinese.txt
-    └── sample-settings.json
+  khen-ppt.ts                  Entry point: dispatches commands, prints output, sets the exit code
+  cli/args.ts                  Argument parsing and --help text
+  cli/workflow.ts              prepare, check, analyze, generate; the version 2 report; summarizeReport
+  cli/inline-overrides.ts      Key/value checks for inline JSON overrides; override-schema output
+  cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY
+  cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline
+  cli/batch.ts                 --variant parsing and per-variant options
+  cli/presets.ts               Preset IDs, display names, aliases
+  cli/assets.ts                Embeds background images from public/ into settings
+  preview-image-generator.ts   Renders the preview grid PNG with Playwright
+  test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
+  generate-ppt-from-lyrics.ts  Legacy CLI, superseded by khen-ppt.ts. Do not extend it.
+  presets/, samples/           JSON settings and sample lyrics used by the legacy CLI
+__tests__/fixtures/lyrics/     Service files used by golden and contract tests
+__tests__/fixtures/cli/        Older CLI fixtures (mixed-input, wrap-error, live-input)
 ```
 
-## Main Entry Point: `generate-ppt-from-lyrics.ts`
-
-### Overview
-
-The CLI script generates PowerPoint presentations from lyrics files. It's designed to run standalone via `npx tsx` without requiring the web app.
-
-### Command Line Options
-
-| Option          | Short | Type    | Default | Description                                      |
-|-----------------|-------|---------|---------|--------------------------------------------------|
-| `--main`        | `-m`  | string  | -       | Path to main lyrics file (required)              |
-| `--secondary`   | `-s`  | string  | -       | Path to secondary lyrics file                    |
-| `--auto-pinyin` | `-y`  | boolean | false   | Auto-generate pinyin as secondary lyrics         |
-| `--config`      | `-c`  | string  | -       | Path to settings JSON file                       |
-| `--output`      | `-o`  | string  | `.`     | Output directory                                 |
-| `--filename`    | `-f`  | string  | -       | Output filename (without extension)              |
-| `--preview`     | `-p`  | boolean | false   | Generate preview image instead of PPT            |
-| `--help`        | `-h`  | boolean | false   | Show help message                                |
-
-### Architecture: Circular Dependency Avoidance
-
-The CLI uses **dynamic imports** inside the `main()` function to avoid circular dependency issues that occur at module load time. This is a critical pattern that must be maintained.
-
-**Why dynamic imports?**
-- The web app's utilities have complex interdependencies
-- Static imports at the top of the file cause `ReferenceError: Cannot access 'X' before initialization`
-- Dynamic imports defer module loading until runtime, after all modules are initialized
-
-**Import order matters:**
-```typescript
-// 1. First: Load constants (no dependencies on utils)
-const constantModule = await import("../lib/constant/ppt-generator");
-
-// 2. Second: Load utility functions
-const { deepMerge } = await import("../lib/utils/general");
-const { removeAllOverwritesFromLyrics } = await import("../lib/utils/ppt-generator/lyrics-overwrite");
-
-// 3. Third: Load heavier modules that depend on above
-const { createPptInstance } = await import("../lib/utils/ppt-generator/ppt-generation");
-```
-
-### Settings Generation (Inline Implementation)
-
-The CLI contains an **inline copy** of the settings generation logic (`generatePptSettingsInitialState`, `getInitialValuesFromSettings`, etc.) rather than importing from `lib/utils/ppt-generator/settings-generator.ts`.
-
-**Why?**
-- The original `settings-generator.ts` has imports that trigger circular dependencies
-- The inline version is simplified to only what the CLI needs
-- It uses the same constants from `lib/constant/ppt-generator.ts` to stay in sync
-
-**Key functions:**
-- `getInitialValuesFromSettings()` - Extracts default values from settings metadata
-- `getTextboxSettingsInitialValues()` - Creates textbox-specific settings
-- `generatePptSettingsInitialState()` - Builds complete initial settings state
-- `combineWithDefaultSettings()` - Merges user settings with defaults
-
-### Secondary Lyrics Resolution
-
-The CLI resolves secondary lyrics in this priority order:
-1. `--secondary` file path (if provided)
-2. `--auto-pinyin` flag → generates pinyin from primary lyrics using `lib/utils/pinyin.ts`
-3. Falls back to using primary lyrics as secondary
-
-### PPT Generation Flow
-
-```
-1. Parse CLI args
-2. Load constants (dynamic import)
-3. Load utilities (dynamic import)
-4. Read primary lyrics file
-5. Resolve secondary lyrics (file / auto-pinyin / fallback)
-6. Load settings (JSON file or defaults)
-7. Merge inline overwrites from lyrics into settings
-8. Strip overwrites from lyrics text
-9. Create pptxgenjs instance via createPptInstance()
-10. Write buffer to file
-```
-
-### Preview Generation Flow
-
-```
-1. Steps 1-6 same as PPT generation
-2. Call generatePreviewConfig() to get InternalPresentation
-3. Pass to generatePreviewImage() in preview-image-generator.ts
-4. Playwright renders HTML and captures screenshot
-```
-
----
-
-## Preview Image Generator: `preview-image-generator.ts`
-
-### Overview
-
-Converts `InternalPresentation` data into a PNG image using Playwright (headless Chromium).
-
-### Key Concepts
-
-**InternalPresentation Structure:**
-```typescript
-interface InternalPresentation {
-  layout: string;                                    // "16x9", "16x10", "4x3", "wide"
-  masterSlides: Record<string, InternalMasterSlide>; // Named master slides
-  slides: InternalSlide[];                           // All slides
-}
-
-interface InternalSlide {
-  masterName?: string | null;    // Reference to master slide
-  backgroundColor?: string;      // Slide-specific background
-  backgroundImage?: string;      // Slide-specific background image
-  sectionName?: string;          // Section this slide belongs to
-  objects?: InternalSlideObject[]; // Text/shape objects
-}
-
-interface InternalSlideObject {
-  kind: string;                  // "text" | "shape" | etc.
-  text?: InternalTextPart[];     // Text content with styling
-  style: {
-    x: number | string;          // Position (inches or percentage)
-    y: number | string;
-    w: number | string;          // Size
-    h: number | string;
-    align?: string;              // "left" | "center" | "right"
-    fontSize?: number;           // Points
-    color?: string | null;
-    fontFace?: string;
-    // ... more style properties
-  };
-}
-```
-
-### Coordinate System
-
-**pptxgenjs uses inches**, but the preview uses **percentages** for responsive scaling.
-
-```typescript
-// Convert inches to percentage of slide dimension
-function calculatePercentage(value: number | string, total: number): number {
-  if (typeof value === "number") {
-    return (value / total) * 100;
-  }
-  return parseInt(String(value), 10); // Already a percentage string
-}
-```
-
-**Slide dimensions by layout:**
-- `16x9`: 10" × 5.625"
-- `16x10`: 10" × 6.25"
-- `4x3`: 10" × 7.5"
-- `wide`: 13.3" × 7.5"
-
-### Font Embedding
-
-Fonts are embedded as **base64 data URLs** so they work in the headless browser without file system access.
-
-```typescript
-async function loadFontCSS(): Promise<string> {
-  // 1. Read CSS files from public/css/
-  // 2. Find all url("/fonts/...") references
-  // 3. Read font files, convert to base64
-  // 4. Replace URLs with data:font/woff2;base64,... 
-  // 5. Return self-contained CSS
-}
-```
-
-**Font files used:**
-- `public/css/microsoft-yahei.css` → `public/fonts/microsoft-yahei-*.woff2`
-- `public/css/ebrima.css` → `public/fonts/ebrima-*.woff2`
-
-### Text Rendering
-
-Text objects are rendered with careful style merging:
-
-```typescript
-// Container style (from object.style)
-const containerStyleCSS = getTextPartStyleCSS(object.style, dimensions, slideWidth);
-
-// Each text part can override container styles
-object.text.map((part) => {
-  const mergedStyle = { ...object.style, ...part.style };
-  return `<span style="${getTextPartStyleCSS(mergedStyle, ...)}">...</span>`;
-});
-```
-
-**Font size conversion:**
-```typescript
-// pptxgenjs uses points, CSS needs pixels
-// Scale based on slide width for responsive rendering
-function pointsToPx(points: number, dimensions: [number, number], slideWidth: number): number {
-  const POINTS_TO_INCHES = 1 / 72;
-  return ((points * POINTS_TO_INCHES) / dimensions[0]) * slideWidth;
-}
-```
-
-### HTML Structure
-
-```html
-<body style="background: #09090b; padding: 40px; width: 2100px;">
-  <!-- Header -->
-  <h1>Khen PPT Preview</h1>
-  <p>X slides • Generated DATE</p>
-  
-  <!-- Sections -->
-  <div class="section">
-    <h2>Section Name</h2>
-    <span>N slides</span>
-    
-    <!-- Grid of slides (4 columns) -->
-    <div style="display: grid; grid-template-columns: repeat(4, 480px);">
-      <div class="slide-container">
-        <div class="slide" style="width: 480px; height: Xpx;">
-          <!-- Master slide objects -->
-          <!-- Slide objects -->
-        </div>
-        <span>Slide N</span>
-      </div>
-    </div>
-  </div>
-</body>
-```
-
-### Playwright Usage
-
-```typescript
-const browser = await chromium.launch();
-const page = await browser.newPage();
-
-await page.setContent(html, { waitUntil: "domcontentloaded" });
-await page.waitForTimeout(500); // Allow fonts to load
-
-await page.screenshot({
-  path: outputPath,
-  fullPage: true,  // Capture entire page, not just viewport
-});
-
-await browser.close();
-```
-
-**Prerequisites:**
-```bash
-npx playwright install chromium
-```
-
----
-
-## Adding New CLI Options
-
-### 1. Update Argument Parsing
-
-```typescript
-// In parseCliArgs()
-const { values } = parseArgs({
-  options: {
-    // Add new option
-    "new-option": { type: "boolean", short: "n", default: false },
-  },
-});
-
-// Update return type and value
-return {
-  newOption: values["new-option"] as boolean,
-};
-```
-
-### 2. Update CliOptions Interface
-
-```typescript
-interface CliOptions {
-  newOption: boolean;
-}
-```
-
-### 3. Update Help Text
-
-```typescript
-function showHelp(): void {
-  console.log(`
-Options:
-  --new-option, -n  Description of new option
-  
-Examples:
-  npx tsx scripts/generate-ppt-from-lyrics.ts --main lyrics.txt --new-option
-  `);
-}
-```
-
-### 4. Implement Logic
-
-Handle the new option in the `main()` function after dynamic imports are complete.
-
----
-
-## Adding New Presets
-
-1. Create JSON file in `scripts/presets/`
-2. Follow the `PptSettingsStateType` structure
-3. Update `scripts/presets/README.md`
-4. Update `docs/CLI_PPT_GENERATOR_GUIDE.md`
-
----
-
-## Testing Commands
+## Flow
+
+`prepareWorkflow` (in `cli/workflow.ts`) does everything that needs no slide
+layout. It is shared by all three report commands:
+
+1. Load the main lyrics; the secondary text comes from `--secondary`, from
+   `--auto-pinyin`, or is the main text again.
+2. `parseLyrics` both texts, then collect diagnostics: `validateLyricsDocument`
+   (with `serviceConventions` when `--strict`), `validateInlineOverrides`,
+   errors from the secondary file, and `validateSecondaryAlignment`.
+3. Resolve `--section-preset` selectors to song numbers (no match or several
+   matches is an error), load preset and `--config`, merge deck and song JSON,
+   and record the preset each song is laid out with. Song JSON that is ignored
+   (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
+
+Then:
+
+- `checkWorkflow` builds the report from those diagnostics. No slides, no browser.
+- `analyzeWorkflow` stops with `rendered: false` if there is any error. Otherwise
+  it lays out slides with `createPptInstance`, runs the overflow detector,
+  translates its line numbers to file line numbers (`toFileLineNumbers`) and
+  optionally renders the preview grid.
+- `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
+
+`buildReport` applies `@khen-allow` acknowledgements and splits diagnostics
+into `errors`, `warnings` (unacknowledged), `acknowledged` and `info`.
+`khen-ppt.ts` prints the full report, or `summarizeReport` output when
+`--report` or `--summary` is given, and exits 0 (ok), 1 (errors or a thrown
+error) or 2 (not ok without errors, i.e. warnings with `--fail-on-warning`).
+
+The runtime modules are imported lazily in `loadRuntimeModules`, in a fixed
+order. Static imports of the web app's generator modules from a script cause
+`Cannot access 'X' before initialization` errors. Keep new runtime imports there.
+
+## Lyric Syntax Rule
+
+`lib/lyrics/syntax.ts` is the single place that classifies a lyric line. No
+other module may match line prefixes (`----`, `---`, `#`, `**`, `***`, `@`,
+`{`) itself: call `classifyLyricLine` or `parseLyrics` and use `kind`,
+`jsonRole`, `metadata`, `songNumber`. This keeps the generator, the validator,
+the web editor, `derive-live` and the report in agreement about every line.
+
+One place still matches a prefix directly and should move to `lib/lyrics` when
+touched: the secondary cover-title split in
+`lib/utils/ppt-generator/create-slides-from-lyrics-v2.ts`.
+
+## Diagnostics
+
+Every problem is a `LyricDiagnostic` (`lib/lyrics/diagnostics.ts`):
+
+- `type`: `error` blocks generation; `warning` blocks only with
+  `--fail-on-warning`; `info` never blocks.
+- `code`: stable `UPPER_SNAKE_CASE` identifier. Agents and `@khen-allow` match on it.
+- `message`: what is wrong, starting with `Line N` when there is a line.
+- `suggestion`: what to change. Shown as `fix` in the summary.
+- `lineNumber` (1-based line in the file) and `contentType` (`main` or `secondary`).
+- Optional: `text`, `slideIndex`, `mainLineNumber`/`mainText`, `acknowledged`.
+
+To add a diagnostic:
+
+1. Put the check where the knowledge lives: lyric text rules in
+   `lib/lyrics/validate.ts` (use the `report(line, type, code, message, suggestion)`
+   helper), new line shapes as a `LyricSyntaxIssue` in `syntax.ts` with text in
+   `SYNTAX_ISSUE_TEXT`, settings keys/values in `cli/inline-overrides.ts`, and
+   anything that needs CLI options or merged settings in `prepareWorkflow`.
+2. Pick the type by whether the output would be wrong (`error`), possibly wrong
+   (`warning`) or only worth a look (`info`). Only warnings can be acknowledged.
+3. Write the message and suggestion for someone who has not read the code.
+4. Add a test: lyric rules in `__tests__/lyrics.test.ts`, report behaviour in
+   `__tests__/cli-contract.test.ts`, override keys in `__tests__/cli-inline-overrides.test.ts`.
+5. Add the code to the table in `docs/CLI_PPT_GENERATOR_GUIDE.md`.
+
+## Tests
 
 ```bash
-# Basic PPT generation
-npx tsx scripts/generate-ppt-from-lyrics.ts \
-  --main scripts/samples/sample-lyrics-chinese.txt
-
-# With preset and auto-pinyin
-npx tsx scripts/generate-ppt-from-lyrics.ts \
-  --main scripts/samples/sample-lyrics-chinese.txt \
-  --config scripts/presets/onsite-chinese.json \
-  --auto-pinyin
-
-# Preview image generation
-npx tsx scripts/generate-ppt-from-lyrics.ts \
-  --main scripts/samples/sample-lyrics-chinese.txt \
-  --config scripts/presets/onsite-chinese.json \
-  --preview
-
-# Type checking
-npm run type-check
+npm test                                         # all Jest tests (what CI runs, with lint and type-check)
+npm test -- __tests__/cli-contract.test.ts       # one file
+npm run lint && npm run type-check
+npm run test:cli                                 # real CLI + Playwright smoke test, writes under tmp/
 ```
 
----
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`,
+`npm run type-check` and `npm test` on Node 22. Jest tests replace the
+Playwright overflow detector with a stub (`textOverflowDetector` option,
+`noOverflowDetector` in `__tests__/helpers/slide-digest.ts`), so they do not
+need a browser.
 
-## Common Issues
+`npm run test:cli` is not part of CI because it needs Playwright Chromium.
 
-### Circular Dependency Errors
+## Golden Snapshots
 
-**Symptom:** `ReferenceError: Cannot access 'X' before initialization`
+`__tests__/golden-slides.test.ts` analyzes the fixtures in
+`__tests__/fixtures/lyrics/` and snapshots a text digest of every slide (text,
+position, size, font, colour) plus line mappings, in
+`__tests__/__snapshots__/golden-slides.test.ts.snap`.
 
-**Cause:** Static imports at module load time create cycles
+A snapshot diff means pagination or styling changed. Update only when the
+change is intended (a deliberate layout or preset change, a bug fix whose new
+output you checked slide by slide, or a new fixture):
 
-**Fix:** Use dynamic imports inside `main()`:
-```typescript
-// BAD - static import
-import { foo } from "../lib/utils/bar";
-
-// GOOD - dynamic import
-async function main() {
-  const { foo } = await import("../lib/utils/bar");
-}
-```
-
-### Playwright Not Installed
-
-**Symptom:** `Error: Cannot find module 'playwright'` or browser not found
-
-**Fix:**
 ```bash
-npm install playwright
-npx playwright install chromium
+npm test -- __tests__/golden-slides.test.ts -u
 ```
 
-### Font Rendering Issues
+Review the `.snap` diff before committing. Never run `-u` to make a refactor
+pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
-**Symptom:** Text appears with wrong font or as boxes
+## Known Limitations
 
-**Cause:** Font files not found or CSS paths incorrect
-
-**Fix:** Ensure `public/css/*.css` and `public/fonts/*.woff2` files exist and paths match
-
-### Preview Positioning Off
-
-**Symptom:** Text appears mispositioned compared to actual PPT
-
-**Cause:** Coordinate calculation or CSS transformation mismatch
-
-**Reference:** Compare with `components/react-pptx-preview/SlidePreview.tsx` for web app's implementation
-
----
-
-## Related Files
-
-- `lib/constant/ppt-generator.ts` - Settings metadata and constants
-- `lib/utils/ppt-generator/ppt-generation.ts` - PPT instance creation
-- `lib/utils/ppt-generator/ppt-preview.ts` - Preview config generation
-- `lib/utils/ppt-generator/settings-diff.ts` - Settings merging with overwrites
-- `lib/utils/ppt-generator/lyrics-overwrite.ts` - Overwrite extraction from lyrics
-- `lib/utils/pinyin.ts` - Pinyin generation
-- `components/react-pptx-preview/SlidePreview.tsx` - Web app's preview component (reference for styling)
-- `docs/CLI_PPT_GENERATOR_GUIDE.md` - User-facing documentation
+- A slide-scope override that changes the number of lines per textbox or
+  textboxes per slide (`lineCountPerTextbox`, `textboxCountPerContentPerSlide`)
+  can mis-paginate the following slides. Font, size and colour overrides are safe.
+- Overflow detection (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`) measures text in
+  Chromium with the fonts installed on the machine. Results differ between
+  machines; this is why an unused `@khen-allow` is `info`, not a warning.
+- `batch` runs every variant on the same input. Deck and song JSON in the file
+  (for example `presetChosen`) apply to every variant, so a live variant of an
+  onsite file can keep onsite settings. Use `derive-live` to make a live file.

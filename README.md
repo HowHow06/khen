@@ -17,52 +17,57 @@ The PPT Generator supports:
 
 ## For AI Agents
 
-Use the CLI when automating the worship lyric workflow. The agent-facing entry point is:
+Use the CLI when automating the worship lyric workflow. From the repository root:
 
 ```bash
 npx tsx scripts/khen-ppt.ts <command> [options]
 ```
 
-Common analyze command:
+From any other directory, run the launcher; file arguments are resolved against the current directory:
+
+```bash
+node /path/to/khen/bin/khen-ppt.mjs <command> [options]
+```
+
+Commands: `check`, `analyze`, `generate`, `batch`, `derive-live`, `presets`, `override-schema`.
+
+Check a lyrics file after every edit (fast, no browser):
+
+```bash
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --strict
+```
+
+Lay out the slides, detect wrapped text and render a preview grid:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main __tests__/fixtures/cli/mixed-input.txt \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
   --preset "Default Onsite Chinese" \
-  --section-preset "2=Default Onsite English" \
   --auto-pinyin \
-  --preview-grid /private/tmp/khen-cli-redo/preview.png \
-  --report /private/tmp/khen-cli-redo/analyze-report.json
+  --preview-grid /tmp/khen/onsite-preview.png \
+  --report /tmp/khen/onsite-report.json
 ```
 
-Read `/private/tmp/khen-cli-redo/analyze-report.json` to understand the result. When `--report` is set, the CLI writes JSON to the file and keeps terminal output quiet, even if `--json` is passed.
-
-Use `warnings[]` in the report to find text that needs inspection. `TEXT_WRAP` warnings identify source lyric, secondary lyric, translation, or cover lines that may wrap in the generated slide layout, and preview grids mark affected slides with a `WRAP` badge.
-
-If you write inline JSON overrides inside lyrics, run `analyze` and check `warnings[]` for `INLINE_OVERRIDE_*` entries. To see the valid inline override shape:
+Write the PPTX. `generate` analyzes first and writes the deck only when the report is ok:
 
 ```bash
-npx tsx scripts/khen-ppt.ts override-schema \
-  --report /private/tmp/khen-cli-redo/inline-override-schema.json
+npx tsx scripts/khen-ppt.ts generate \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --output /tmp/khen \
+  --filename "20240101 PNW"
 ```
 
-For a rare English slide inside a Mandarin song, use an inline per-slide directive immediately before that lyric block:
+With `--report`, the full JSON report (version 2) goes to the file and a short summary is printed. Without it, the full report is printed. Exit codes: `0` ok, `1` errors, `2` warnings with `--fail-on-warning`. Every `lineNumber` in the report is the line in the lyrics file.
 
-```text
-{"$scope":"slide","preset":"onsiteEnglishPreset"}
-```
+Diagnostics in `errors[]`, `warnings[]` and `info[]` each carry a `code`, a `message` and usually a `suggestion`. Errors block generation. `TEXT_WRAP` warnings mark lines that may wrap on a slide; accept one that looks fine with `@khen-allow: TEXT_WRAP -- reason` inside that song.
 
-The directive is consumed, reported as `lineType: "slide_override"`, and applies only to the next generated content slide.
-
-For full CLI behavior, presets, report schema, preview-grid usage, fixture verification, sectioning guidance for new lyrics, and inline override examples for long cover titles, read [CLI PPT Generator Guide](./docs/CLI_PPT_GENERATOR_GUIDE.md).
-
-To verify the real agent workflow end to end, run:
-
-```bash
-npm run test:cli
-```
-
-This smoke test shells out to the CLI, runs the real Playwright-backed text-wrap detector, writes ignored outputs under `tmp/khen-cli-redo/test-cli`, and checks report JSON plus generated PPTX files.
+For all commands and flags, the report format, the full list of diagnostic codes, lyric directives, secondary-file rules, `--strict` conventions, and inline overrides (including per-slide and per-textbox font size), read the [CLI PPT Generator Guide](./docs/CLI_PPT_GENERATOR_GUIDE.md). Maintainers changing the CLI code should read [scripts/AGENTS.md](./scripts/AGENTS.md).
 
 ## Getting Started
 

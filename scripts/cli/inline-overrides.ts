@@ -43,7 +43,12 @@ function warning(args: {
   scope?: string;
 }): Warning {
   return {
-    type: "warning",
+    // A wrong key, value or preset id means the setting is not applied, so
+    // the deck would differ from what the file asks for.
+    type:
+      args.code === "INLINE_OVERRIDE_MISSING_REQUIRED_FIELD"
+        ? "warning"
+        : "error",
     ...args,
   };
 }

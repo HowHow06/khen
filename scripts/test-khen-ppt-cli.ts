@@ -50,9 +50,12 @@ async function runCli(args: string[]) {
       },
     );
 
+    // With --report the full report goes to the file and stdout carries only
+    // the short summary (batch prints nothing).
+    const stdout = result.stdout.trim();
     assert(
-      result.stdout.trim() === "",
-      `Expected quiet stdout when --report is set, but got:\n${result.stdout}`,
+      stdout === "" || typeof JSON.parse(stdout).ok === "boolean",
+      `Expected a JSON summary on stdout when --report is set, but got:\n${result.stdout}`,
     );
 
     return result;

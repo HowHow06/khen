@@ -131,7 +131,7 @@ Line one`);
     expect(warnings).toHaveLength(0);
   });
 
-  it("includes inline override warnings in analyze reports", async () => {
+  it("reports invalid inline overrides as errors in analyze reports", async () => {
     const outputDir = await mkdtemp(path.join(os.tmpdir(), "khen-cli-test-"));
     const lyricPath = path.join(outputDir, "lyrics.txt");
     await writeFile(
@@ -154,7 +154,7 @@ Line one
       textOverflowDetector: noOverflowDetector,
     });
 
-    expect(report.warnings).toEqual(
+    expect(report.errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           code: "INLINE_OVERRIDE_PRESET_INVALID",

@@ -220,3 +220,10 @@ export function getSongOfLine(
   const songNumber = document.lines[lineNumber - 1]?.songNumber ?? 0;
   return songNumber > 0 ? document.songs[songNumber - 1] : undefined;
 }
+
+/** The `---- Song name` lines of a text, in order. */
+export function getSongHeaderLines(text: string): string[] {
+  return parseLyrics(text)
+    .lines.filter((line) => line.kind === "song")
+    .map((line) => line.raw);
+}
