@@ -1,0 +1,24 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 平安的河 River of Peace
+# 平安的河 ## River of Peace
+@author:测试作者二
+--- Verse 1
+Peace like a river
+Flowing through my heart O Lord
+Every worry fades
+For You are near
+**
+--- Chorus
+In You there is
+No change at all
+Forevermore
+***
+---- River of Peace
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"}}
+# River of Peace
+--- Verse 1
+Peace like a river
+Flowing through my heart
+Every worry fades
+For You are near
+***

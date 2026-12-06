@@ -27,7 +27,7 @@ Common analyze command:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \

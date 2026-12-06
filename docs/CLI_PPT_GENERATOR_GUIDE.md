@@ -65,7 +65,7 @@ Builds the same slide model used for generation, writes an optional JSON report,
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
@@ -81,7 +81,7 @@ Creates a PPTX and can also write the same report and preview grid as `analyze`.
 
 ```bash
 npx tsx scripts/khen-ppt.ts generate \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
@@ -529,7 +529,7 @@ The current CLI verification fixture is:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
@@ -551,7 +551,7 @@ To generate the corresponding PPTX:
 
 ```bash
 npx tsx scripts/khen-ppt.ts generate \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
@@ -566,7 +566,7 @@ The wrapped-line regression fixture is:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-error.txt \
+  --main __tests__/fixtures/cli/wrap-error.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \

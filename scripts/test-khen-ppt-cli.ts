@@ -259,7 +259,7 @@ async function runAnalyzeSmoke() {
   await runCli([
     "analyze",
     "--main",
-    ".planning/cli-redo/verification/test-error.txt",
+    "__tests__/fixtures/cli/wrap-error.txt",
     "--preset",
     "Default Onsite Chinese",
     "--section-preset",
@@ -323,7 +323,7 @@ async function runBatchSmoke() {
   await runCli([
     "batch",
     "--main",
-    ".planning/cli-redo/verification/test-input.txt",
+    "__tests__/fixtures/cli/mixed-input.txt",
     "--auto-pinyin",
     "--section-preset",
     "2=Default Onsite English",

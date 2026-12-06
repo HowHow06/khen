@@ -1,0 +1,61 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 晨光之歌 Song of Morning Light
+# 晨光之歌 ## Song of Morning Light
+@author:测试作者 Test Author
+@license_id:0000001
+@source_url:https://example.com/song-one
+--- Verse
+清晨的光
+照亮大地
+我心向祢
+献上感谢
+无人能相比
+**
+--- Chorus
+晨光之歌
+Song of morning light
+晨光之歌
+Song of morning light
+祢的恩典
+每天都是新的
+--- Ending
+清晨的光
+照亮大地
+***
+---- 平安的河 River of Peace
+# 平安的河 ## River of Peace
+@author:测试作者二
+--- Verse 1
+平安如河水
+流过我心 哦主
+忧虑都消散
+因祢同在
+--- Verse 2
+喜乐如泉源
+涌流不息 哦主
+**
+--- Chorus
+在祢没有
+没有改变
+直到永远
+***
+---- Song of the Harbor
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"}}
+# Song of the Harbor
+--- Verse 1
+The harbor lights are shining
+Guiding every sailor home
+Through the night and through the storm
+You are with me evermore
+--- Chorus
+Sing with me
+All the earth be glad
+Mountains and the 
+rolling sea
+At the sound 
+of the morning bell
+--- Bridge
+Name of every hope
+Worthy of the song
+My heart will sing
+***

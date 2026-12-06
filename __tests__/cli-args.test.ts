@@ -5,7 +5,7 @@ describe("khen-ppt CLI args", () => {
     const parsed = parseCliArgs([
       "analyze",
       "--main",
-      ".planning/cli-redo/verification/test-input.txt",
+      "__tests__/fixtures/cli/mixed-input.txt",
       "--preset",
       "Default Onsite Chinese",
       "--section-preset",
@@ -20,7 +20,7 @@ describe("khen-ppt CLI args", () => {
 
     expect(parsed).toMatchObject({
       command: "analyze",
-      main: ".planning/cli-redo/verification/test-input.txt",
+      main: "__tests__/fixtures/cli/mixed-input.txt",
       preset: "Default Onsite Chinese",
       sectionPresets: ["2=Default Onsite English"],
       autoPinyin: true,

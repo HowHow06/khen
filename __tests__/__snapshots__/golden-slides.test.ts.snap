@@ -1,0 +1,751 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`golden slide output live service: section override with a smaller secondary font 1`] = `
+[
+  "slide 1 | section=1. 晨光之歌 Song of Morning Light | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 34pt Microsoft YaHei ##FFFFFF bold center] 晨光之歌
+  [x=0% y=92% 20pt Ebrima ##FFFFFF bold center] Song of Morning Light",
+  "slide 2 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 清晨的光 照亮大地
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] qing chen de guang   zhao liang da di",
+  "slide 3 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 我心向祢 献上感谢
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] wo xin xiang ni   xian shang gan xie",
+  "slide 4 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 无人能相比
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] wu ren neng xiang bi",
+  "slide 5 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 晨光之歌 Song of morning light
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] chen guang zhi ge  Song of morning light",
+  "slide 6 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 晨光之歌 Song of morning light
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] chen guang zhi ge  Song of morning light",
+  "slide 7 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 祢的恩典 每天都是新的
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] ni de en dian   mei tian dou shi xin de",
+  "slide 8 | section=1.3 Ending | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 清晨的光 照亮大地
+  [x=0% y=92% 18pt Ebrima #ffffff bold center] qing chen de guang   zhao liang da di",
+  "slide 9 | section=1.3 Ending | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 10 | section=2. 平安的河 River of Peace | master=section2_IMAGE
+  [x=0% y=84% 34pt Microsoft YaHei ##FFFFFF bold center] 平安的河
+  [x=0% y=92% 20pt Ebrima ##FFFFFF bold center] River of Peace",
+  "slide 11 | section=2.1 Verse 1 | master=section2_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 平安如河水 流过我心 哦主
+  [x=0% y=92% 16pt Ebrima #ffffff bold center] ping an ru he shui   liu guo wo xin   o zhu",
+  "slide 12 | section=2.1 Verse 1 | master=section2_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 忧虑都消散 因祢同在
+  [x=0% y=92% 16pt Ebrima #ffffff bold center] you lü dou xiao san   yin ni tong zai",
+  "slide 13 | section=2.2 Chorus | master=section2_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 在祢没有 没有改变
+  [x=0% y=92% 16pt Ebrima #ffffff bold center] zai ni mei you   mei you gai bian",
+  "slide 14 | section=2.2 Chorus | master=section2_IMAGE
+  [x=0% y=84% 30pt Microsoft YaHei #FFFFFF bold center] 直到永远
+  [x=0% y=92% 16pt Ebrima #ffffff bold center] zhi dao yong yuan",
+  "slide 15 | section=2.2 Chorus | master=section2_COLOR",
+  "slide 16 | section=3. Song of the Harbor | master=section3_IMAGE
+  [x=0% y=87% 32pt Segoe Print ##FFFFFF bold center] Song of the Harbor",
+  "slide 17 | section=3.1 Verse 1 | master=section3_IMAGE
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] The harbor lights are shining Guiding every sailor home",
+  "slide 18 | section=3.1 Verse 1 | master=section3_IMAGE
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] Through the night and through the storm",
+  "slide 19 | section=3.1 Verse 1 | master=section3_IMAGE
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] You are with me evermore",
+  "slide 20 | section=3.2 Chorus | master=section3_IMAGE
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] Sing with me All the earth be glad",
+  "slide 21 | section=3.2 Chorus | master=section3_IMAGE
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] Mountains and the rolling sea",
+  "slide 22 | section=3.2 Chorus | master=section3_COLOR",
+  "slide 23 | section=3.2 Chorus | master=section3_COLOR
+  [x=0% y=87% 26pt Ebrima #FFFFFF bold center] ",
+]
+`;
+
+exports[`golden slide output main with a mirrored custom secondary file 1`] = `
+[
+  "slide 1 | section=1. 平安的河 River of Peace | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 平安的河
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] River of Peace",
+  "slide 2 | section=1.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 平安如河水
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] Peace like a river
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 流过我心 哦主
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] Flowing through my heart O Lord",
+  "slide 3 | section=1.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 忧虑都消散
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] Every worry fades
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 因祢同在
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] For You are near",
+  "slide 4 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 在祢没有
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] In You there is
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 没有改变
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] No change at all",
+  "slide 5 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 直到永远
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] Forevermore",
+  "slide 6 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 7 | section=2. River of Peace | master=section2_IMAGE
+  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] River of Peace",
+  "slide 8 | section=2.1 Verse 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Peace like a river / Flowing through my heart",
+  "slide 9 | section=2.1 Verse 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Every worry fades / For You are near",
+  "slide 10 | section=2.1 Verse 1 | master=section2_COLOR",
+  "slide 11 | section=2.1 Verse 1 | master=section2_COLOR
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] ",
+]
+`;
+
+exports[`golden slide output onsite service: Chinese songs with auto pinyin and an English song 1`] = `
+[
+  "slide 1 | section=1. 晨光之歌 Song of Morning Light | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 晨光之歌
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] Song of Morning Light",
+  "slide 2 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 清晨的光
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qing chen de guang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 照亮大地
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] zhao liang da di",
+  "slide 3 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 我心向祢
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] wo xin xiang ni
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 献上感谢
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] xian shang gan xie",
+  "slide 4 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 无人能相比
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] wu ren neng xiang bi",
+  "slide 5 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 晨光之歌
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] chen guang zhi ge
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] Song of morning light
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] ",
+  "slide 6 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 晨光之歌
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] chen guang zhi ge
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] Song of morning light
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] ",
+  "slide 7 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 祢的恩典
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ni de en dian
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 每天都是新的
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] mei tian dou shi xin de",
+  "slide 8 | section=1.3 Ending | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 清晨的光
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qing chen de guang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 照亮大地
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] zhao liang da di",
+  "slide 9 | section=1.3 Ending | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 10 | section=2. 平安的河 River of Peace | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 平安的河
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] River of Peace",
+  "slide 11 | section=2.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 平安如河水
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ping an ru he shui
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 流过我心 哦主
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] liu guo wo xin   o zhu",
+  "slide 12 | section=2.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 忧虑都消散
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] you lü dou xiao san
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 因祢同在
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] yin ni tong zai",
+  "slide 13 | section=2.2 Verse 2 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 喜乐如泉源
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] xi le ru quan yuan
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 涌流不息 哦主
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] yong liu bu xi   o zhu",
+  "slide 14 | section=2.3 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 在祢没有
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] zai ni mei you
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 没有改变
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] mei you gai bian",
+  "slide 15 | section=2.3 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 直到永远
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] zhi dao yong yuan",
+  "slide 16 | section=2.3 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 17 | section=3. Song of the Harbor | master=section3_IMAGE
+  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] Song of the Harbor",
+  "slide 18 | section=3.1 Verse 1 | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] The harbor lights are shining / Guiding every sailor home",
+  "slide 19 | section=3.1 Verse 1 | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Through the night and through the storm / You are with me evermore",
+  "slide 20 | section=3.2 Chorus | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Sing with me / All the earth be glad",
+  "slide 21 | section=3.2 Chorus | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Mountains and the / rolling sea",
+  "slide 22 | section=3.2 Chorus | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] At the sound / of the morning bell",
+  "slide 23 | section=3.3 Bridge | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Name of every hope / Worthy of the song",
+  "slide 24 | section=3.3 Bridge | master=section3_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] My heart will sing",
+  "slide 25 | section=3.3 Bridge | master=section3_COLOR",
+  "slide 26 | section=3.3 Bridge | master=section3_COLOR
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] ",
+]
+`;
+
+exports[`golden slide output onsite service: Chinese songs with auto pinyin and an English song: line mappings 1`] = `
+[
+  {
+    "isSpecialLine": true,
+    "lineNumber": 1,
+    "lineType": "section",
+    "sectionName": "1. 晨光之歌 Song of Morning Light",
+    "slideIndex": 0,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 2,
+    "lineType": "cover",
+    "sectionName": "1. 晨光之歌 Song of Morning Light",
+    "slideIndex": 1,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 3,
+    "lineType": "metadata",
+    "sectionName": "1. 晨光之歌 Song of Morning Light",
+    "slideIndex": 1,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 4,
+    "lineType": "metadata",
+    "sectionName": "1. 晨光之歌 Song of Morning Light",
+    "slideIndex": 1,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 5,
+    "lineType": "metadata",
+    "sectionName": "1. 晨光之歌 Song of Morning Light",
+    "slideIndex": 1,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 6,
+    "lineType": "subsection",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 1,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 7,
+    "lineType": "normal",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 2,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 8,
+    "lineType": "normal",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 2,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 9,
+    "lineType": "normal",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 3,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 10,
+    "lineType": "normal",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 3,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 11,
+    "lineType": "normal",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 4,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 12,
+    "lineType": "fill_slide",
+    "sectionName": "1.1 Verse",
+    "slideIndex": 4,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 13,
+    "lineType": "subsection",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 4,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 14,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 5,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 15,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 5,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 16,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 6,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 17,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 6,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 18,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 7,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 19,
+    "lineType": "normal",
+    "sectionName": "1.2 Chorus",
+    "slideIndex": 7,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 20,
+    "lineType": "subsection",
+    "sectionName": "1.3 Ending",
+    "slideIndex": 7,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 21,
+    "lineType": "normal",
+    "sectionName": "1.3 Ending",
+    "slideIndex": 8,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 22,
+    "lineType": "normal",
+    "sectionName": "1.3 Ending",
+    "slideIndex": 8,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 23,
+    "lineType": "empty_slide",
+    "sectionName": "1.3 Ending",
+    "slideIndex": 8,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 24,
+    "lineType": "section",
+    "sectionName": "2. 平安的河 River of Peace",
+    "slideIndex": 9,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 25,
+    "lineType": "cover",
+    "sectionName": "2. 平安的河 River of Peace",
+    "slideIndex": 10,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 26,
+    "lineType": "metadata",
+    "sectionName": "2. 平安的河 River of Peace",
+    "slideIndex": 10,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 27,
+    "lineType": "subsection",
+    "sectionName": "2.1 Verse 1",
+    "slideIndex": 10,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 28,
+    "lineType": "normal",
+    "sectionName": "2.1 Verse 1",
+    "slideIndex": 11,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 29,
+    "lineType": "normal",
+    "sectionName": "2.1 Verse 1",
+    "slideIndex": 11,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 30,
+    "lineType": "normal",
+    "sectionName": "2.1 Verse 1",
+    "slideIndex": 12,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 31,
+    "lineType": "normal",
+    "sectionName": "2.1 Verse 1",
+    "slideIndex": 12,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 32,
+    "lineType": "subsection",
+    "sectionName": "2.2 Verse 2",
+    "slideIndex": 12,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 33,
+    "lineType": "normal",
+    "sectionName": "2.2 Verse 2",
+    "slideIndex": 13,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 34,
+    "lineType": "normal",
+    "sectionName": "2.2 Verse 2",
+    "slideIndex": 13,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 35,
+    "lineType": "fill_slide",
+    "sectionName": "2.2 Verse 2",
+    "slideIndex": 13,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 36,
+    "lineType": "subsection",
+    "sectionName": "2.3 Chorus",
+    "slideIndex": 13,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 37,
+    "lineType": "normal",
+    "sectionName": "2.3 Chorus",
+    "slideIndex": 14,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 38,
+    "lineType": "normal",
+    "sectionName": "2.3 Chorus",
+    "slideIndex": 14,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 39,
+    "lineType": "normal",
+    "sectionName": "2.3 Chorus",
+    "slideIndex": 15,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 40,
+    "lineType": "empty_slide",
+    "sectionName": "2.3 Chorus",
+    "slideIndex": 15,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 41,
+    "lineType": "section",
+    "sectionName": "3. Song of the Harbor",
+    "slideIndex": 16,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 42,
+    "lineType": "cover",
+    "sectionName": "3. Song of the Harbor",
+    "slideIndex": 17,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 43,
+    "lineType": "subsection",
+    "sectionName": "3.1 Verse 1",
+    "slideIndex": 17,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 44,
+    "lineType": "normal",
+    "sectionName": "3.1 Verse 1",
+    "slideIndex": 18,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 45,
+    "lineType": "skipped",
+    "sectionName": "3.1 Verse 1",
+    "slideIndex": 18,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 46,
+    "lineType": "normal",
+    "sectionName": "3.1 Verse 1",
+    "slideIndex": 19,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 47,
+    "lineType": "skipped",
+    "sectionName": "3.1 Verse 1",
+    "slideIndex": 19,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 48,
+    "lineType": "subsection",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 19,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 49,
+    "lineType": "normal",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 20,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 50,
+    "lineType": "skipped",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 20,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 51,
+    "lineType": "normal",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 21,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 52,
+    "lineType": "skipped",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 21,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 53,
+    "lineType": "normal",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 22,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 54,
+    "lineType": "skipped",
+    "sectionName": "3.2 Chorus",
+    "slideIndex": 22,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 55,
+    "lineType": "subsection",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 22,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 56,
+    "lineType": "normal",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 23,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 57,
+    "lineType": "skipped",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 23,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 58,
+    "lineType": "normal",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 24,
+  },
+  {
+    "isSpecialLine": true,
+    "lineNumber": 59,
+    "lineType": "empty_slide",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 24,
+  },
+  {
+    "isSpecialLine": false,
+    "lineNumber": 60,
+    "lineType": "normal",
+    "sectionName": "3.3 Bridge",
+    "slideIndex": 26,
+  },
+]
+`;
+
+exports[`golden slide output section presets chosen on the command line 1`] = `
+[
+  "slide 1 | section=1. 奇异恩典 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 奇异恩典
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] Amazing Grace",
+  "slide 2 | section=1.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 奇异恩典 何等甘甜
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qi yi en dian   he deng gan tian
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 我罪已得赦免
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] wo zui yi de she mian",
+  "slide 3 | section=1.1 Verse 1 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 前我失丧 今被寻回
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qian wo shi sang   jin bei xun hui
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 瞎眼今得看见
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] xia yan jin de kan jian",
+  "slide 4 | section=1.2 Verse 2 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 如此恩典 使我敬畏
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ru ci en dian   shi wo jing wei
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 使我心得安慰
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] shi wo xin de an wei",
+  "slide 5 | section=1.2 Verse 2 | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 初信之时 即蒙恩惠
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] chu xin zhi shi   ji meng en hui
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 真是何等宝贵
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] zhen shi he deng bao gui",
+  "slide 6 | section=1.3 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 赞美主 赞美主
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] zan mei zhu   zan mei zhu
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 全地都当赞美主
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] quan di dou dang zan mei zhu",
+  "slide 7 | section=1.3 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 从日出之地 到日落之处
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] cong ri chu zhi di   dao ri luo zhi chu
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 赞美主名
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] zan mei zhu ming",
+  "slide 8 | section=1.4 Ending | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 奇异恩典 何等甘甜
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qi yi en dian   he deng gan tian
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 我罪已得赦免
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] wo zui yi de she mian",
+  "slide 9 | section=1.4 Ending | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 10 | section=2. What a friend we have in Jesus | master=section2_IMAGE
+  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] What a friend we have in Jesus",
+  "slide 11 | section=2.1 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a friend we have in Jesus / all our sins and griefs to bear",
+  "slide 12 | section=2.1 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a privilege to carry / everything to God in prayer",
+  "slide 13 | section=2.1 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] O what peace we often forfeit / O what needless pain we bear",
+  "slide 14 | section=2.1 1 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] all because we do not carry / everything to God in prayer",
+  "slide 15 | section=2.2 2 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Have we trials and temptations / Is there trouble anywhere",
+  "slide 16 | section=2.2 2 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] We should never be discouraged / take it to the Lord in prayer",
+  "slide 17 | section=2.2 2 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Can we find a friend so faithful / who will all our sorrows share",
+  "slide 18 | section=2.2 2 | master=section2_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Jesus knows our every weakness / take it to the Lord in prayer",
+  "slide 19 | section=2.2 2 | master=section2_COLOR",
+  "slide 20 | section=3. 一同齐声宣扬 Let’s Proclaim | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 一同齐声宣扬
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] Let’s Proclaim",
+  "slide 21 | section=3.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 耶稣降生 普天同庆
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ye su jiang sheng   pu tian tong qing
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 两千年前 为你为我
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] liang qian nian qian   wei ni wei wo",
+  "slide 22 | section=3.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 小小君王 在马槽里
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] xiao xiao jun wang   zai ma cao li
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 天使天军 报好消息
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] tian shi tian jun   bao hao xiao xi",
+  "slide 23 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 让我们一同齐声宣扬
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] rang wo men yi tong qi sheng xuan yang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 传报大好的消息
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] chuan bao da hao de xiao xi",
+  "slide 24 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 耶稣降生在世上
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ye su jiang sheng zai shi shang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 使你我有盼望
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] shi ni wo you pan wang",
+  "slide 25 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 黑暗中
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] hei an zhong
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 充满亮光
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] chong man liang guang",
+  "slide 26 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 让我们一同齐声赞美
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] rang wo men yi tong qi sheng zan mei
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 名叫平安的君王
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] ming jiao ping an de jun wang",
+  "slide 27 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 耶稣降生在世上
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ye su jiang sheng zai shi shang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 一切再也不一样
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] yi qie zai ye bu yi yang",
+  "slide 28 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] So we say / "Merry Christmas" Today",
+  "slide 29 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 30 | section=4. Second way | master=section4_IMAGE
+  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] Testing Song",
+  "slide 31 | section=4.1 1 | master=section4_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a friend we have in Jesus / all our sins and griefs to bear",
+  "slide 32 | section=4.1 1 | master=section4_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a privilege to carry / everything to God in prayer",
+  "slide 33 | section=4.1 1 | master=section4_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] O what peace we often forfeit / O what needless pain we bear",
+  "slide 34 | section=4.1 1 | master=section4_IMAGE
+  [x=0% y=45% 44pt Ebrima #FFFFFF bold center] all because we do not carry / everything to God in prayer",
+  "slide 35 | section=4.1 1 | master=section4_COLOR",
+]
+`;
+
+exports[`golden slide output slide-scope font override applies to one slide only 1`] = `
+[
+  "slide 1 | section=1. 晨光之歌 Song of Morning Light | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=30% 80pt Microsoft YaHei ##FFFFFF bold center] 晨光之歌
+  [x=0% y=50% 48pt Ebrima ##FFFFFF bold center] Song of Morning Light",
+  "slide 2 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 清晨的光
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] qing chen de guang
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 照亮大地
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] zhao liang da di",
+  "slide 3 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 50pt Microsoft YaHei #FFFFFF bold center] 我心向祢
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] wo xin xiang ni
+  [x=0% y=56% 60pt Microsoft YaHei #FFFFFF bold center] 献上感谢
+  [x=0% y=69% 31pt Ebrima #ffffff bold center] xian shang gan xie",
+  "slide 4 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_IMAGE
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 无人能相比
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] wu ren neng xiang bi",
+  "slide 5 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_COLOR",
+  "slide 6 | section=1.1 Verse | master=MASTER_SLIDE_BACKGROUND_COLOR
+  [x=0% y=26% 60pt Microsoft YaHei #FFFFFF bold center] 
+  [x=0% y=39% 31pt Ebrima #ffffff bold center] ",
+]
+`;
