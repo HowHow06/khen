@@ -201,7 +201,9 @@ export function buildTextOverlapWarnings({
         (mapping) =>
           mapping.slideIndex === overlap.slideIndex &&
           (mapping.lineType === LineType.COVER ||
-            mapping.lineType === LineType.NORMAL),
+            mapping.lineType === LineType.NORMAL ||
+            // A lyric line merged onto the previous line's slide.
+            mapping.lineType === LineType.SKIPPED),
       )
       .sort((a, b) => a.lineNumber - b.lineNumber);
     const coverMapping = slideMappings.find(

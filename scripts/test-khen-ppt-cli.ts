@@ -258,6 +258,72 @@ function hasTextWrapWarning(
   });
 }
 
+const OVERFLOW_CODES = ["TEXT_WRAP", "TEXT_NEAR_BOUNDARY"];
+
+/**
+ * What every rendered report must satisfy: each slide flagged in
+ * overflowSlideIndices has a warning naming a line on it, and a line wraps
+ * at most once per file, slide and code.
+ */
+function assertOverflowWarningsComplete(report: CliReport, name: string) {
+  const overflow = [
+    ...(report.warnings ?? []),
+    ...((report as { acknowledged?: Array<Record<string, any>> })
+      .acknowledged ?? []),
+  ].filter((warning) => OVERFLOW_CODES.includes(warning.code));
+  const unexplained = (report.overflowSlideIndices ?? []).filter(
+    (slideIndex) =>
+      !overflow.some(
+        (warning) =>
+          warning.slideIndex === slideIndex &&
+          typeof warning.lineNumber === "number",
+      ),
+  );
+  assert(
+    unexplained.length === 0,
+    `${name}: slides ${unexplained.join(", ")} are in overflowSlideIndices but no TEXT_WRAP or TEXT_NEAR_BOUNDARY warning names a line on them.`,
+  );
+  const keys = overflow.map(
+    (warning) =>
+      `${warning.code}:${warning.contentType}:${warning.lineNumber}:${warning.slideIndex}`,
+  );
+  const duplicates = keys.filter((key, index) => keys.indexOf(key) !== index);
+  assert(
+    duplicates.length === 0,
+    `${name}: repeated overflow warnings for ${[...new Set(duplicates)].join(", ")}.`,
+  );
+}
+
+/**
+ * The second lyric line of a slide is mapped as "skipped" (merged onto the
+ * first line's slide). When it wraps, the warning must still name it.
+ */
+async function runMergedLineWrapSmoke() {
+  const reportPath = path.join(outputDir, "wrap-merged-line-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/wrap-merged-line.txt",
+    "--preset",
+    "Default Onsite Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assertOverflowWarningsComplete(report, "wrap-merged-line");
+  assert(
+    hasTextWrapWarning(report, {
+      lineNumber: 7,
+      contentType: "main",
+      slideIndex: 2,
+      text: "Our hearts will cry these bones will sing",
+    }),
+    `Expected TEXT_WRAP for line 7 on slide 2, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
 async function runAnalyzeSmoke() {
   const previewPath = path.join(outputDir, "preview.png");
   const reportPath = path.join(outputDir, "analyze-report.json");
@@ -283,6 +349,7 @@ async function runAnalyzeSmoke() {
 
   const report = await readJson<CliReport>(reportPath);
   assert((report.errors ?? []).length === 0, "Analyze report has errors.");
+  assertOverflowWarningsComplete(report, "wrap-error");
   assert(
     report.outputs?.previewGrid === previewPath,
     "Analyze report did not record the preview grid path.",
@@ -433,6 +500,7 @@ async function runTextOverlapSmoke() {
       "--json",
     ]);
     const report = await readJson<CliReport>(reportPath);
+    assertOverflowWarningsComplete(report, name);
     const actual = textOverlapWarnings(report).map(
       ({ lineNumber, slideIndex, contentType, lineType }) => ({
         lineNumber,
@@ -528,6 +596,7 @@ async function main() {
   await mkdir(outputDir, { recursive: true });
   await runAnalyzeSmoke();
   await runTextOverlapSmoke();
+  await runMergedLineWrapSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

@@ -322,15 +322,11 @@ const browserDetector = `({
     );
   };
 
+  // One TEXT_WRAP per file, line and slide, even when several parts of the
+  // line wrap (a cover line holds the main and the secondary title).
   const addWarning = ({ mapping, contentType, sourceLine, wrappedText }) => {
     const key =
-      contentType +
-      ":" +
-      mapping.lineNumber +
-      ":" +
-      mapping.slideIndex +
-      ":" +
-      wrappedText;
+      "wrap:" + contentType + ":" + mapping.lineNumber + ":" + mapping.slideIndex;
     if (seenWarnings.has(key)) return;
 
     warnings.push({
@@ -448,9 +444,13 @@ const browserDetector = `({
 
     slideLineMappings.forEach((mapping) => {
       const mainLine = mainLines[mapping.lineNumber]?.trim();
+      // Text found in the main line is reported there only, not again for a
+      // secondary line that repeats it (the English title of a cover line).
+      const foundInMain = new Set();
       if (mainLine) {
         for (const wrappingText of wrappingTexts) {
           if (lineMatchesWrappedText(mainLine, wrappingText)) {
+            foundInMain.add(wrappingText);
             addWarning({
               mapping,
               contentType: "main",
@@ -461,6 +461,7 @@ const browserDetector = `({
         }
         for (const boundaryText of nearBoundaryTexts) {
           if (lineMatchesWrappedText(mainLine, boundaryText)) {
+            foundInMain.add(boundaryText);
             const key = "boundary:main:" + mapping.lineNumber + ":" + mapping.slideIndex;
             if (!seenWarnings.has(key)) {
               warnings.push({
@@ -487,7 +488,10 @@ const browserDetector = `({
       const secondaryLine = secondaryLines[mapping.lineNumber]?.trim();
       if (secondaryLine && secondaryLine !== mainLine) {
         for (const wrappingText of wrappingTexts) {
-          if (lineMatchesWrappedText(secondaryLine, wrappingText)) {
+          if (
+            !foundInMain.has(wrappingText) &&
+            lineMatchesWrappedText(secondaryLine, wrappingText)
+          ) {
             addWarning({
               mapping,
               contentType: "secondary",
@@ -497,7 +501,10 @@ const browserDetector = `({
           }
         }
         for (const boundaryText of nearBoundaryTexts) {
-          if (lineMatchesWrappedText(secondaryLine, boundaryText)) {
+          if (
+            !foundInMain.has(boundaryText) &&
+            lineMatchesWrappedText(secondaryLine, boundaryText)
+          ) {
             const key = "boundary:secondary:" + mapping.lineNumber + ":" + mapping.slideIndex;
             if (!seenWarnings.has(key)) {
               warnings.push({
@@ -583,7 +590,9 @@ export async function detectTextOverflowWarnings({
       mainLines,
       secondaryLines,
       measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-      reportableLineTypes: [LineType.NORMAL, LineType.COVER],
+      // A "skipped" line is a lyric line merged onto the previous line's
+      // slide: it is on the slide and can wrap like any other.
+      reportableLineTypes: [LineType.NORMAL, LineType.SKIPPED, LineType.COVER],
       contentWidthPxBySlideIdx,
       contentBoundsThreshold: CONTENT_BOUNDS_WARNING_THRESHOLD,
     });

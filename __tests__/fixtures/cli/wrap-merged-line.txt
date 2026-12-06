@@ -1,0 +1,9 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- Breath
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"}}
+# Breath
+--- Bridge
+All the earth will shout Your praise
+Our hearts will cry these bones will sing
+Great are You Lord
+***

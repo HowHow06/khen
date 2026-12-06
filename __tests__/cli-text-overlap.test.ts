@@ -394,6 +394,35 @@ describe("buildTextOverlapWarnings", () => {
     ]);
   });
 
+  it("names a lyric line merged onto the previous line's slide", () => {
+    // Line 8 (rendered 7) shares slide 3 with line 7 and is mapped "skipped".
+    const warnings = buildTextOverlapWarnings({
+      slides: [
+        slide(3, [
+          box(
+            0,
+            ["神的爱", "谁能使我与神的爱隔绝无论是患难或是困苦"],
+            [glyph(100, 100, { partIndex: 1 })],
+            [1],
+          ),
+          box(1, ["other"], [glyph(100, 120)]),
+        ]),
+      ],
+      lineMappings: [
+        ...lineMappings,
+        mapping(5, 3, LineType.SUBSECTION),
+        mapping(6, 3, LineType.NORMAL),
+        mapping(7, 3, LineType.SKIPPED),
+      ],
+      mainLines: contentMain,
+      secondaryLines: contentSecondary,
+    });
+
+    expect(warnings).toEqual([
+      expect.objectContaining({ lineNumber: 8, contentType: "main" }),
+    ]);
+  });
+
   it("returns nothing when no text overlaps", () => {
     expect(
       buildTextOverlapWarnings({
