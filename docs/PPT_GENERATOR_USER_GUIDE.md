@@ -509,12 +509,6 @@ Presets work well for the **majority of use cases** and you typically won't need
 
 For most presentations, simply select a preset and generate - only dive into detailed settings when you need these specific tweaks.
 
-### Import/Export Settings
-
-- **Export Settings** - Save your current configuration as a JSON file
-- **Import Settings** - Load a previously saved configuration
-- Share settings with team members for consistent presentation styles
-
 ---
 
 ## Generating Your Presentation

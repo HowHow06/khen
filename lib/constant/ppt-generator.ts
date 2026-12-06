@@ -610,11 +610,6 @@ export const MAIN_SECTION_NAME = "main-section";
 export const MASTER_SLIDE_BACKGROUND_COLOR = "MASTER_SLIDE_BACKGROUND_COLOR";
 export const MASTER_SLIDE_BACKGROUND_IMAGE = "MASTER_SLIDE_BACKGROUND_IMAGE";
 
-export enum IMPORTED_SETTING_TYPE {
-  SECTION = "SECTION",
-  FULL_SETTING = "FULL_SETTING",
-}
-
 export const DEFAULT_IMAGES: DropdownImagesType = [
   {
     displayName: "Greenscreen Background",

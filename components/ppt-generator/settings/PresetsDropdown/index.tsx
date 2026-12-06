@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import usePromptImportSettings from "@/lib/hooks/use-prompt-apply-settings-options";
+import usePromptApplySettingsOptions from "@/lib/hooks/use-prompt-apply-settings-options";
 import { PresetsType } from "@/lib/types";
 import { getIsTouchDevice } from "@/lib/utils/general";
 import { generateFullSettings } from "@/lib/utils/ppt-generator/apply-settings";
@@ -37,7 +37,7 @@ const PresetsDropdown = ({
   Pick<DropdownMenuContentProps, "side" | "sideOffset" | "alignOffset">) => {
   const { form, settingsValues } = usePptGeneratorFormContext();
   const { reset: formReset } = form;
-  const { promptToGetFullSettingsImportOptions } = usePromptImportSettings();
+  const { promptToGetApplySettingsOptions } = usePromptApplySettingsOptions();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isTouchDevice = getIsTouchDevice();
 
@@ -63,7 +63,7 @@ const PresetsDropdown = ({
   };
 
   const onPresetClick = async (presetName: string) => {
-    const options = await promptToGetFullSettingsImportOptions({
+    const options = await promptToGetApplySettingsOptions({
       hasSectionSettings,
       currentSectionName,
     });

@@ -278,7 +278,7 @@ lib/presets/   →  can import from: anything in lib/
 - `lib/utils/ppt-generator/settings-generator.ts` - Settings generation (generatePptSettingsInitialState, getPreset, etc.)
 - `lib/utils/ppt-generator/settings-diff.ts` - Settings comparison and merging
 - `lib/utils/ppt-generator/settings-utils.ts` - Settings utilities (parsePptFilename, getBase64FromImageField)
-- `lib/utils/ppt-generator/import-export-settings.ts` - Settings import/export (exportFullSettings, generateFullSettings)
+- `lib/utils/ppt-generator/apply-settings.ts` - Applying a preset to the main settings or one section (generateFullSettings)
 - `lib/utils/ppt-generator/lyrics-overwrite.ts` - Lyrics overwrite parsing
 
 ### Debugging Circular Dependencies

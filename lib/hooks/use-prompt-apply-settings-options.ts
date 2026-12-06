@@ -1,12 +1,14 @@
-import { useAlertDialog } from "@/components/context/AlertDialogContext";
 import { useOptionsDialog } from "@/components/context/OptionsDialogContext";
 import { MAIN_SECTION_NAME, PPT_GENERATION_SETTINGS_META } from "../constant";
 import { DIALOG_RESULT } from "../constant/general";
 
-const usePromptImportSettings = () => {
+/**
+ * Asks where a preset goes (main settings or the current section) and whether
+ * it may change "use different settings for each section".
+ */
+const usePromptApplySettingsOptions = () => {
   const { showOptionsDialog } = useOptionsDialog();
-  const { showDialog: showAlertDialog } = useAlertDialog();
-  const promptToGetFullSettingsImportOptions = async ({
+  const promptToGetApplySettingsOptions = async ({
     hasSectionSettings,
     currentSectionName,
   }: {
@@ -87,83 +89,9 @@ const usePromptImportSettings = () => {
     };
   };
 
-  const promptToGetSettingsExportOptions = async ({
-    hasSectionSettings,
-    currentSectionName,
-  }: {
-    hasSectionSettings: boolean;
-    currentSectionName: string;
-  }) => {
-    const result = await showAlertDialog("Please be informed.", {
-      description: "The background image will not be exported.",
-    });
-    if (result === DIALOG_RESULT.CANCEL) {
-      return;
-    }
-
-    let isIncludeSectionSettings = false;
-    let isExportSectionSettings = false;
-
-    if (hasSectionSettings && currentSectionName !== MAIN_SECTION_NAME) {
-      const result = await showOptionsDialog(
-        `Export which of the following? `,
-        {
-          optionItems: [
-            {
-              text: "Main Section",
-              value: "main-section",
-            },
-            {
-              text: `Current Section`,
-              value: "current-section",
-            },
-          ],
-        },
-      );
-
-      if (result === DIALOG_RESULT.CANCEL) {
-        return;
-      }
-      isExportSectionSettings = result === "current-section";
-    }
-
-    // if (
-    //   hasSectionSettings &&
-    //   (currentSectionName === MAIN_SECTION_NAME ||
-    //     (currentSectionName !== MAIN_SECTION_NAME && !isExportSectionSettings))
-    // ) {
-    //   const result = await showOptionsDialog(
-    //     `To include sections settings in the export?`,
-    //     {
-    //       optionItems: [
-    //         {
-    //           text: "Yes",
-    //           value: "yes",
-    //         },
-    //         {
-    //           text: `No`,
-    //           value: "no",
-    //           variant: "default",
-    //         },
-    //       ],
-    //     },
-    //   );
-    //   if (result === DIALOG_RESULT.CANCEL) {
-    //     return;
-    //   }
-    //   isIncludeSectionSettings = result === "yes"; // default to not to include section settings
-    // }
-
-    return {
-      isIncludeSectionSettings,
-      isExportSectionSettings,
-    };
-  };
-
   return {
-    promptToGetFullSettingsImportOptions,
-    promptToGetSettingsExportOptions,
+    promptToGetApplySettingsOptions,
   };
 };
 
-export default usePromptImportSettings;
+export default usePromptApplySettingsOptions;

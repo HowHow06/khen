@@ -17,42 +17,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  IMPORTED_SETTING_TYPE,
-  MAIN_SECTION_NAME,
-  SETTING_CATEGORY,
-} from "@/lib/constant";
 import { useCustomFonts } from "@/lib/hooks/use-custom-fonts";
-import usePromptImportSettings from "@/lib/hooks/use-prompt-apply-settings-options";
-import {
-  PptSettingsStateType,
-  SectionSettingsKeyType,
-  SectionSettingsType,
-} from "@/lib/types";
-import { deepCopy, getIsTouchDevice, getJSONFromFile } from "@/lib/utils/general";
-import {
-  exportFullSettings,
-  exportSectionSettings,
-  generateFullSettings,
-  getSettingTypeFromJSON,
-} from "@/lib/utils/ppt-generator/apply-settings";
+import { getIsTouchDevice } from "@/lib/utils/general";
 import { parseAllOverwritesFromLyrics } from "@/lib/utils/ppt-generator/lyrics-overwrite";
 import { mergeOverwritesWithSettings } from "@/lib/utils/ppt-generator/settings-diff";
-import { combineWithDefaultSettings } from "@/lib/utils/ppt-generator/settings-generator";
 import { ChevronDown, ChevronUp, MoreHorizontal, Type, X } from "lucide-react";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-type Props = {
-  hasSectionSettings: boolean;
-  currentSectionName: string;
-};
-
-const MoreOptionsDropdown = ({
-  hasSectionSettings,
-  currentSectionName,
-}: Props) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+const MoreOptionsDropdown = () => {
   const fontFileInputRef = useRef<HTMLInputElement>(null);
   const { form, settingsValues, mainText } = usePptGeneratorFormContext();
   const { reset } = form;
@@ -66,11 +39,6 @@ const MoreOptionsDropdown = ({
     useState(false);
   const isTouchDevice = getIsTouchDevice();
 
-  const {
-    promptToGetFullSettingsImportOptions,
-    promptToGetSettingsExportOptions,
-  } = usePromptImportSettings();
-
   // Use custom hook to sync imported fonts from DOM
   const customFonts = useCustomFonts();
 
@@ -78,10 +46,6 @@ const MoreOptionsDropdown = ({
   useEffect(() => {
     setImportedFonts(customFonts);
   }, [customFonts]);
-
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
 
   const handleImportFontClick = () => {
     fontFileInputRef.current?.click();
@@ -223,154 +187,6 @@ const MoreOptionsDropdown = ({
     toast.success(`Font "${fontName}" removed.`);
   };
 
-  const applyFullSettings = ({
-    settingValues,
-    isApplyToSection = false,
-    isPreserveUseDifferentSetting = false,
-    isToPreserveExistingSectionSetting = true,
-  }: {
-    settingValues: PptSettingsStateType;
-    isApplyToSection: boolean;
-    isPreserveUseDifferentSetting: boolean;
-    isToPreserveExistingSectionSetting: boolean;
-  }) => {
-    const finalSettingsValue = generateFullSettings({
-      newSettings: combineWithDefaultSettings(settingValues),
-      originalSettings: settingsValues,
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isPreserveExistingSectionSetting: isToPreserveExistingSectionSetting,
-      targetSectionName: currentSectionName,
-    });
-    reset(finalSettingsValue);
-  };
-
-  const applySectionSettings = ({
-    sectionSettings,
-    targetSectionName,
-  }: {
-    sectionSettings: SectionSettingsType;
-    targetSectionName: SectionSettingsKeyType;
-  }) => {
-    const originalSettings = deepCopy(settingsValues);
-
-    originalSettings[SETTING_CATEGORY.SECTION] = {
-      ...originalSettings[SETTING_CATEGORY.SECTION],
-      [targetSectionName]: sectionSettings,
-    };
-    reset(originalSettings);
-  };
-
-  const handleFullSettingImport = async ({ json }: { json: JSON }) => {
-    const options = await promptToGetFullSettingsImportOptions({
-      hasSectionSettings,
-      currentSectionName,
-    });
-
-    if (options === undefined) {
-      // user clicked cancel
-      return;
-    }
-
-    const {
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    } = options;
-
-    applyFullSettings({
-      settingValues: json as unknown as PptSettingsStateType,
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    });
-    toast.success("Setting Imported.");
-  };
-
-  const handleSectionSettingImport = async ({ json }: { json: JSON }) => {
-    const sectionSettings = json as unknown as SectionSettingsType;
-    applySectionSettings({
-      sectionSettings: sectionSettings,
-      targetSectionName: currentSectionName as SectionSettingsKeyType,
-    });
-    toast.success("Setting Imported.");
-  };
-
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files ? event.target.files[0] : null;
-    if (!file) {
-      return;
-    }
-    const json = await getJSONFromFile({ file });
-    if (json === null) {
-      toast.error("Error in reading the JSON file");
-      return;
-    }
-
-    const settingType = getSettingTypeFromJSON({ json });
-    if (settingType === null) {
-      toast.error("Invalid file format.");
-      return;
-    }
-
-    if (settingType === IMPORTED_SETTING_TYPE.FULL_SETTING) {
-      await handleFullSettingImport({ json });
-    }
-
-    if (
-      settingType === IMPORTED_SETTING_TYPE.SECTION &&
-      currentSectionName !== MAIN_SECTION_NAME
-    ) {
-      await handleSectionSettingImport({ json });
-    }
-
-    if (
-      settingType === IMPORTED_SETTING_TYPE.SECTION &&
-      currentSectionName === MAIN_SECTION_NAME
-    ) {
-      toast.warning("Invalid settings.");
-    }
-
-    event.target.value = "";
-  };
-
-  const exportSettings = ({
-    isIncludeSectionSettings = false,
-    isExportSectionSettings = false,
-  }: {
-    isIncludeSectionSettings?: boolean;
-    isExportSectionSettings?: boolean;
-  }) => {
-    const currentValues = settingsValues;
-    if (isExportSectionSettings) {
-      exportSectionSettings({
-        settingsValue: currentValues,
-        targetSectionName: currentSectionName as SectionSettingsKeyType,
-      });
-      return;
-    }
-
-    exportFullSettings({
-      settingsValue: currentValues,
-      isIncludeSectionSettings,
-    });
-  };
-
-  const handleExportClick = async () => {
-    const options = await promptToGetSettingsExportOptions({
-      hasSectionSettings,
-      currentSectionName,
-    });
-    if (options === undefined) {
-      // user clicked cancel
-      return;
-    }
-
-    const { isExportSectionSettings, isIncludeSectionSettings } = options;
-
-    exportSettings({ isExportSectionSettings, isIncludeSectionSettings });
-  };
-
   const handleSyncOverwrites = () => {
     const parsedOverwrites = parseAllOverwritesFromLyrics(mainText);
 
@@ -417,12 +233,6 @@ const MoreOptionsDropdown = ({
           </DropdownMenuTrigger>
         </div>
         <DropdownMenuContent align="end" className="z-50">
-          <DropdownMenuItem onSelect={handleImportClick}>
-            Import Settings
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleExportClick}>
-            Export Settings
-          </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleImportFontClick}>
             Import Custom Font
           </DropdownMenuItem>
@@ -430,14 +240,6 @@ const MoreOptionsDropdown = ({
             Sync Overwrites (preserve inline overwrites)
           </DropdownMenuItem>
         </DropdownMenuContent>
-        {/* Hidden file input for importing settings */}
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          style={{ display: "none" }}
-          accept=".json"
-        />
         {/* Hidden file input for importing custom fonts */}
         <input
           type="file"
