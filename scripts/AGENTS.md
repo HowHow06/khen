@@ -43,9 +43,7 @@ layout. It is shared by all three report commands:
    `NO_CONTENT` when the main file has no cover and no lyric line, errors from
    the secondary file, and `validateSecondaryAlignment`.
 3. Resolve `--section-preset` selectors to song numbers (no match or several
-   matches is an error), load preset and `--config` (a config `presetChosen`
-   that differs from `--preset` is `PRESET_CONFLICT_WITH_CONFIG`, and the
-   report names the `--preset` id), merge deck and song JSON,
+   matches is an error), load the `--preset`, merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
 
