@@ -21,12 +21,11 @@
  * exactly, including where it is surprising. Each is in one place so it can be
  * fixed there (see scripts/AGENTS.md, "Known Limitations").
  */
+import { PPT_GENERATION_SETTINGS_META, SECTION_PREFIX } from "@/lib/constant";
 import {
-  LYRIC_SECTION,
-  PPT_GENERATION_SETTINGS_META,
-  SECTION_PREFIX,
-} from "@/lib/constant";
-import type { ClassifiedLine } from "@/lib/lyrics/syntax";
+  getSecondaryCoverTitle,
+  type ClassifiedLine,
+} from "@/lib/lyrics/syntax";
 import {
   PptMainSectionInfo,
   PptSettingsStateType,
@@ -599,16 +598,4 @@ class SlidePlanner {
   private moveToNextSlide(settings: SlideSettings) {
     this.cursor += settings.totalLineCountPerSlide - this.slotOnSlide(settings);
   }
-}
-
-/**
- * The secondary text of a cover: what follows `## `, or the line without its
- * leading `# `. The secondary line does not have to be a cover line itself.
- */
-function getSecondaryCoverTitle(line: string): string {
-  const separator = `${LYRIC_SECTION.SECONDARY_TITLE} `;
-  const separatorIndex = line.indexOf(separator);
-  return separatorIndex !== -1
-    ? line.substring(separatorIndex + separator.length)
-    : line.replace(`${LYRIC_SECTION.MAIN_TITLE} `, "");
 }
