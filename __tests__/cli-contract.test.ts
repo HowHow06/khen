@@ -213,7 +213,11 @@ describe("section presets in the report", () => {
     expect(report.errors).toEqual([]);
     expect(report.rendered).toBe(true);
     expect(
-      report.sections.map(({ index, name, preset }) => ({ index, name, preset })),
+      report.sections.map(({ index, name, preset }) => ({
+        index,
+        name,
+        preset,
+      })),
     ).toEqual([
       { index: 1, name: "晨光之歌", preset: "onsiteChinesePreset" },
       { index: 2, name: "Harbor", preset: "liveEnglishPreset" },
@@ -230,7 +234,9 @@ describe("section presets in the report", () => {
 
   it("reports SONG_SETTINGS_IGNORED when the deck does not enable per-song settings", async () => {
     const report = await checkWorkflow(
-      await options(twoSongs('{"general":{"presetChosen":"onsiteChinesePreset"}}')),
+      await options(
+        twoSongs('{"general":{"presetChosen":"onsiteChinesePreset"}}'),
+      ),
     );
     expect(report.errors).toEqual([
       expect.objectContaining({
@@ -272,7 +278,10 @@ describe("--section-preset selectors", () => {
       }),
     );
     expect(report.errors).toEqual([
-      expect.objectContaining({ code: "SECTION_PRESET_NO_MATCH", type: "error" }),
+      expect.objectContaining({
+        code: "SECTION_PRESET_NO_MATCH",
+        type: "error",
+      }),
     ]);
     expect(report.errors[0].suggestion).toContain(
       "1=Amazing Grace, 2=Amazing Grace, 3=Harbor",
@@ -297,7 +306,10 @@ describe("--section-preset selectors", () => {
       }),
     );
     expect(report.errors).toEqual([
-      expect.objectContaining({ code: "SECTION_PRESET_AMBIGUOUS", type: "error" }),
+      expect.objectContaining({
+        code: "SECTION_PRESET_AMBIGUOUS",
+        type: "error",
+      }),
     ]);
     expect(report.errors[0].message).toContain("songs 1, 2");
   });
@@ -557,5 +569,48 @@ describe("summarizeReport", () => {
         fix: expect.any(String),
       },
     ]);
+  });
+
+  describe("--preset against the file's own deck preset", () => {
+    const deck = (preset: string) =>
+      `{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"${preset}"}}\n---- A\n# A\n--- Verse\nla\n***`;
+
+    it("warns when the file names a different preset, because the file wins", async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), "khen-preset-"));
+      const main = path.join(dir, "main.txt");
+      await writeFile(main, deck("onsiteChinesePreset"));
+
+      const report = await checkWorkflow({
+        main,
+        autoPinyin: true,
+        output: dir,
+        preset: "live-chinese",
+        sectionPresets: [],
+      });
+
+      expect(report.warnings).toEqual([
+        expect.objectContaining({
+          code: "PRESET_OVERRIDDEN_BY_FILE",
+          lineNumber: 1,
+        }),
+      ]);
+      expect(report.sections[0].preset).toBe("onsiteChinesePreset");
+    });
+
+    it("stays quiet when --preset and the file agree", async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), "khen-preset-"));
+      const main = path.join(dir, "main.txt");
+      await writeFile(main, deck("onsiteChinesePreset"));
+
+      const report = await checkWorkflow({
+        main,
+        autoPinyin: true,
+        output: dir,
+        preset: "Default Onsite Chinese",
+        sectionPresets: [],
+      });
+
+      expect(report.warnings).toEqual([]);
+    });
   });
 });

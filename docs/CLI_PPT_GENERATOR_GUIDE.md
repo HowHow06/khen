@@ -110,7 +110,9 @@ npx tsx scripts/khen-ppt.ts batch \
 
 This writes `sunday-songs-onsite.pptx`, `sunday-songs-live(live).pptx` (the live preset adds its own `(live)` filename suffix), `batch-preview-onsite.png` and `batch-preview-live.png`.
 
-The report file contains an array with one full report per variant. With `--report`, `batch` prints nothing to stdout; without it, the array is printed. `--summary` has no effect on `batch`.
+The report file contains an array with one full report per variant. With `--report` or `--summary`, `batch` prints an array of short summaries, one per variant; otherwise it prints the array of full reports.
+
+`batch` is for one lyrics file that does not name its own preset. A service file whose first line sets `presetChosen` keeps that preset for every variant, and each variant reports `PRESET_OVERRIDDEN_BY_FILE`. For onsite and live decks of a service, run `generate` once per file pair.
 
 All variants read the same file. Deck and song JSON in that file (for example `"presetChosen":"onsiteChinesePreset"` on the first line) apply to every variant and take precedence over the variant's preset. For onsite and live decks of a service file that carries its own settings, run `derive-live` and generate each file separately.
 
@@ -793,6 +795,7 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `SECTION_PRESET_NO_MATCH`                | error   | A `--section-preset` selector matches no song.                                             |
 | `SECTION_PRESET_AMBIGUOUS`               | error   | A `--section-preset` name matches several songs.                                           |
 | `SONG_SETTINGS_IGNORED`                  | error   | A song has its own JSON settings, but they are ignored and the deck settings are used.     |
+| `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
 | `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
 | `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |

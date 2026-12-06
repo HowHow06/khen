@@ -95,19 +95,16 @@ async function main() {
       await writeFile(options.report, JSON.stringify(reports, null, 2));
     }
 
-    if (shouldPrintReportToStdout(options.report)) {
+    if (options.summary || !shouldPrintReportToStdout(options.report)) {
+      console.log(JSON.stringify(reports.map(summarizeReport), null, 2));
+    } else {
       console.log(JSON.stringify(reports, null, 2));
-    }
-
-    if (
-      options.failOnWarning &&
-      reports.some((report) => report.warnings.length > 0)
-    ) {
-      process.exitCode = 2;
     }
 
     if (reports.some((report) => report.errors.length > 0)) {
       process.exitCode = 1;
+    } else if (reports.some((report) => !report.ok)) {
+      process.exitCode = 2;
     }
     return;
   }

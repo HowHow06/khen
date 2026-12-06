@@ -372,6 +372,29 @@ async function prepareWorkflow(
     sectionOverwrites,
   });
 
+  const deckPresetInFile = (
+    mainDocument.globalOverride as Record<string, any> | null
+  )?.general?.presetChosen;
+  const deckSettingsLineNumber = mainDocument.lines.find(
+    (line) =>
+      line.jsonRole === "global" && line.json === mainDocument.globalOverride,
+  )?.lineNumber;
+  if (
+    globalPresetId &&
+    deckPresetInFile &&
+    deckPresetInFile !== globalPresetId
+  ) {
+    diagnostics.push({
+      type: "warning",
+      code: "PRESET_OVERRIDDEN_BY_FILE",
+      message: `--preset asks for ${globalPresetId}, but line ${deckSettingsLineNumber} of the lyrics file sets presetChosen to ${deckPresetInFile}, and the file wins.`,
+      suggestion:
+        "Pass the preset the file names, or change presetChosen in the file's deck settings line.",
+      lineNumber: deckSettingsLineNumber,
+      contentType: "main",
+    });
+  }
+
   const presetBySong = new Map<number, string | null>();
   for (const song of mainDocument.songs) {
     presetBySong.set(

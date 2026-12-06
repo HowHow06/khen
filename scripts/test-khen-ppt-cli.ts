@@ -51,10 +51,12 @@ async function runCli(args: string[]) {
     );
 
     // With --report the full report goes to the file and stdout carries only
-    // the short summary (batch prints nothing).
-    const stdout = result.stdout.trim();
+    // the short summary: one object, or one per variant for batch.
+    const summary: unknown = JSON.parse(result.stdout);
+    const summaries = Array.isArray(summary) ? summary : [summary];
     assert(
-      stdout === "" || typeof JSON.parse(stdout).ok === "boolean",
+      summaries.length > 0 &&
+        summaries.every((item) => typeof item?.ok === "boolean"),
       `Expected a JSON summary on stdout when --report is set, but got:\n${result.stdout}`,
     );
 
