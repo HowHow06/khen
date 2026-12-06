@@ -321,6 +321,56 @@ async function runAnalyzeSmoke() {
   );
 }
 
+const textOverlapWarnings = (report: CliReport) =>
+  (report.warnings ?? []).filter((warning) => warning.code === "TEXT_OVERLAP");
+
+/**
+ * A long main cover title wraps into the secondary title under it. The title
+ * is long enough (19 CJK characters at 80pt on a 10in slide) to wrap onto a
+ * second line under any font.
+ */
+async function runTextOverlapSmoke() {
+  const analyze = async (fixture: string, name: string) => {
+    const reportPath = path.join(outputDir, `${name}-report.json`);
+    await runCli([
+      "analyze",
+      "--main",
+      fixture,
+      "--preset",
+      "Default Onsite Chinese",
+      "--auto-pinyin",
+      "--report",
+      reportPath,
+      "--json",
+    ]);
+    return readJson<CliReport>(reportPath);
+  };
+
+  const overlapping = textOverlapWarnings(
+    await analyze("__tests__/fixtures/cli/cover-overlap.txt", "cover-overlap"),
+  );
+  assert(
+    overlapping.length === 1 &&
+      overlapping[0].lineNumber === 2 &&
+      overlapping[0].slideIndex === 1 &&
+      overlapping[0].lineType === "cover" &&
+      overlapping[0].contentType === "main" &&
+      typeof overlapping[0].suggestion === "string",
+    `Expected one TEXT_OVERLAP warning for the cover on line 2, slide 1, but got:\n${JSON.stringify(overlapping, null, 2)}`,
+  );
+
+  const clear = textOverlapWarnings(
+    await analyze(
+      "__tests__/fixtures/cli/cover-no-overlap.txt",
+      "cover-no-overlap",
+    ),
+  );
+  assert(
+    clear.length === 0,
+    `Expected no TEXT_OVERLAP warning for a short cover title, but got:\n${JSON.stringify(clear, null, 2)}`,
+  );
+}
+
 async function runBatchSmoke() {
   const reportPath = path.join(outputDir, "batch-report.json");
   const previewPath = path.join(outputDir, "batch-preview.png");
@@ -387,6 +437,7 @@ async function runBatchSmoke() {
 async function main() {
   await mkdir(outputDir, { recursive: true });
   await runAnalyzeSmoke();
+  await runTextOverlapSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

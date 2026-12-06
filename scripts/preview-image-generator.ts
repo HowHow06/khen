@@ -16,7 +16,7 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 /**
  * Load font CSS files and embed fonts as base64 data URLs
  */
-async function loadFontCSS(): Promise<string> {
+export async function loadFontCSS(): Promise<string> {
   const cssFiles = ["microsoft-yahei.css", "ebrima.css"];
   const fontCSSParts: string[] = [];
 

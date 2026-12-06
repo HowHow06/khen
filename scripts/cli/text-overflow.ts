@@ -4,6 +4,9 @@ import type { InternalPresentation } from "../../lib/react-pptx-preview/normaliz
 import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import { LineType } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import type { LyricWarning } from "../../lib/utils/ppt-generator/lyric-validation";
+import { loadFontCSS } from "../preview-image-generator";
+import { buildTextOverlapWarnings } from "./text-overlap";
+import type { RenderedSlide } from "./text-overlap";
 
 const MEASUREMENT_SLIDE_WIDTH = 800;
 const POINTS_TO_INCHES = 1 / 72;
@@ -26,9 +29,224 @@ type DetectTextOverflowOptions = {
 };
 
 type BrowserDetectionResult = {
-  warnings: TextWrapWarning[];
+  warnings: Array<TextWrapWarning | Record<string, unknown>>;
   overflowSlideIndices: number[];
 };
+
+/**
+ * Lays every slide out the way the preview grid and PowerPoint place text
+ * (box position, vertical anchor, wrapping, line spacing) and returns the ink
+ * rectangle of every glyph of every text box: the input of TEXT_OVERLAP.
+ *
+ * Runs in a page that has the fonts from public/fonts loaded, so the result
+ * does not depend on the fonts installed on the machine for the fonts the
+ * presets use (Microsoft YaHei, Ebrima).
+ */
+const browserInkCollector = `async ({
+  previewConfig,
+  measurementSlideWidth,
+  pointsToInches,
+  lineHeightPerLineSpacingMultiple,
+  minimumVisibleFontSizePt,
+}) => {
+  const layoutToInches = (layout) => {
+    switch (layout) {
+      case "16x10":
+        return [10, 6.25];
+      case "16x9":
+        return [10, 5.625];
+      case "4x3":
+        return [10, 7.5];
+      case "wide":
+        return [13.3, 7.5];
+      default:
+        return typeof layout === "object" && layout
+          ? [layout.width, layout.height]
+          : [10, 5.625];
+    }
+  };
+  const calculatePercentage = (value, total) =>
+    typeof value === "number" ? (value / total) * 100 : parseFloat(value);
+
+  const dimensions = layoutToInches(previewConfig.layout);
+  const slideWidth = measurementSlideWidth;
+  const slideHeight = (measurementSlideWidth * dimensions[1]) / dimensions[0];
+  const pointsToPx = (points) =>
+    ((points * pointsToInches) / dimensions[0]) * slideWidth;
+
+  const root = document.getElementById("overlap-root");
+  root.style.cssText =
+    "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
+    "width:" + slideWidth + "px;height:" + slideHeight + "px;";
+
+  const partStyle = (object, part) => {
+    const base = object.style;
+    const own = part.style || {};
+    const pick = (key) => (own[key] !== undefined && own[key] !== null ? own[key] : base[key]);
+    return {
+      fontSize: pick("fontSize"),
+      fontFace: pick("fontFace"),
+      bold: pick("bold"),
+      italic: pick("italic"),
+      charSpacing: pick("charSpacing"),
+      lineSpacing: pick("lineSpacing"),
+      lineSpacingMultiple: pick("lineSpacingMultiple"),
+    };
+  };
+  const fontShorthand = (style) =>
+    (style.italic ? "italic " : "") +
+    (style.bold ? "bold " : "") +
+    pointsToPx(style.fontSize || 18) + "px " +
+    (style.fontFace ? '"' + style.fontFace + '", ' : "") + "sans-serif";
+
+  const textObjectsOf = (slide) =>
+    (slide.objects || []).filter(
+      (object) => object.kind === "text" && Array.isArray(object.text),
+    );
+
+  // Load every face the slides use before measuring anything.
+  const samples = new Map();
+  previewConfig.slides.forEach((slide) =>
+    textObjectsOf(slide).forEach((object) =>
+      object.text.forEach((part) => {
+        const font = fontShorthand(partStyle(object, part)).replace(/[0-9.]+px/, "16px");
+        samples.set(font, (samples.get(font) || "") + (part.text || ""));
+      }),
+    ),
+  );
+  await Promise.all(
+    Array.from(samples, ([font, sample]) =>
+      document.fonts.load(font, sample.slice(0, 2000)).catch(() => []),
+    ),
+  );
+  await document.fonts.ready;
+
+  const context = document.createElement("canvas").getContext("2d");
+  const justifyByAnchor = { top: "flex-start", middle: "center", bottom: "flex-end" };
+  const anchorToAlign = { t: "top", ctr: "middle", b: "bottom" };
+
+  return previewConfig.slides.map((slide, slideIdx) => {
+    root.innerHTML = "";
+    const boxes = [];
+
+    textObjectsOf(slide).forEach((object) => {
+      const base = object.style;
+      const left = (calculatePercentage(base.x || 0, dimensions[0]) / 100) * slideWidth;
+      const top = (calculatePercentage(base.y || 0, dimensions[1]) / 100) * slideHeight;
+      const width = (calculatePercentage(base.w || 0, dimensions[0]) / 100) * slideWidth;
+      const height = base.h ? (calculatePercentage(base.h, dimensions[1]) / 100) * slideHeight : 0;
+      const verticalAlign =
+        base.verticalAlign ||
+        anchorToAlign[base._bodyProp && base._bodyProp.anchor] ||
+        "top";
+
+      // A box shorter than its text keeps the text anchored: centred text
+      // runs out above and below, as in PowerPoint.
+      const outer = document.createElement("div");
+      outer.style.cssText =
+        "position:absolute;display:flex;flex-direction:column;" +
+        "left:" + left + "px;top:" + top + "px;width:" + width + "px;height:" + height + "px;" +
+        "justify-content:" + (justifyByAnchor[verticalAlign] || "flex-start") + ";";
+
+      const inner = document.createElement("div");
+      inner.style.whiteSpace = "pre-wrap";
+      inner.style.wordBreak = "break-word";
+      inner.style.boxSizing = "border-box";
+      inner.style.width = "100%";
+      inner.style.textAlign = base.align || "left";
+      inner.style.fontSize = "0";
+      if (base.margin !== undefined) {
+        inner.style.padding = Array.isArray(base.margin)
+          ? base.margin.map((margin) => pointsToPx(margin) + "px").join(" ")
+          : "0 " + pointsToPx(base.margin) + "px";
+      }
+
+      const spans = [];
+      object.text.forEach((part, partIndex) => {
+        const style = partStyle(object, part);
+        const span = document.createElement("span");
+        span.style.font = fontShorthand(style);
+        span.style.lineHeight = style.lineSpacing
+          ? pointsToPx(style.lineSpacing) + "px"
+          : String(lineHeightPerLineSpacingMultiple * (style.lineSpacingMultiple || 1));
+        if (style.charSpacing) {
+          span.style.letterSpacing = pointsToPx(style.charSpacing) + "px";
+        }
+        span.textContent = part.text || "";
+        inner.appendChild(span);
+        const breakLine =
+          part.breakLine === true || (part.style && part.style.breakLine === true);
+        if (breakLine) inner.appendChild(document.createElement("br"));
+        spans.push({ span, style, partIndex });
+      });
+
+      outer.appendChild(inner);
+      root.appendChild(outer);
+      boxes.push({ object, spans });
+    });
+
+    const rootRect = root.getBoundingClientRect();
+    const rendered = boxes.map(({ object, spans }) => {
+      const glyphs = [];
+      spans.forEach(({ span, style, partIndex }) => {
+        if ((style.fontSize || 18) < minimumVisibleFontSizePt) return;
+        const node = span.firstChild;
+        if (!node) return;
+        const font = fontShorthand(style);
+        context.font = font;
+        const fontSizePx = pointsToPx(style.fontSize || 18);
+        const text = node.textContent;
+        for (let index = 0; index < text.length; ) {
+          const codePoint = text.codePointAt(index);
+          const length = codePoint > 0xffff ? 2 : 1;
+          const character = text.slice(index, index + length);
+          const start = index;
+          index += length;
+          if (/\s/.test(character)) continue;
+
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, start + length);
+          const rect = Array.from(range.getClientRects()).find((r) => r.width > 0);
+          if (!rect) continue;
+
+          const metrics = context.measureText(character);
+          const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+          const inkWidth = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+          if (inkHeight <= 0 || inkWidth <= 0) continue;
+
+          // The rect is the font's content area; its top is the font ascent above the baseline.
+          const x = rect.left - rootRect.left;
+          const baseline = rect.top - rootRect.top + metrics.fontBoundingBoxAscent;
+          glyphs.push({
+            x0: x - metrics.actualBoundingBoxLeft,
+            x1: x + metrics.actualBoundingBoxRight,
+            y0: baseline - metrics.actualBoundingBoxAscent,
+            y1: baseline + metrics.actualBoundingBoxDescent,
+            fontSizePx,
+            partIndex,
+          });
+        }
+      });
+      return {
+        objectIndex: slide.objects.indexOf(object),
+        parts: object.text.map((part) => part.text || ""),
+        glyphs,
+      };
+    });
+
+    root.innerHTML = "";
+    return {
+      slideIndex: slideIdx + 1,
+      boxes: rendered.filter((box) => box.glyphs.length > 0),
+    };
+  });
+}`;
+
+/** In PowerPoint, single line spacing is about 1.2 times the font size; the preview grid uses the same. */
+const LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE = 1.2;
+/** Presets hide a text they do not use by giving it a 1pt font. */
+const MINIMUM_VISIBLE_FONT_SIZE_PT = 4;
 
 const browserDetector = `({
   previewConfig,
@@ -337,9 +555,38 @@ export async function detectTextOverflowWarnings({
       contentBoundsThreshold: CONTENT_BOUNDS_WARNING_THRESHOLD,
     });
 
-    return (await page.evaluate(
+    const overflow = (await page.evaluate(
       `(${browserDetector})(${detectorInput})`,
     )) as BrowserDetectionResult;
+
+    const inkPage = await browser.newPage();
+    await inkPage.setContent(
+      `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${await loadFontCSS()}</style></head><body><div id="overlap-root"></div></body></html>`,
+      { waitUntil: "domcontentloaded" },
+    );
+    const inkInput = JSON.stringify({
+      previewConfig,
+      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+      pointsToInches: POINTS_TO_INCHES,
+      lineHeightPerLineSpacingMultiple: LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE,
+      minimumVisibleFontSizePt: MINIMUM_VISIBLE_FONT_SIZE_PT,
+    });
+    const slides = (await inkPage.evaluate(
+      `(${browserInkCollector})(${inkInput})`,
+    )) as RenderedSlide[];
+
+    return {
+      warnings: [
+        ...overflow.warnings,
+        ...buildTextOverlapWarnings({
+          slides,
+          lineMappings,
+          mainLines,
+          secondaryLines,
+        }),
+      ],
+      overflowSlideIndices: overflow.overflowSlideIndices,
+    };
   } finally {
     await browser.close();
   }

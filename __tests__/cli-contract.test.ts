@@ -18,6 +18,7 @@ import {
   summarizeReport,
 } from "../scripts/cli/workflow";
 import type { CliReport, WorkflowOptions } from "../scripts/cli/workflow";
+import { buildTextOverlapWarnings } from "../scripts/cli/text-overlap";
 
 type Detector = NonNullable<WorkflowOptions["textOverflowDetector"]>;
 type DetectorArgs = Parameters<Detector>[0];
@@ -524,6 +525,120 @@ describe("overflow warnings", () => {
       }),
     ]);
     expect(report.ok).toBe(true);
+  });
+});
+
+describe("TEXT_OVERLAP warnings", () => {
+  /**
+   * A detector that reports what the real one reports when the two cover
+   * titles of slide 1 run into each other: the glyph rectangles are made up,
+   * the warning is built by the real code from the real line mappings.
+   */
+  const coverOverlap: Detector = async (args) => ({
+    overflowSlideIndices: [],
+    warnings: buildTextOverlapWarnings({
+      slides: [
+        {
+          slideIndex: 1,
+          boxes: [
+            {
+              objectIndex: 0,
+              parts: ["Harbor"],
+              glyphs: [
+                {
+                  x0: 100,
+                  y0: 100,
+                  x1: 150,
+                  y1: 150,
+                  fontSizePx: 50,
+                  partIndex: 0,
+                },
+              ],
+            },
+            {
+              objectIndex: 1,
+              parts: ["Lights"],
+              glyphs: [
+                {
+                  x0: 100,
+                  y0: 120,
+                  x1: 150,
+                  y1: 170,
+                  fontSizePx: 50,
+                  partIndex: 0,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      lineMappings: args.lineMappings,
+      mainLines: args.mainLines,
+      secondaryLines: args.secondaryLines,
+    }),
+  });
+
+  const HARBOR_ALLOWING_OVERLAP = text(
+    DECK_JSON, // 1
+    "---- Harbor", // 2
+    ENGLISH_SONG_JSON, // 3
+    "# Harbor", // 4
+    "@khen-allow: TEXT_OVERLAP -- the titles touch but read fine", // 5
+    "--- Verse", // 6
+    "The harbor lights are shining", // 7
+    "***", // 8
+  );
+
+  it("reports the overlap on the cover line of the file, with a cover suggestion", async () => {
+    const report = await analyzeWorkflow(
+      await options(HARBOR, { textOverflowDetector: coverOverlap }),
+    );
+    expect(report.warnings).toEqual([
+      expect.objectContaining({
+        type: "warning",
+        code: "TEXT_OVERLAP",
+        lineNumber: 4,
+        mainLineNumber: 4,
+        contentType: "main",
+        slideIndex: 1,
+        lineType: "cover",
+        message:
+          'Line 4: on slide 1 the text "Harbor" overlaps the text "Lights".',
+        suggestion: expect.stringContaining("cover.main.coverTitlePositionY"),
+      }),
+    ]);
+    expect(summarizeReport(report).warnings).toEqual([
+      expect.objectContaining({ code: "TEXT_OVERLAP", line: 4, slide: 1 }),
+    ]);
+  });
+
+  it("blocks with failOnWarning and is accepted by @khen-allow: TEXT_OVERLAP", async () => {
+    const strict = await analyzeWorkflow(
+      await options(HARBOR, {
+        textOverflowDetector: coverOverlap,
+        failOnWarning: true,
+      }),
+    );
+    const allowed = await analyzeWorkflow(
+      await options(HARBOR_ALLOWING_OVERLAP, {
+        textOverflowDetector: coverOverlap,
+        failOnWarning: true,
+      }),
+    );
+
+    expect(strict.ok).toBe(false);
+    expect(allowed.ok).toBe(true);
+    expect(allowed.warnings).toEqual([]);
+    expect(allowed.acknowledged).toEqual([
+      expect.objectContaining({
+        code: "TEXT_OVERLAP",
+        lineNumber: 4,
+        acknowledged: {
+          reason: "the titles touch but read fine",
+          lineNumber: 5,
+        },
+      }),
+    ]);
   });
 });
 
