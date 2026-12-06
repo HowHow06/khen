@@ -1,136 +1,235 @@
 # CLI PPT Generator Guide
 
-This guide explains how AI agents and humans should use the Khen PPT CLI to analyze lyrics, generate preview grids, and create PowerPoint files without opening the web app.
+This guide explains how AI agents and humans use the Khen PPT CLI to check lyrics, generate preview grids, and create PowerPoint files without opening the web app.
 
-The current agent-facing entry point is:
+The entry point is `scripts/khen-ppt.ts`. Run it in one of these ways:
 
 ```bash
+# from the repository root
 npx tsx scripts/khen-ppt.ts <command> [options]
+npm run --silent khen-ppt -- <command> [options]
+
+# from any directory; file arguments are resolved against the current directory
+node /path/to/khen/bin/khen-ppt.mjs <command> [options]
 ```
 
-The older `scripts/generate-ppt-from-lyrics.ts` script is kept for compatibility, but new automation should use `scripts/khen-ppt.ts`.
+Use `--silent` with `npm run` when you parse stdout: without it npm prints its own banner before the JSON.
+
+`scripts/generate-ppt-from-lyrics.ts` is the legacy CLI. It is kept in the tree but superseded by `scripts/khen-ppt.ts`; do not use it for new automation.
+
+Maintainers changing the CLI code should read [scripts/AGENTS.md](../scripts/AGENTS.md).
 
 ## Prerequisites
 
 - Node.js `>=20.9.0`
 - Project dependencies installed with `npm install`
-- Run commands from the repository root
-
-Check the runtime:
+- Playwright Chromium for `analyze`, `generate` and `batch` (text-wrap detection and preview grids). `check` and `derive-live` do not start a browser.
 
 ```bash
 node --version
 npm install
+npx playwright install chromium
 ```
 
 If `npx tsx` fails with `listen EPERM` inside an agent sandbox, rerun with the sandbox permission needed for `tsx`. That error is the sandbox blocking the runner, not the PPT CLI failing.
 
+The examples below run from the repository root, use the fixtures in `__tests__/fixtures/`, and write outputs under `/tmp/khen`.
+
 ## Commands
 
-### `presets`
+| Command           | What it does                                                                                  | Browser |
+| ----------------- | --------------------------------------------------------------------------------------------- | ------- |
+| `check`           | Validates the lyric files and options. Lays out no slides.                                    | No      |
+| `analyze`         | Lays out the slides, detects text wrapping, optionally renders a preview grid. Writes no PPTX. | Yes     |
+| `generate`        | Runs `analyze`, then writes the PPTX only if the report is ok.                                 | Yes     |
+| `batch`           | Runs `generate` once per `--variant` on the same lyrics.                                       | Yes     |
+| `derive-live`     | Turns an onsite lyrics file into a live lyrics baseline.                                       | No      |
+| `presets`         | Lists preset IDs, display names and aliases.                                                   | No      |
+| `override-schema` | Prints the inline JSON override schema.                                                        | No      |
 
-Lists preset IDs, display names, aliases, and whether the preset ignores secondary lyrics.
+If the first argument is not a command name, the CLI runs `generate`.
+
+### `check`
+
+Fast validation of the main file, the secondary file (or auto pinyin), inline overrides, and `--section-preset` selectors. Use it after every edit to a lyrics file.
+
+```bash
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --strict
+```
+
+The report has `rendered: false`, `slideCount: 0` and empty `slideIndices`, because no slides are laid out.
+
+### `analyze`
+
+Builds the same slide model used for generation, checks every slide for wrapped text, and can render a preview grid. It does not write a PPTX. If the input has errors, it stops before laying out slides and reports `rendered: false`.
+
+```bash
+npx tsx scripts/khen-ppt.ts analyze \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --preview-grid /tmp/khen/onsite-preview.png \
+  --report /tmp/khen/onsite-report.json
+```
+
+### `generate`
+
+Runs the same analysis and writes the PPTX last, only when the report is ok (no errors, and no unacknowledged warnings when `--fail-on-warning` is set). A blocked run writes no PPTX, and `outputs.pptx` is absent from its report. A PPTX that an earlier run wrote to the same path is left untouched, so trust `outputs.pptx`, not the contents of the output folder.
+
+```bash
+npx tsx scripts/khen-ppt.ts generate \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --output /tmp/khen \
+  --filename "20240101 PNW" \
+  --report /tmp/khen/generate-report.json
+```
+
+This writes `/tmp/khen/20240101 PNW.pptx`. Khen filename prefix/suffix settings still apply to the name.
+
+### `batch`
+
+Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path.
+
+```bash
+npx tsx scripts/khen-ppt.ts batch \
+  --main __tests__/fixtures/cli/live-input.txt \
+  --auto-pinyin \
+  --variant onsite=onsite-chinese \
+  --variant live=live-chinese \
+  --output /tmp/khen \
+  --filename sunday-songs \
+  --preview-grid /tmp/khen/batch-preview.png \
+  --report /tmp/khen/batch-report.json
+```
+
+This writes `sunday-songs-onsite.pptx`, `sunday-songs-live(live).pptx` (the live preset adds its own `(live)` filename suffix), `batch-preview-onsite.png` and `batch-preview-live.png`.
+
+The report file contains an array with one full report per variant. With `--report` or `--summary`, `batch` prints an array of short summaries, one per variant; otherwise it prints the array of full reports.
+
+`batch` is for one lyrics file that does not name its own preset. A service file whose first line sets `presetChosen` keeps that preset for every variant, and each variant reports `PRESET_OVERRIDDEN_BY_FILE`. For onsite and live decks of a service, run `generate` once per file pair.
+
+All variants read the same file. Deck and song JSON in that file (for example `"presetChosen":"onsiteChinesePreset"` on the first line) apply to every variant and take precedence over the variant's preset. For onsite and live decks of a service file that carries its own settings, run `derive-live` and generate each file separately.
+
+### `derive-live`
+
+Derives a live lyrics baseline from an onsite file. Adjacent lyric lines are joined when the result stays short (20 characters for mostly-Chinese lines, 50 otherwise), onsite preset IDs in JSON are translated to live ones, `cover` settings and literal `\n` title breaks are dropped, and `@khen-onsite-*` and `@khen-allow` lines are removed. An `@khen-allow` accepts a warning for the layout it was reviewed against, so the live file starts without any; review the live deck and add its own. Blank lines are dropped.
+
+```bash
+npx tsx scripts/khen-ppt.ts derive-live \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --out /tmp/khen/service-live.txt
+```
+
+Without `--out` the live text is printed to stdout. Review the result and run `check` / `analyze` on it with a live preset:
+
+```bash
+npx tsx scripts/khen-ppt.ts check \
+  --main /tmp/khen/service-live.txt \
+  --preset "Default Live Chinese" \
+  --auto-pinyin \
+  --strict
+```
+
+### `presets`
 
 ```bash
 npx tsx scripts/khen-ppt.ts presets
 ```
 
-Use this when an agent needs to resolve a human preset name such as `Default Onsite Chinese` or a short alias such as `onsite-chinese`.
+Use this to resolve a human preset name such as `Default Onsite Chinese` or an alias such as `onsite-chinese`.
 
 ### `override-schema`
 
-Prints the inline JSON override schema. By default the output is a simplified summary with field names, value types, and examples only — useful for a quick reference before writing overrides by hand.
+Prints the inline JSON override schema. By default the output is a simplified summary with field names, value types, and examples.
 
 ```bash
 npx tsx scripts/khen-ppt.ts override-schema
 ```
 
-To write the schema to a file instead of stdout:
+Write it to a file, or add `--detail` for full field metadata (display names, default values, ranges, enums, and pattern constraints):
 
 ```bash
 npx tsx scripts/khen-ppt.ts override-schema \
-  --report tmp/khen-cli-redo/inline-override-schema.json
-```
+  --report /tmp/khen/inline-override-schema.json
 
-Add `--detail` to include full field metadata (display names, default values, ranges, enums, and pattern constraints):
-
-```bash
 npx tsx scripts/khen-ppt.ts override-schema --detail \
-  --report tmp/khen-cli-redo/inline-override-schema-detail.json
+  --report /tmp/khen/inline-override-schema-detail.json
 ```
-
-### `analyze`
-
-Builds the same slide model used for generation, writes an optional JSON report, and can render an optional preview grid image. It does not write a PPTX.
-
-```bash
-npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-input.txt \
-  --preset "Default Onsite Chinese" \
-  --section-preset "2=Default Onsite English" \
-  --auto-pinyin \
-  --preview-grid /private/tmp/khen-cli-redo/preview.png \
-  --report /private/tmp/khen-cli-redo/analyze-report.json
-```
-
-Use this before generating when an agent needs to inspect slide count, section preset assignment, line mappings, warnings, or preview layout.
-
-### `generate`
-
-Creates a PPTX and can also write the same report and preview grid as `analyze`.
-
-```bash
-npx tsx scripts/khen-ppt.ts generate \
-  --main .planning/cli-redo/verification/test-input.txt \
-  --preset "Default Onsite Chinese" \
-  --section-preset "2=Default Onsite English" \
-  --auto-pinyin \
-  --output /private/tmp/khen-cli-redo \
-  --filename "20240101 PNW" \
-  --report /private/tmp/khen-cli-redo/generate-report.json
-```
-
-Use this when the lyrics and presets are ready enough to create the final deck.
-
-### `batch`
-
-Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` becomes a suffix on the output filename and preview grid path.
-
-```bash
-npx tsx scripts/khen-ppt.ts batch \
-  --main lyrics.txt \
-  --auto-pinyin \
-  --variant onsite=onsite-chinese \
-  --variant live=live-chinese \
-  --output /private/tmp/khen-cli-redo \
-  --filename sunday-songs \
-  --report /private/tmp/khen-cli-redo/batch-report.json
-```
-
-Use this for the normal Khen workflow of generating both onsite and online/live decks from the same lyrics.
 
 ## Options
 
-| Option                | Applies To                     | What It Does                                                                                                   |
-| --------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `--main`, `-m`        | `analyze`, `generate`, `batch` | Required path to the primary lyrics file.                                                                      |
-| `--secondary`, `-s`   | `analyze`, `generate`, `batch` | Optional secondary lyrics file, usually pinyin or translation.                                                 |
-| `--auto-pinyin`, `-y` | `analyze`, `generate`, `batch` | Generates secondary pinyin from the primary lyrics. Use for Mandarin songs when no secondary file is supplied. |
-| `--preset`            | `analyze`, `generate`          | Applies one preset to the whole deck. Accepts display names, IDs, or aliases.                                  |
-| `--section-preset`    | `analyze`, `generate`          | Overrides one song section. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated. |
-| `--variant`           | `batch`                        | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                  |
-| `--config`, `-c`      | `analyze`, `generate`, `batch` | Merges a settings JSON file after the preset. Useful for exported web-app settings.                            |
-| `--output`, `-o`      | `generate`, `batch`            | Output directory for PPTX files. Created automatically.                                                        |
-| `--filename`, `-f`    | `generate`, `batch`            | Base filename without extension. Khen filename prefix/suffix settings still apply.                             |
-| `--preview-grid`      | `analyze`, `generate`, `batch` | Writes a PNG contact-sheet preview of all generated slides.                                                    |
-| `--report`            | `analyze`, `generate`, `batch` | Writes the JSON report to this file. Created parent directories automatically.                                 |
-| `--json`              | all report commands            | Prints JSON to stdout only when `--report` is not set. When `--report` is set, stdout stays quiet.             |
-| `--fail-on-warning`   | `analyze`, `generate`, `batch` | Exits with code `2` when warnings exist. Errors exit with code `1`.                                            |
-| `--help`, `-h`        | all                            | Prints command help.                                                                                           |
+| Option                | Applies To                              | What It Does                                                                                                              |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--main`, `-m`        | `check`, `analyze`, `generate`, `batch`, `derive-live` | Required path to the primary lyrics file.                                                                  |
+| `--secondary`, `-s`   | `check`, `analyze`, `generate`, `batch` | Secondary lyrics file, usually pinyin or translation. Must mirror the main file (see [Secondary Lyrics File](#secondary-lyrics-file)). |
+| `--auto-pinyin`, `-y` | `check`, `analyze`, `generate`, `batch` | Generates secondary pinyin from the primary lyrics. Use for Mandarin songs when no secondary file is supplied.             |
+| `--preset`            | `check`, `analyze`, `generate`          | Preset for the whole deck. Accepts display names, IDs, or aliases.                                                        |
+| `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
+| `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
+| `--config`, `-c`      | `check`, `analyze`, `generate`, `batch` | Merges a settings JSON file after the preset. Useful for exported web-app settings.                                       |
+| `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
+| `--filename`, `-f`    | `generate`, `batch`                     | Base filename without extension.                                                                                          |
+| `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
+| `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
+| `--report`            | `check`, `analyze`, `generate`, `batch`, `override-schema` | Writes the full JSON report to this file. Parent directories are created.                               |
+| `--summary`           | `check`, `analyze`, `generate`          | Prints the short summary instead of the full report when `--report` is not set.                                           |
+| `--strict`            | `check`, `analyze`, `generate`, `batch` | Also enforces the [service-file conventions](#service-file-conventions---strict).                                         |
+| `--fail-on-warning`   | `check`, `analyze`, `generate`, `batch` | Treats unacknowledged warnings as blocking: the report is not ok, no PPTX is written, exit code `2`.                      |
+| `--detail`            | `override-schema`                       | Full field metadata instead of the simplified schema.                                                                     |
+| `--json`              | -                                       | Accepted for compatibility. It has no effect: the full report is printed whenever `--report` is not set.                  |
+| `--help`, `-h`        | all                                     | Prints command help.                                                                                                      |
+
+## Output And Exit Codes
+
+For `check`, `analyze` and `generate`:
+
+- Without `--report`, the full report is printed to stdout (or the summary with `--summary`).
+- With `--report`, the full report goes to the file and the short summary is printed to stdout.
+
+Exit codes:
+
+| Code | Meaning                                                                                                     |
+| ---- | ----------------------------------------------------------------------------------------------------------- |
+| `0`  | The report is ok. Warnings may still be present unless `--fail-on-warning` is set.                          |
+| `1`  | The report has errors, or the command itself failed (unknown option, unknown preset, missing file). In the second case the message is on stderr and no report is written. |
+| `2`  | No errors, but unacknowledged warnings with `--fail-on-warning`.                                            |
+
+Summary printed by the `analyze` example above:
+
+```json
+{
+  "ok": true,
+  "rendered": true,
+  "slideCount": 26,
+  "songs": [
+    { "index": 1, "name": "晨光之歌 Song of Morning Light", "preset": "onsiteChinesePreset", "slides": "1-9" },
+    { "index": 2, "name": "平安的河 River of Peace", "preset": "onsiteChinesePreset", "slides": "10-16" },
+    { "index": 3, "name": "Song of the Harbor", "preset": "onsiteEnglishPreset", "slides": "17-26" }
+  ],
+  "errors": [],
+  "warnings": [
+    { "code": "TEXT_WRAP", "file": "main", "line": 48, "slide": 19, "message": "Line 48 may wrap on slide 19" }
+  ],
+  "acknowledged": [],
+  "notes": [],
+  "outputs": {
+    "previewGrid": "/tmp/khen/onsite-preview.png",
+    "report": "/tmp/khen/onsite-report.json"
+  }
+}
+```
+
+Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. `info` diagnostics are only in the full report. Whether a `TEXT_WRAP` warning appears depends on the fonts installed on the machine.
 
 ## Presets
 
-Run `presets` for the canonical list. Current built-in CLI presets:
+Run `presets` for the canonical list. Built-in CLI presets:
 
 | Display Name             | ID                    | Common Aliases                             | Secondary Lyrics |
 | ------------------------ | --------------------- | ------------------------------------------ | ---------------- |
@@ -141,33 +240,45 @@ Run `presets` for the canonical list. Current built-in CLI presets:
 
 Preset names are case-insensitive and can be written with spaces or dashes.
 
+`--preset` sets the base settings. A `presetChosen` in the lyric file's first-line JSON is applied on top and wins. `sections[].preset` in the report always shows the preset each song was actually laid out with.
+
 ## Section Preset Overrides
 
 The primary use case is a mixed-language medley:
 
 ```bash
---preset "Default Onsite Chinese" \
---section-preset "2=Default Onsite English"
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/cli/mixed-input.txt \
+  --preset "Default Onsite Chinese" \
+  --section-preset "2=Default Onsite English" \
+  --auto-pinyin
 ```
 
 This means:
 
-- Section 1 uses `Default Onsite Chinese`.
-- Section 2 uses `Default Onsite English`.
-- Section numbering is based on `----` song section markers in the main lyrics.
-- English preset sections ignore secondary lyrics, so auto-generated pinyin does not render for that song.
+- Songs use `Default Onsite Chinese` unless their own settings say otherwise.
+- Song 2 uses `Default Onsite English`.
+- Song numbering counts `---- ` song lines in the main lyrics, not `--- ` sections.
+- English preset songs ignore secondary lyrics, so auto-generated pinyin does not render for that song.
+- Any `--section-preset` turns on `useDifferentSettingForEachSection` for the deck.
 
-You can also target by section name:
+You can also select a song by its full name as written after `---- ` (case-insensitive):
 
 ```bash
---section-preset "What a friend we have in Jesus=Default Onsite English"
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/cli/mixed-input.txt \
+  --preset "Default Onsite Chinese" \
+  --section-preset "What a friend we have in Jesus=Default Onsite English" \
+  --auto-pinyin
 ```
 
-When an override is applied, the CLI injects the same lyrics-overwrite JSON that the web app uses internally. Existing inline JSON overwrite lines after `----` are preserved and merged.
+A selector that matches no song is the error `SECTION_PRESET_NO_MATCH`; a name shared by several songs is `SECTION_PRESET_AMBIGUOUS`. Select those songs by number instead.
+
+The CLI merges the preset into the song's own JSON overwrite (the same mechanism the web app uses), so other settings on that song's JSON line are kept.
 
 ## Lyrics Format
 
-The CLI uses the same syntax as the web PPT generator.
+The CLI uses the same syntax as the web PPT generator. Line classification lives in `lib/lyrics/syntax.ts` and is shared by the web editor and the CLI.
 
 ```text
 ---- 奇异恩典
@@ -184,20 +295,97 @@ all our sins and griefs to bear
 ***
 ```
 
-Important markers:
+Markers:
 
-| Marker                | Meaning                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `---- Song Name`      | Starts a song section. Section preset overrides count these markers.        |
-| `# Title ## Subtitle` | Creates a cover slide. The title and subtitle must be on the same line.     |
-| `--- Verse`           | Starts a subsection such as verse, chorus, bridge, or ending.               |
-| `**`                  | Starts a new slide.                                                         |
-| `***`                 | Creates an empty slide.                                                     |
-| `@key: value`         | Metadata line, not rendered.                                                |
-| `{...}`               | JSON settings overwrite, usually immediately after a `----` section marker. |
-| `{"$scope":"slide"}`  | JSON settings override for the next generated content slide only.           |
+| Marker                | Meaning                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `---- Song Name`      | Starts a song. Section preset overrides count these lines.                                  |
+| `# Title ## Subtitle` | Creates a cover slide. The title and subtitle must be on the same line.                     |
+| `--- Verse`           | Starts a section of a song, such as verse, chorus, bridge, or ending.                       |
+| `**`                  | Ends the current slide early. Must be alone on its line.                                    |
+| `***`                 | Creates an empty slide. Must be alone on its line.                                          |
+| `@key: value`         | Metadata line, not rendered.                                                                |
+| `{...}`               | JSON settings: on the first line of the file (deck) or directly below a `---- ` line (song). |
+| `{"$scope":"slide"}`  | JSON settings for one slide, placed just above a lyric line.                                |
+
+A marker needs a space and a name after it, and must start at the beginning of the line. Otherwise it renders as lyric text and is reported as `MARKER_MALFORMED` or `MARKER_INDENTED`.
 
 For deeper lyric syntax details, see [PPT Generator User Guide](./PPT_GENERATOR_USER_GUIDE.md).
+
+### Directives
+
+Metadata lines whose key starts with `khen-` are directives for the CLI. Place them inside the song they apply to (below its `---- ` line); conventionally between the `# Title` line and the first `--- ` line. Like deck and song JSON, directives are removed before slides are laid out, so they need no counterpart in a secondary file.
+
+| Directive                                   | Effect                                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@khen-allow: CODE[, CODE] -- reason`       | Accepts those warning codes for this song. Accepted warnings move to `acknowledged[]` and never block. The reason is required. `derive-live` removes it. |
+| `@khen-note: text`                          | An instruction for whoever prepares the deck. Reported in `notes[]`.                                           |
+| `@khen-onsite-note: text`                   | Same as `@khen-note`, for the onsite deck. `derive-live` removes it.                                           |
+| `@khen-live-note: text`                     | Same as `@khen-note`, for the live deck.                                                                       |
+
+Rules:
+
+- Only warnings can be accepted. Errors cannot.
+- An `@khen-allow` code that matches no warning in that song is reported as `ALLOW_UNUSED` (info, never blocking).
+- A directive before the first song is an error (`ALLOW_OUTSIDE_SONG`, `NOTE_OUTSIDE_SONG`). An unknown `@khen-*` key is the warning `DIRECTIVE_UNKNOWN`.
+- Directives are read from the main file only.
+
+Example, in the third song of `service-onsite.txt`:
+
+```text
+---- Song of the Harbor
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"}}
+# Song of the Harbor
+@khen-allow: TEXT_WRAP -- the long verse line reads fine on two lines
+@khen-note: Check the key with the band before Sunday
+--- Verse 1
+```
+
+With these lines, `analyze --fail-on-warning` reports the `TEXT_WRAP` warning under `acknowledged` with its reason, exits `0`, and lists the note under `notes`.
+
+### Secondary Lyrics File
+
+Secondary lyrics are paired with main lyrics line by line. A `--secondary` file must mirror the main file: the same markers (`---- `, `# `, `--- `, `**`, `***`, `@` metadata lines, slide overrides) on the same lines, one secondary lyric line for each main lyric line. Deck and song JSON lines and `@khen-*` directive lines are skipped on both sides and may be present or absent. Other metadata lines, such as `@author:`, must be mirrored.
+
+The check runs per song and reports the first difference in each song:
+
+- `SECONDARY_SONG_COUNT`: the files have a different number of `---- ` songs.
+- `SECONDARY_MISALIGNED`: the first line in a song where the two files stop matching. The message names both lines; `lineNumber` is in the secondary file and `mainLineNumber` in the main file.
+
+Only errors from the secondary file are reported; settings and directives are read from the main file. `__tests__/fixtures/lyrics/pair-onsite.txt` and `pair-onsite-secondary.txt` are a mirrored pair:
+
+```bash
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/lyrics/pair-onsite.txt \
+  --secondary __tests__/fixtures/lyrics/pair-onsite-secondary.txt \
+  --preset "Default Onsite Chinese"
+```
+
+### Service-File Conventions (`--strict`)
+
+`--strict` adds the conventions used for curated service files. The generator does not need them, so they are off by default. A service file looks like this:
+
+```text
+---- Song name             optional song JSON on the next line
+# Title ## Subtitle
+@metadata: ...
+--- Verse 1
+lyric lines, with ** to end a slide early
+***                        ends the song
+```
+
+Enforced rules:
+
+- Each song has one `# Title` line, before any metadata, section or lyric (`TITLE_DUPLICATE`, `METADATA_BEFORE_TITLE`, `SECTION_BEFORE_TITLE`, `CONTENT_BEFORE_TITLE`, `SONG_END_BEFORE_TITLE`).
+- Metadata sits between `# Title` and the first `--- ` line (`METADATA_AFTER_SECTION`).
+- Lyrics, `**` and slide overrides are inside a `--- ` section (`LYRIC_OUTSIDE_SECTION`, `SLIDE_BREAK_OUTSIDE_SECTION`, `SLIDE_OVERRIDE_OUTSIDE_SECTION`).
+- Markers have names (`NAME_MISSING`).
+- No blank lines (`BLANK_LINE`). A final newline is not reported, but it is not harmless: see [Known Limitations](#known-limitations).
+- The file ends with `***` (`MISSING_FINAL_SONG_END`).
+- A song without any `--- ` section is a warning (`SONG_WITHOUT_SECTION`).
+- Lyric lines with punctuation are reported as info (`LYRIC_PUNCTUATION`).
+
+`--strict` applies to the main file only.
 
 ## How To Section New Lyrics
 
@@ -237,11 +425,26 @@ In this example, `但主的慈爱 / 却永远不离开` and `因主的慈爱 / �
 
 ## Inline Override Rules
 
-Inline JSON overwrite lines are usually placed immediately after a `---- Song Name` section marker.
+A JSON line's position decides what it does:
 
-### Recommended minimum template for section-specific overrides
+| Position                                  | Scope                                     |
+| ----------------------------------------- | ----------------------------------------- |
+| Before the first `---- ` line             | Whole deck.                               |
+| Directly below a `---- ` line             | That song.                                |
+| `"$scope":"slide"`, just above a lyric line | The slide that starts at that lyric line. |
+| Anywhere else                             | Error `JSON_MISPLACED`: it would render as lyric text. |
 
-When the goal is to override a specific song section while preserving the correct base preset, use this minimum pattern:
+Only one JSON line is applied per position (`JSON_DUPLICATE`). The JSON must be a valid object on one line (`JSON_INVALID`, `JSON_UNCLOSED`).
+
+### Recommended minimum template for song-specific overrides
+
+Song settings apply only when the deck enables per-song settings and the song opts out of the main settings. The first line of the file sets:
+
+```text
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+```
+
+and the song's JSON line, directly below its `---- ` line, starts from:
 
 ```text
 {"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"}}
@@ -249,27 +452,29 @@ When the goal is to override a specific song section while preserving the correc
 
 Why this matters:
 
-- `useMainSectionSettings:false` tells Khen not to keep inheriting the main section settings blindly for that song.
-- `presetChosen:"onsiteChinesePreset"` makes the base preset explicit, so the override has a clear settings base to merge onto.
-- Without those fields, a partial overwrite can become ambiguous: the CLI may not know whether the song should continue using the main section settings as-is, and humans reading the lyric file cannot tell which preset the override is intended to modify.
+- `useMainSectionSettings:false` tells Khen not to keep inheriting the main section settings for that song. Without it the song JSON is reported as `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD`.
+- `presetChosen` makes the base preset explicit, so the override has a clear settings base to merge onto and readers can tell which preset it modifies.
+- If song settings would be ignored (no `useDifferentSettingForEachSection` on the deck, or `useMainSectionSettings` not false), the CLI reports the error `SONG_SETTINGS_IGNORED`. A song JSON that only repeats the deck preset is not reported. Any `--section-preset` option turns on `useDifferentSettingForEachSection`.
+
+`__tests__/fixtures/lyrics/service-onsite.txt` follows this pattern for its English song.
 
 ### When to use inline override vs `--config`
 
-- Use inline override when only one song or one section needs custom behavior.
+- Use inline override when only one song or one slide needs custom behavior.
 - Use `--config` when the whole deck needs a different settings baseline.
-- It is valid to combine a global preset with a section-local inline override.
+- It is valid to combine a global preset with a song-local inline override.
 
 ### Per-slide overrides
 
-Use a per-slide override when most of a song should keep its section preset, but one generated slide needs different behavior. The common case is a Mandarin song with one or two English lyric lines that should ignore pinyin.
+Use a per-slide override when most of a song should keep its settings, but one slide needs different behavior. The common case is a Mandarin song with one or two English lyric lines that should ignore pinyin.
 
-Place the directive immediately before the first lyric line that should use it:
+Place the directive immediately before the first lyric line of the slide it should change:
 
 ```text
-讓我們一同齊聲讚美
+让我们一同齐声赞美
 名叫平安的君王
-耶穌降生在世上
-一切再也不一樣
+耶稣降生在世上
+一切再也不一样
 {"$scope":"slide","preset":"onsiteEnglishPreset"}
 So we say
 "Merry Christmas" Today
@@ -277,23 +482,48 @@ So we say
 
 Rules:
 
-- `"$scope":"slide"` is required. Random JSON in the middle of lyrics still produces an `INLINE_OVERRIDE_LOCATION_INVALID` warning.
+- `"$scope":"slide"` is required. JSON without it in the middle of lyrics is the error `JSON_MISPLACED`.
+- A slide override directly below a `---- ` line is applied to the whole song and reported as `SLIDE_OVERRIDE_MISPLACED`.
 - `preset` must be an internal preset ID such as `onsiteEnglishPreset`, not `Default Onsite English` or `onsite-english`.
 - The directive is consumed and does not render as lyric text.
-- It applies to exactly the next generated content slide, then the song returns to its normal section settings.
-- If the directive appears after a partial slide has already started, Khen starts the overridden lyrics on a new slide.
+- The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.
+- Allowed keys are `$scope`, `preset`, `general`, `cover` and `content`.
+- Changing `lineCountPerTextbox` or `textboxCountPerContentPerSlide` in a slide override can mis-paginate the slides after it. Font, size and colour changes are safe.
 
 You can also use explicit settings:
 
 ```text
-{"$scope":"slide","general":{"ignoreSubcontent":true,"lineCountPerTextbox":2,"textboxCountPerContentPerSlide":1},"content":{"main":{"text":{"font":"Ebrima","fontSize":44}}}}
+{"$scope":"slide","general":{"ignoreSubcontent":true},"content":{"main":{"text":{"font":"Ebrima","fontSize":44}}}}
 ```
 
-In reports, the directive appears in `lineMappings[]` as `lineType: "slide_override"` so agents can tell it was consumed intentionally.
+In reports, the directive appears in `lineMappings[]` as `lineType: "slide_override"` so agents can tell it was consumed intentionally. `__tests__/fixtures/lyrics/slide-override.txt` is a minimal example.
+
+### Per-textbox font size
+
+`textboxFontSize` sets the font size of one textbox, overriding `content.<main|secondary>.text.fontSize` for that box only. It lives under `content.<main|secondary>.textbox.textbox<N>`. When unset (absent or `null`), the box uses the content font size. The value must be a number of at least 1.
+
+On one slide, make the second main textbox 50pt (here in `service-onsite.txt`, above line 10, so the slide holding `我心向祢 / 献上感谢` changes):
+
+```text
+--- Verse
+清晨的光
+照亮大地
+{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":50}}}}}
+我心向祢
+献上感谢
+```
+
+The secondary (pinyin) text in the same box keeps its size unless `content.secondary.textbox.textbox2.textboxFontSize` is set too. On a song JSON line, the same setting applies to that textbox on every slide of the song:
+
+```text
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"textbox":{"textbox2":{"textboxFontSize":50}}}}}
+```
+
+A value of the wrong type, such as `"50"`, is reported as `INLINE_OVERRIDE_VALUE_INVALID`.
 
 ### Long cover title example
 
-This is a concrete example of a good section-local cover fix for a long Chinese title with an English subtitle:
+This is a concrete example of a good song-local cover fix for a long Chinese title with an English subtitle:
 
 ```text
 ---- 我的心祢要称颂耶和华 Praise The Lord, O My Soul
@@ -323,7 +553,7 @@ For normal church worship use, assume **two deliverables by default** unless the
 - `Default Onsite Chinese` for in-room projection
 - `Default Live Chinese` for the live-stream operator using green-screen / chroma workflow
 
-These two presets are intentionally different. Even with the same lyric file, they may produce different:
+These two presets are intentionally different. Even with the same lyric content, they may produce different:
 
 - backgrounds,
 - text sizes,
@@ -333,37 +563,45 @@ These two presets are intentionally different. Even with the same lyric file, th
 
 ### Standard CLI sequence
 
-1. List presets when needed:
+1. Check the onsite file after every edit:
 
 ```bash
-npx tsx scripts/khen-ppt.ts presets
+npx tsx scripts/khen-ppt.ts check \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --strict
 ```
 
-2. Analyze the onsite deck first:
+2. Analyze the onsite deck:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main lyrics.txt \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
   --preset "Default Onsite Chinese" \
   --auto-pinyin \
-  --preview-grid /tmp/onsite-preview.png \
-  --report /tmp/onsite-report.json
+  --preview-grid /tmp/khen/onsite-preview.png \
+  --report /tmp/khen/onsite-report.json
 ```
 
 3. Repair lyric line breaks or cover overrides if the onsite preview is visually weak.
-4. Analyze the live deck using the **same lyric content**:
+4. Derive the live file and analyze it with the live preset:
 
 ```bash
+npx tsx scripts/khen-ppt.ts derive-live \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --out /tmp/khen/service-live.txt
+
 npx tsx scripts/khen-ppt.ts analyze \
-  --main lyrics.txt \
+  --main /tmp/khen/service-live.txt \
   --preset "Default Live Chinese" \
   --auto-pinyin \
-  --preview-grid /tmp/live-preview.png \
-  --report /tmp/live-report.json
+  --preview-grid /tmp/khen/live-preview.png \
+  --report /tmp/khen/live-report.json
 ```
 
 5. Compare the onsite and live previews before generating PPTX files.
-6. Only after both previews are acceptable should the workflow continue to `generate`.
+6. Only after both previews are acceptable, run `generate` for each file.
 
 ### What to check in each version
 
@@ -383,20 +621,15 @@ For `Default Live Chinese`, prioritize:
 
 ### Important trap: preset differences can be hidden by lyric-level settings
 
-Top JSON settings and inline section overrides can partially hide the visual differences between onsite and live presets.
+Top JSON settings and inline song overrides take precedence over `--preset`, and can partially or fully hide the visual differences between onsite and live presets. `service-onsite.txt` sets `"presetChosen":"onsiteChinesePreset"` on its first line, so running it with `--preset "Default Live Chinese"` still lays it out with the onsite preset. `sections[].preset` in the report shows this.
+
 If onsite and live previews look suspiciously similar:
 
+- check `sections[].preset` in both reports,
 - check whether the lyric file contains a top-level JSON block,
-- check for section-local inline overrides after `---- Song Name`,
-- rerun a stripped-input comparison when you need to inspect the preset behavior itself.
-
-A stripped-input comparison means keeping the same lyric content while temporarily removing top JSON and section-local inline overrides.
-
-This is especially useful when validating:
-
-- whether the live preset really shows green-screen output,
-- whether the live preset lowers and shrinks the lyric block as expected,
-- whether onsite-only cover tuning is masking the live preset behavior.
+- check for song-local inline overrides after `---- Song Name`,
+- use `derive-live`, which translates onsite preset IDs to live ones and drops cover tuning,
+- or rerun a stripped-input comparison: keep the same lyric content while temporarily removing top JSON and song-local overrides.
 
 ## Preview Grid
 
@@ -411,58 +644,75 @@ Use the preview grid when an agent needs visual feedback before creating the fin
 
 When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and `WRAP` badge. The JSON report remains the source of truth for the exact line numbers.
 
+No preview grid is written when the input has errors, because no slides are laid out.
+
 The preview grid is an inspection aid, not a byte-for-byte substitute for PowerPoint rendering. For final acceptance, inspect the generated PPTX as well.
 
 ## Report JSON
 
-`--report` writes structured JSON for agents. When `--report` is present, the CLI does not print the report to the terminal, even if `--json` is also passed.
+`--report` writes the full report. For `batch` the file holds an array of reports, one per variant.
 
 Top-level fields:
 
-| Field                  | How To Read It                                                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`              | Report schema version. Currently `1`.                                                                                                           |
-| `input`                | The resolved input paths and preset arguments. `preset` is the resolved internal preset ID.                                                     |
-| `summary`              | High-level counts: lyric lines, song sections, subsections, generated slide count, and whether a cover exists.                                  |
-| `outputs`              | Paths written by the command, such as `pptx`, `previewGrid`, and `report`.                                                                      |
-| `sections`             | One entry per `----` song section. Shows the section name, resolved preset ID, and slide indices.                                               |
-| `lineMappings`         | 1-based lyric line numbers mapped to generated slides. Useful for tracing problematic lyrics back to source lines.                              |
-| `overflowSlideIndices` | Slide indices where text wrapping was detected. This includes lyric, pinyin, translation, and cover text.                                       |
-| `warnings`             | Non-fatal issues, including lyric syntax warnings, secondary lyric line-count mismatches, inline override validation, and `TEXT_WRAP` warnings. |
-| `errors`               | Fatal validation issues copied from warnings whose type is `error`.                                                                             |
+| Field                  | How To Read It                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `version`              | Report schema version. Currently `2`.                                                                                                |
+| `ok`                   | `true` when nothing blocks generation: no errors, and no unacknowledged warnings if `--fail-on-warning` is set.                      |
+| `rendered`             | `false` for `check`, and when input errors stopped the run before slides were laid out. Slide counts and indices are then empty.     |
+| `input`                | Input paths and options: `main`, `secondary`, `autoPinyin`, `preset` (the resolved deck preset ID), `sectionPresets`, `strict`.     |
+| `summary`              | `mainLineCount`, `secondaryLineCount` (lines the generator sees, without settings and `@khen-*` lines), `songCount`, `subsectionCount`, `slideCount`, `hasCover`. |
+| `outputs`              | Paths written by the command: `pptx`, `previewGrid`, `report`.                                                                       |
+| `overflowSlideIndices` | Slide numbers where wrapped text was detected, in lyric, pinyin, translation, or cover text.                                        |
+| `sections`             | One entry per song: `index`, `name`, `preset` (the preset the song was actually laid out with), `slideIndices`.                      |
+| `notes`                | `@khen-note` / `@khen-onsite-note` / `@khen-live-note` lines: `songIndex`, `songName`, `key`, `text`, `lineNumber`.                  |
+| `lineMappings`         | Each rendered line of the main file mapped to a slide: `lineNumber`, `slideIndex`, `lineType`, `sectionName`, `isSpecialLine`.       |
+| `errors`               | Diagnostics of type `error`. Any error makes `ok` false and exits `1`.                                                               |
+| `warnings`             | Diagnostics of type `warning` that no `@khen-allow` accepts.                                                                         |
+| `acknowledged`         | Warnings accepted by `@khen-allow`, each with `acknowledged.reason` and `acknowledged.lineNumber`. They never block.                 |
+| `info`                 | Diagnostics of type `info`. They never block.                                                                                        |
+
+Line and slide numbering:
+
+- Every `lineNumber` is the 1-based line number in the file named by `contentType` (`main` or `secondary`), counting JSON and metadata lines. Open the file at that line to find the text.
+- `slideIndex`, `overflowSlideIndices[]` and `sections[].slideIndices` are 1-based slide numbers. In `lineMappings`, a `---- ` song line maps to the number of slides before the song (0 for the first song).
+- `lineType` is one of `section` (`---- `), `subsection` (`--- `), `cover`, `metadata`, `normal`, `skipped` (a lyric line merged onto the previous line's slide), `fill_slide` (`**`), `empty_slide` (`***`), `slide_override`.
+
+Each diagnostic has `type`, `code`, `message`, and where available `suggestion`, `lineNumber`, `contentType`, `text`, `slideIndex`. `SECONDARY_MISALIGNED` also has `mainLineNumber` and `mainText`; inline override warnings have `path`, `expected`, `actual` and `scope`.
 
 Example checks an agent can perform:
 
 ```text
+ok == true
 summary.slideCount == expected slide count
-sections[1].preset == "onsiteEnglishPreset"
+sections[2].preset == "onsiteEnglishPreset"
 warnings.length == 0
 outputs.previewGrid exists before asking a vision model to inspect it
 ```
 
-`lineMappings[].slideIndex`, `warnings[].slideIndex`, and `overflowSlideIndices[]` use the same slide index convention as the line mapper. `sections[].slideIndices` are human-facing one-based slide numbers.
-
 ### `TEXT_WRAP` Warnings
 
-`TEXT_WRAP` means a slide text part rendered taller than its single-line measurement, which is the same kind of warning surfaced by the web UI line-number highlighting. It can point to normal lyrics, secondary lyrics, or cover text.
+`TEXT_WRAP` means a slide text part rendered taller than its single-line measurement, which is the same kind of warning surfaced by the web UI line-number highlighting. It can point to normal lyrics, secondary lyrics, or cover text. `TEXT_NEAR_BOUNDARY` means the text may extend past the visible content area of the preset.
 
-Example:
+Example from the `analyze` run on `service-onsite.txt`:
 
 ```json
 {
   "type": "warning",
   "code": "TEXT_WRAP",
-  "message": "Line 4 may wrap on slide 2",
-  "lineNumber": 4,
+  "message": "Line 48 may wrap on slide 19",
+  "lineNumber": 48,
   "contentType": "main",
-  "slideIndex": 2,
+  "slideIndex": 19,
   "lineType": "normal",
-  "text": "奇异恩典 何等甘甜 我罪已得赦免 前我失丧 今被寻回",
-  "sourceText": "奇异恩典 何等甘甜 我罪已得赦免 前我失丧 今被寻回"
+  "text": "Through the night and through the storm",
+  "sourceText": "Through the night and through the storm",
+  "mainLineNumber": 48
 }
 ```
 
 Agents should use `lineNumber`, `lineType`, `contentType`, `text`, and `sourceText` to decide whether to edit the source lyrics. A Mandarin line may produce both a `main` warning and a `secondary` pinyin warning for the same source line. Cover warnings use `lineType: "cover"` and point to the `# ... ## ...` source line.
+
+Text measurement uses the fonts installed on the machine, so the same file can produce different `TEXT_WRAP` warnings on different machines.
 
 ### Repair Loop For Agents
 
@@ -473,91 +723,155 @@ When `warnings[]` contains `TEXT_WRAP`:
 3. If the wrap is visually bad, edit the source line by adding a manual line break.
 4. For normal lyrics, split the long lyric line into two lyric lines.
 5. For cover text, split the title/subtitle in the cover source line, for example by inserting `\n` where the title should break.
-6. Rerun `analyze`.
-7. Repeat until warnings are gone or the remaining wraps are visually acceptable.
+6. If the wrap looks fine, accept it with `@khen-allow: TEXT_WRAP -- reason` in that song.
+7. Rerun `analyze`.
+8. Repeat until warnings are gone or accepted.
 
-`TEXT_WRAP` is a warning, not an automatic failure. It tells the user or agent where to inspect; the correct action can be “fix it” or “leave it because it looks fine.”
-
-### Inline Override Warnings
-
-`analyze`, `generate`, and `batch` validate inline JSON override lines before applying CLI-injected section preset overrides.
-
-Common warning codes:
-
-| Code                               | Meaning                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ |
-| `INLINE_OVERRIDE_JSON_INVALID`     | The line starts/ends like JSON but cannot be parsed.                                       |
-| `INLINE_OVERRIDE_LOCATION_INVALID` | The JSON line is not before the first `----`, after a `----`, or marked with `"$scope":"slide"`. |
-| `INLINE_OVERRIDE_KEY_UNKNOWN`      | The JSON contains a key Khen does not recognize or will not apply in that location.        |
-| `INLINE_OVERRIDE_VALUE_INVALID`    | The value has the wrong type, range, enum value, or color format.                          |
-| `INLINE_OVERRIDE_PRESET_INVALID`   | `general.presetChosen` or slide `preset` is not one of the internal preset IDs.            |
-
-Important: inline `general.presetChosen` and slide `preset` must use internal preset IDs such as `onsiteChinesePreset`, not display names like `Default Onsite Chinese` and not CLI aliases like `onsite-chinese`.
-
-Dump the valid shape whenever unsure:
-
-```bash
-npx tsx scripts/khen-ppt.ts override-schema \
-  --report tmp/khen-cli-redo/inline-override-schema.json
-```
+`TEXT_WRAP` is a warning, not an automatic failure. It tells the user or agent where to inspect; the correct action can be "fix it" or "accept it because it looks fine."
 
 ### Repair Loop For Long Titles And Cover Slides
 
 Cover tuning often needs one or more of these changes together:
 
 1. Insert `\\n` inside the cover title source line to create a deliberate two-line title.
-2. Add a section-local inline override with explicit `general.useMainSectionSettings:false` and `general.presetChosen`.
+2. Add a song-local inline override with explicit `general.useMainSectionSettings:false` and `general.presetChosen`.
 3. Adjust `cover.main.coverTitlePositionY` and `cover.main.coverTitleFontSize`.
 4. Adjust `cover.secondary.coverTitlePositionY` and `cover.secondary.coverTitleFontSize`.
 5. Rerun `analyze` with `--preview-grid` and inspect the cover visually, even if `warnings[]` is empty.
 
-### Strict Mode
+## Diagnostic Codes
 
-Keep `--fail-on-warning`, but treat it as a deliberate strict-mode gate. It exits with code `2` when any warning exists, including `TEXT_WRAP`, secondary line-count mismatch, and syntax warnings.
+`error` blocks generation. `warning` blocks only with `--fail-on-warning` and can be accepted with `@khen-allow`. `info` never blocks.
+
+Lyric syntax (always checked; `lib/lyrics/syntax.ts`, `lib/lyrics/validate.ts`):
+
+| Code                       | Type    | Meaning                                                                                  |
+| -------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `MARKER_MALFORMED`         | error   | Looks like `----`, `---` or `#` but lacks the space and name, so it renders as lyric text. |
+| `MARKER_INDENTED`          | error   | A marker with leading whitespace, which renders as lyric text.                            |
+| `MARKER_TRAILING_TEXT`     | error   | Text after `**` or `***` on the same line; that text is dropped.                          |
+| `METADATA_MALFORMED`       | error   | Starts with `@` but is not `@key: value`; the line is not rendered.                       |
+| `JSON_UNCLOSED`            | error   | Starts with `{` but does not end with `}`, so it renders as lyric text.                   |
+| `JSON_MISPLACED`           | error   | JSON in a position where it has no effect and renders as lyric text.                      |
+| `JSON_INVALID`             | error   | Not a valid JSON object; its settings are ignored.                                        |
+| `JSON_DUPLICATE`           | error   | A second settings line in the same position; only the first is applied.                   |
+| `SLIDE_OVERRIDE_MISPLACED` | error   | `"$scope":"slide"` where song or deck settings go; it applies to the whole song.          |
+| `ALLOW_MALFORMED`          | error   | `@khen-allow` without codes or without a `-- reason`.                                     |
+| `ALLOW_OUTSIDE_SONG`       | error   | `@khen-allow` before the first song.                                                      |
+| `NOTE_OUTSIDE_SONG`        | error   | `@khen-*-note` before the first song.                                                     |
+| `DIRECTIVE_UNKNOWN`        | warning | An `@khen-*` key that is not a known directive.                                           |
+| `ALLOW_UNUSED`             | info    | An `@khen-allow` code that matched no warning in its song.                                |
+
+Service-file conventions (only with `--strict`; `lib/lyrics/validate.ts`):
+
+| Code                             | Type    | Meaning                                                    |
+| -------------------------------- | ------- | ---------------------------------------------------------- |
+| `NAME_MISSING`                   | error   | A `---- `, `--- ` or `# ` marker without a name.           |
+| `BLANK_LINE`                     | error   | A blank line, which leaves an empty line slot on a slide.  |
+| `TITLE_DUPLICATE`                | error   | A second `# Title` line in the same song.                  |
+| `METADATA_BEFORE_TITLE`          | error   | Metadata above the song's `# Title` line.                  |
+| `METADATA_AFTER_SECTION`         | error   | Metadata inside the lyrics, after a `--- ` line.           |
+| `SECTION_BEFORE_TITLE`           | error   | A `--- ` section before the song's `# Title` line.         |
+| `CONTENT_BEFORE_TITLE`           | error   | Lyric text before the song's `# Title` line.               |
+| `LYRIC_OUTSIDE_SECTION`          | error   | Lyric text outside a `--- ` section.                       |
+| `SLIDE_BREAK_OUTSIDE_SECTION`    | error   | `**` outside a section.                                    |
+| `SLIDE_OVERRIDE_OUTSIDE_SECTION` | error   | A slide override outside a section.                        |
+| `SONG_END_BEFORE_TITLE`          | error   | `***` before any `# Title` line.                           |
+| `MISSING_FINAL_SONG_END`         | error   | The file does not end with `***`.                          |
+| `SONG_WITHOUT_SECTION`           | warning | A song that ends without any `--- ` section.               |
+| `LYRIC_PUNCTUATION`              | info    | A lyric line contains punctuation.                         |
+
+Secondary lyrics (`lib/lyrics/validate.ts`):
+
+| Code                   | Type  | Meaning                                                              |
+| ---------------------- | ----- | -------------------------------------------------------------------- |
+| `SECONDARY_SONG_COUNT` | error | Main and secondary files have a different number of `---- ` songs.   |
+| `SECONDARY_MISALIGNED` | error | The first line in a song where the secondary file stops mirroring the main file. |
+
+Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.ts`):
+
+| Code                                     | Type    | Meaning                                                                                    |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `SECTION_PRESET_NO_MATCH`                | error   | A `--section-preset` selector matches no song.                                             |
+| `SECTION_PRESET_AMBIGUOUS`               | error   | A `--section-preset` name matches several songs.                                           |
+| `SONG_SETTINGS_IGNORED`                  | error   | A song has its own JSON settings, but they are ignored and the deck settings are used.     |
+| `NO_CONTENT`                             | error   | The main file has no cover line and no lyric line, so there is nothing to put on a slide.   |
+| `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
+| `PRESET_CONFLICT_WITH_CONFIG`            | warning | `--preset` names one preset, `presetChosen` in the `--config` file names another; `--preset` wins and the report names it. |
+| `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
+| `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
+| `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
+| `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` | warning | Song JSON without `general.useMainSectionSettings`.                                        |
+
+Rendered slides (`analyze`, `generate`, `batch`; `scripts/cli/text-overflow.ts`):
+
+| Code                 | Type    | Meaning                                                      |
+| -------------------- | ------- | ------------------------------------------------------------ |
+| `TEXT_WRAP`          | warning | A line may wrap on the slide.                                |
+| `TEXT_NEAR_BOUNDARY` | warning | A line may extend past the visible content area of the preset. |
+
+Inline `general.presetChosen` and slide `preset` must use internal preset IDs such as `onsiteChinesePreset`, not display names like `Default Onsite Chinese` and not CLI aliases like `onsite-chinese`. Dump the valid shape whenever unsure:
+
+```bash
+npx tsx scripts/khen-ppt.ts override-schema \
+  --report /tmp/khen/inline-override-schema.json
+```
+
+## Blocking On Warnings: `--fail-on-warning`
+
+`--fail-on-warning` makes every unacknowledged warning blocking: the report is not ok, `generate` writes no PPTX, and the exit code is `2`. This includes `TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, inline override warnings and `SONG_WITHOUT_SECTION`. Warnings accepted with `@khen-allow` do not count.
+
+```bash
+npx tsx scripts/khen-ppt.ts generate \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --fail-on-warning \
+  --output /tmp/khen \
+  --report /tmp/khen/strict-report.json
+```
+
+On a machine where line 48 wraps, this exits `2` and writes no PPTX.
 
 Recommended use:
 
 - Use plain `analyze` while repairing lyrics because some wraps may be visually acceptable.
-- Use `--fail-on-warning` only when a workflow requires zero warnings before proceeding.
-- Do not use it as the default for mixed-language or cover-heavy decks unless the agent is expected to fix every reported wrap.
-
-For normal agent operation, read `warnings[]`, inspect `outputs.previewGrid`, decide whether each warning matters, edit the source when needed, then rerun `analyze`.
+- Accept the wraps that look fine with `@khen-allow`, then use `--fail-on-warning` as the gate before generating.
+- `--strict` is a different option: it adds the service-file conventions and does not change how warnings are treated.
 
 ## Acceptance Fixture
 
-The current CLI verification fixture is:
+The mixed-language verification fixture is:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
-  --preview-grid /private/tmp/khen-cli-redo/preview.png \
-  --report /private/tmp/khen-cli-redo/analyze-report.json \
-  --json
+  --preview-grid /tmp/khen/preview.png \
+  --report /tmp/khen/analyze-report.json
 ```
 
 Expected behavior:
 
-- The command writes `/private/tmp/khen-cli-redo/analyze-report.json`.
-- The command writes `/private/tmp/khen-cli-redo/preview.png`.
-- The terminal does not print the JSON report because `--report` is present.
-- Section 1 uses `onsiteChinesePreset`.
-- Section 2 uses `onsiteEnglishPreset`.
+- The command writes `/tmp/khen/analyze-report.json` and `/tmp/khen/preview.png`, and prints the summary.
+- Song 1 uses `onsiteChinesePreset`.
+- Song 2 uses `onsiteEnglishPreset`.
+- Song 4 uses its own `onsiteEnglishPreset` JSON, because `--section-preset` enables per-song settings. Without `--section-preset`, this fixture reports `SONG_SETTINGS_IGNORED` for line 66.
 - The generated slide model matches the referenced `20240101 PNW.pptx` look for the fixture lyrics.
 
 To generate the corresponding PPTX:
 
 ```bash
 npx tsx scripts/khen-ppt.ts generate \
-  --main .planning/cli-redo/verification/test-input.txt \
+  --main __tests__/fixtures/cli/mixed-input.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
-  --output /private/tmp/khen-cli-redo \
+  --output /tmp/khen \
   --filename "20240101 PNW" \
-  --report /private/tmp/khen-cli-redo/generate-report.json
+  --report /tmp/khen/generate-report.json
 ```
 
 ## Error Fixture
@@ -566,44 +880,49 @@ The wrapped-line regression fixture is:
 
 ```bash
 npx tsx scripts/khen-ppt.ts analyze \
-  --main .planning/cli-redo/verification/test-error.txt \
+  --main __tests__/fixtures/cli/wrap-error.txt \
   --preset "Default Onsite Chinese" \
   --section-preset "2=Default Onsite English" \
   --auto-pinyin \
-  --preview-grid tmp/khen-cli-redo/preview.png \
-  --report tmp/khen-cli-redo/analyze-report.json
+  --preview-grid /tmp/khen/wrap-preview.png \
+  --report /tmp/khen/wrap-report.json
 ```
 
 Expected behavior:
 
 - `warnings[]` contains `TEXT_WRAP` for line 4 main lyrics.
 - `warnings[]` also contains `TEXT_WRAP` for line 4 secondary pinyin when `--auto-pinyin` is used.
-- `warnings[]` contains `TEXT_WRAP` for wrapped cover text, including line 21 in this fixture.
+- `warnings[]` contains `TEXT_WRAP` for the wrapped cover text on line 27 (`lineType: "cover"`).
+- `warnings[]` contains `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` for the song JSON on line 26.
 - `overflowSlideIndices[]` includes slides with wrapped lyric or cover text.
 - The preview grid marks wrapped slides with the amber `WRAP` badge.
 
 ## Testing The CLI
 
-Use the fast test suite while editing parser, report, preset, or workflow logic:
+Run the Jest suite while editing parser, report, preset, or workflow logic. It does not start a browser; the overflow detector is stubbed.
 
 ```bash
-npm test -- --runInBand
+npm test
 ```
 
-Use the real CLI smoke test before relying on the tool end to end:
+Relevant test files:
 
-```bash
-npm run test:cli
-```
+- `__tests__/lyrics.test.ts`: line classification, validation, secondary alignment, `@khen-allow`.
+- `__tests__/cli-contract.test.ts`: report contents, line numbers, when a PPTX is or is not written.
+- `__tests__/golden-slides.test.ts`: snapshots of every slide for the fixtures in `__tests__/fixtures/lyrics/`. A diff means pagination or styling changed; see [scripts/AGENTS.md](../scripts/AGENTS.md) before updating snapshots.
+- `__tests__/textbox-font-size.test.ts`: `textboxFontSize` at slide and song scope.
+- `__tests__/cli-derive-live.test.ts`: `derive-live`.
 
-`npm run test:cli` shells out to `npx tsx scripts/khen-ppt.ts` instead of importing workflow functions. It verifies:
+CI (`.github/workflows/ci.yml`) runs lint, type-check and `npm test` on every push to `main` and every pull request.
 
-- `analyze --report --json` writes report JSON and preview PNG while keeping stdout quiet.
-- The real Playwright-backed detector reports `TEXT_WRAP` warnings for the wrapped-line fixture.
-- `batch --report --json` writes a combined report while keeping stdout quiet.
-- Batch variants create non-empty PPTX files.
+`npm run test:cli` shells out to the real CLI with Playwright and writes ignored files under `tmp/khen-cli-redo/test-cli/<timestamp>`.
 
-The smoke test writes ignored files under `tmp/khen-cli-redo/test-cli/<timestamp>`. If it fails with `listen EPERM` or a Chromium launch error inside an agent sandbox, rerun it with permission for `tsx`/Playwright. That sandbox failure is different from a CLI logic failure.
+## Known Limitations
+
+- A final newline leaves an empty last line, and the generator renders it as one extra empty slide at the end of the deck. `--strict` does not report it.
+- A slide override (`"$scope":"slide"`) placed between two lyric lines of the same slide starts a new slide at the next lyric line.
+- A slide override with no lyric line after it in its song applies to the next song's cover slide.
+- A slide-scope override that changes `lineCountPerTextbox` or `textboxCountPerContentPerSlide` can mis-paginate the following slides. Font, size and colour overrides are safe.
 
 ## Future TODOs
 
@@ -611,13 +930,17 @@ The smoke test writes ignored files under `tmp/khen-cli-redo/test-cli/<timestamp
 
 ## Troubleshooting
 
-### No JSON Appears In Terminal
+### Only A Summary Appears In The Terminal
 
-If `--report` is set, this is expected. Read the report file instead:
+With `--report`, the full report goes to the file and stdout gets the summary. Read the report file for line mappings and full diagnostics:
 
 ```bash
-less /private/tmp/khen-cli-redo/analyze-report.json
+less /tmp/khen/onsite-report.json
 ```
+
+### No PPTX Was Written
+
+`generate` writes the PPTX only when `ok` is true. Check `errors[]`, and `warnings[]` if `--fail-on-warning` was set. If `rendered` is false, input errors stopped the run before slides were laid out; fix them and rerun.
 
 ### Unknown Preset
 
@@ -629,21 +952,21 @@ npx tsx scripts/khen-ppt.ts presets
 
 Then use one of the display names, IDs, or aliases from the output.
 
-### Secondary Line Count Mismatch
+### Secondary Lyrics Misaligned
 
-This warning means rendered main and secondary lyrics may not align. Use `--auto-pinyin` for Mandarin lyrics, provide a matching `--secondary` file, or apply an English preset override to sections that should ignore secondary lyrics.
+`SECONDARY_MISALIGNED` names the first line in a song where the secondary file stops mirroring the main file. Fix that line (usually a missing or extra lyric line, or a marker on a different line) and rerun `check`; later lines in that song are shifted until it is fixed. For Mandarin songs without a custom secondary file, use `--auto-pinyin`, which always mirrors the main file.
 
 ### Text Wrap Warning
 
-`TEXT_WRAP` means a lyric, secondary lyric, translation, or cover text part is too long for the current preset/textbox. Split that source line manually and rerun `analyze`. If the warning is for `contentType: "secondary"`, the pinyin or translation generated from that same source line is also too long.
+`TEXT_WRAP` means a lyric, secondary lyric, translation, or cover text part is too long for the current preset/textbox. Split that source line manually and rerun `analyze`, or accept it with `@khen-allow`. If the warning is for `contentType: "secondary"`, the pinyin or translation for that same source line is too long.
 
 ### Preview Grid Missing
 
-Confirm the path was passed to `--preview-grid` and check `outputs.previewGrid` in the report. Parent directories are created automatically.
+Confirm the path was passed to `--preview-grid` and check `outputs.previewGrid` in the report. No grid is written when `rendered` is false.
 
-### Wrong Section Uses English Or Chinese Settings
+### Wrong Song Uses English Or Chinese Settings
 
-Check `sections[]` in the report. Section indices are based on `----` markers, not `---` verse markers.
+Check `sections[]` in the report. Song numbers count `---- ` lines, not `--- ` section lines. A `presetChosen` in the file's JSON takes precedence over `--preset`. If a song's own JSON is not applied, look for `SONG_SETTINGS_IGNORED` or `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD`.
 
 ### Final PPTX Looks Different From Preview
 

@@ -9,12 +9,12 @@ import {
   SECTION_PREFIX,
   SETTING_FIELD_TYPE,
 } from "@/lib/constant";
+import { removeLinesNotRendered } from "@/lib/lyrics/parse";
 import { FieldTypeToTypeScriptType, PptSettingsStateType } from "@/lib/types";
 import jszip from "jszip";
 import pptxgenjs from "pptxgenjs";
 import { createSlidesFromLyricsRefactored } from "./create-slides-from-lyrics-v2";
 import { LineToSlideMapper } from "./line-to-slide-mapper";
-import { removeAllOverwritesFromLyrics } from "./lyrics-overwrite";
 import { mergeOverwritesFromLyrics } from "./settings-diff";
 import {
   getBase64FromImageField,
@@ -218,9 +218,9 @@ export const generatePpt = async ({
   // Merge inline overwrites from lyrics with settings
   const mergedSettings = mergeOverwritesFromLyrics(settingValues, primaryLyric);
 
-  // Strip overwrite JSON lines from lyrics before processing
-  const strippedPrimaryLyric = removeAllOverwritesFromLyrics(primaryLyric);
-  const strippedSecondaryLyric = removeAllOverwritesFromLyrics(secondaryLyric);
+  // Strip settings JSON and @khen-* lines, as the CLI does
+  const strippedPrimaryLyric = removeLinesNotRendered(primaryLyric);
+  const strippedSecondaryLyric = removeLinesNotRendered(secondaryLyric);
 
   const {
     general: { separateSectionsToFiles },

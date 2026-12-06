@@ -1,8 +1,11 @@
+import { getSongHeaderLines } from "@/lib/lyrics/parse";
 import { useCallback, useEffect, useRef } from "react";
-import { LYRIC_SECTION } from "../constant";
 import { PptSettingsStateType, SectionSettingsKeyType } from "../types";
-import { deepCompare, getLinesStartingWith } from "../utils/general";
-import { insertOrUpdateSectionOverwritesInLyrics, removeAllOverwritesFromLyrics } from "../utils/ppt-generator/lyrics-overwrite";
+import { deepCompare } from "../utils/general";
+import {
+  insertOrUpdateSectionOverwritesInLyrics,
+  removeAllOverwritesFromLyrics,
+} from "../utils/ppt-generator/lyrics-overwrite";
 import {
   getAllSectionOverwrites,
   getGlobalSettingsOverwrite,
@@ -31,10 +34,7 @@ const useAutoOutputOverwrite = ({
   const updateLyricsWithOverwrite = useCallback(
     (settings: PptSettingsStateType, lyrics: string): string => {
       // Count the number of sections in the lyrics
-      const sectionHeaders = getLinesStartingWith(
-        lyrics,
-        LYRIC_SECTION.SECTION,
-      );
+      const sectionHeaders = getSongHeaderLines(lyrics);
       const sectionCount = sectionHeaders.length;
 
       if (sectionCount === 0) {

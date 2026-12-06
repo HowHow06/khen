@@ -20,7 +20,7 @@ describe("khen-ppt analyze workflow", () => {
     const report = await analyzeWorkflow({
       main: path.join(
         process.cwd(),
-        ".planning/cli-redo/verification/test-input.txt",
+        "__tests__/fixtures/cli/mixed-input.txt",
       ),
       autoPinyin: true,
       output: outputDir,
@@ -30,11 +30,12 @@ describe("khen-ppt analyze workflow", () => {
       textOverflowDetector: noOverflowDetector,
     });
 
-    expect(report.summary.slideCount).toBe(19);
+    expect(report.summary.slideCount).toBe(35);
     expect(report.warnings).toHaveLength(0);
     expect(report.errors).toHaveLength(0);
     expect(report.outputs.report).toBe(reportPath);
-    expect(report.sections).toEqual([
+    expect(report.sections).toHaveLength(4);
+    expect(report.sections.slice(0, 2)).toEqual([
       expect.objectContaining({
         index: 1,
         name: "奇异恩典",
@@ -49,7 +50,7 @@ describe("khen-ppt analyze workflow", () => {
 
     const savedReport = JSON.parse(await readFile(reportPath, "utf-8"));
     expect(savedReport.outputs.report).toBe(reportPath);
-    expect(savedReport.summary.slideCount).toBe(19);
+    expect(savedReport.summary.slideCount).toBe(35);
   });
 
   it("reports wrapped lyric lines for the error fixture", async () => {
@@ -59,7 +60,7 @@ describe("khen-ppt analyze workflow", () => {
     const report = await analyzeWorkflow({
       main: path.join(
         process.cwd(),
-        ".planning/cli-redo/verification/test-error.txt",
+        "__tests__/fixtures/cli/wrap-error.txt",
       ),
       autoPinyin: true,
       output: outputDir,

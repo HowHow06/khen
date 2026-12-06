@@ -1,11 +1,13 @@
 import { parseArgs } from "util";
 
 export type CliCommand =
+  | "check"
   | "analyze"
   | "generate"
   | "batch"
   | "presets"
-  | "override-schema";
+  | "override-schema"
+  | "derive-live";
 
 export type ParsedCliArgs = {
   command: CliCommand;
@@ -14,6 +16,7 @@ export type ParsedCliArgs = {
   autoPinyin: boolean;
   config?: string;
   output: string;
+  out?: string;
   filename?: string;
   preset?: string;
   previewGrid?: string;
@@ -22,16 +25,20 @@ export type ParsedCliArgs = {
   variants: string[];
   json: boolean;
   failOnWarning: boolean;
+  strict: boolean;
+  summary: boolean;
   detail: boolean;
   help: boolean;
 };
 
 const commands = new Set<CliCommand>([
+  "check",
   "analyze",
   "generate",
   "batch",
   "presets",
   "override-schema",
+  "derive-live",
 ]);
 
 export function parseCliArgs(argv: string[]): ParsedCliArgs {
@@ -49,6 +56,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       "auto-pinyin": { type: "boolean", short: "y", default: false },
       config: { type: "string", short: "c" },
       output: { type: "string", short: "o", default: "." },
+      out: { type: "string" },
       filename: { type: "string", short: "f" },
       preset: { type: "string" },
       "preview-grid": { type: "string" },
@@ -57,6 +65,8 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       variant: { type: "string", multiple: true, default: [] },
       json: { type: "boolean", default: false },
       "fail-on-warning": { type: "boolean", default: false },
+      strict: { type: "boolean", default: false },
+      summary: { type: "boolean", default: false },
       detail: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -70,6 +80,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     autoPinyin: values["auto-pinyin"] as boolean,
     config: values.config as string | undefined,
     output: values.output as string,
+    out: values.out as string | undefined,
     filename: values.filename as string | undefined,
     preset: values.preset as string | undefined,
     previewGrid: values["preview-grid"] as string | undefined,
@@ -78,6 +89,8 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     variants: values.variant as string[],
     json: values.json as boolean,
     failOnWarning: values["fail-on-warning"] as boolean,
+    strict: values.strict as boolean,
+    summary: values.summary as boolean,
     detail: values.detail as boolean,
     help: values.help as boolean,
   };
@@ -91,12 +104,14 @@ Usage:
   npx tsx scripts/khen-ppt.ts <command> [options]
 
 Commands:
-  analyze     Generate report data and optional preview grid without PPTX output
-  generate    Generate a PPTX, with optional report and preview grid
+  check       Validate the lyric files only: fast, lays out no slides
+  analyze     Lay out the slides and report on them, without PPTX output
+  generate    Analyze, then write the PPTX only if the report is ok
   batch       Generate multiple preset variants from the same lyrics
   presets     List available preset aliases
   override-schema
               Print the inline JSON override schema
+  derive-live Derive a live lyrics baseline from the onsite file given by --main
 
 Options:
   --main, -m              Path to main lyrics file
@@ -107,10 +122,21 @@ Options:
   --config, -c            Settings JSON file
   --output, -o            Output directory (default: current directory)
   --filename, -f          Output filename without extension
+  --out                   (derive-live) File to write the live lyrics to (default: stdout)
   --preview-grid          Path to write preview PNG
   --report                Path to write report JSON
   --json                  Print report JSON to stdout only when --report is not set
-  --fail-on-warning       Exit non-zero when warnings are present
+  --summary               Print the short summary to stdout instead of the full report
+  --strict                Also enforce the service-file conventions (cover per song,
+                          lyrics inside sections, no blank lines, file ends with ***)
+  --fail-on-warning       Treat warnings as blocking: exit 2 and write no PPTX.
+                          Warnings accepted with "@khen-allow: CODE -- reason" in the
+                          song do not count.
+
+Output:
+  Without --report the full report is printed. With --report the full report goes
+  to the file and a short summary is printed. Exit code 0 = ok, 1 = errors,
+  2 = warnings with --fail-on-warning.
   --detail                (override-schema) Print full field metadata instead of the simplified summary
   --help, -h              Show this help
 

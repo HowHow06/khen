@@ -36,19 +36,14 @@ Line one`);
     );
   });
 
-  it("reports JSON-like overrides that Khen will not apply", () => {
+  it("leaves misplaced JSON to the lyrics validator (JSON_MISPLACED)", () => {
     const warnings = validateInlineOverrides(`---- Song
 # Song ## Test
 {"general":{"presetChosen":"onsiteChinesePreset"}}
 --- Verse
 Line one`);
 
-    expect(warnings).toEqual([
-      expect.objectContaining({
-        code: "INLINE_OVERRIDE_LOCATION_INVALID",
-        lineNumber: 3,
-      }),
-    ]);
+    expect(warnings).toEqual([]);
   });
 
   it("keeps valid slide overrides quiet in the middle of lyrics", () => {
@@ -136,7 +131,7 @@ Line one`);
     expect(warnings).toHaveLength(0);
   });
 
-  it("includes inline override warnings in analyze reports", async () => {
+  it("reports invalid inline overrides as errors in analyze reports", async () => {
     const outputDir = await mkdtemp(path.join(os.tmpdir(), "khen-cli-test-"));
     const lyricPath = path.join(outputDir, "lyrics.txt");
     await writeFile(
@@ -159,7 +154,7 @@ Line one
       textOverflowDetector: noOverflowDetector,
     });
 
-    expect(report.warnings).toEqual(
+    expect(report.errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           code: "INLINE_OVERRIDE_PRESET_INVALID",

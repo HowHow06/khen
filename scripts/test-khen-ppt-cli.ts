@@ -50,9 +50,14 @@ async function runCli(args: string[]) {
       },
     );
 
+    // With --report the full report goes to the file and stdout carries only
+    // the short summary: one object, or one per variant for batch.
+    const summary: unknown = JSON.parse(result.stdout);
+    const summaries = Array.isArray(summary) ? summary : [summary];
     assert(
-      result.stdout.trim() === "",
-      `Expected quiet stdout when --report is set, but got:\n${result.stdout}`,
+      summaries.length > 0 &&
+        summaries.every((item) => typeof item?.ok === "boolean"),
+      `Expected a JSON summary on stdout when --report is set, but got:\n${result.stdout}`,
     );
 
     return result;
@@ -259,7 +264,7 @@ async function runAnalyzeSmoke() {
   await runCli([
     "analyze",
     "--main",
-    ".planning/cli-redo/verification/test-error.txt",
+    "__tests__/fixtures/cli/wrap-error.txt",
     "--preset",
     "Default Onsite Chinese",
     "--section-preset",
@@ -323,7 +328,7 @@ async function runBatchSmoke() {
   await runCli([
     "batch",
     "--main",
-    ".planning/cli-redo/verification/test-input.txt",
+    "__tests__/fixtures/cli/mixed-input.txt",
     "--auto-pinyin",
     "--section-preset",
     "2=Default Onsite English",

@@ -1,13 +1,16 @@
 #!/usr/bin/env npx tsx
 
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { parseCliArgs, showHelp } from "./cli/args";
 import { buildVariantWorkflowOptions, parseVariant } from "./cli/batch";
+import { deriveLiveLyrics } from "./cli/derive-live";
 import { shouldPrintReportToStdout } from "./cli/output";
 import {
   analyzeWorkflow,
+  checkWorkflow,
   generateWorkflow,
+  summarizeReport,
   getInlineOverrideSchema,
   listPresets,
 } from "./cli/workflow";
@@ -38,6 +41,20 @@ async function main() {
     return;
   }
 
+  if (options.command === "derive-live") {
+    if (!options.main) {
+      throw new Error("derive-live requires --main <onsite lyrics file>.");
+    }
+    const live = deriveLiveLyrics(await readFile(options.main, "utf8"));
+    if (options.out) {
+      await mkdir(path.dirname(options.out), { recursive: true });
+      await writeFile(options.out, live);
+    } else {
+      process.stdout.write(live);
+    }
+    return;
+  }
+
   if (!options.main) {
     throw new Error("--main is required.");
   }
@@ -53,6 +70,8 @@ async function main() {
     previewGrid: options.previewGrid,
     report: options.report,
     sectionPresets: options.sectionPresets,
+    strict: options.strict,
+    failOnWarning: options.failOnWarning,
   };
 
   if (options.command === "batch") {
@@ -76,38 +95,37 @@ async function main() {
       await writeFile(options.report, JSON.stringify(reports, null, 2));
     }
 
-    if (shouldPrintReportToStdout(options.report)) {
+    if (options.summary || !shouldPrintReportToStdout(options.report)) {
+      console.log(JSON.stringify(reports.map(summarizeReport), null, 2));
+    } else {
       console.log(JSON.stringify(reports, null, 2));
-    }
-
-    if (
-      options.failOnWarning &&
-      reports.some((report) => report.warnings.length > 0)
-    ) {
-      process.exitCode = 2;
     }
 
     if (reports.some((report) => report.errors.length > 0)) {
       process.exitCode = 1;
+    } else if (reports.some((report) => !report.ok)) {
+      process.exitCode = 2;
     }
     return;
   }
 
-  const report =
-    options.command === "analyze"
-      ? await analyzeWorkflow(workflowOptions)
-      : await generateWorkflow(workflowOptions);
+  const run = {
+    check: checkWorkflow,
+    analyze: analyzeWorkflow,
+    generate: generateWorkflow,
+  }[options.command];
+  const report = await run(workflowOptions);
 
-  if (shouldPrintReportToStdout(options.report)) {
+  if (options.summary || !shouldPrintReportToStdout(options.report)) {
+    console.log(JSON.stringify(summarizeReport(report), null, 2));
+  } else {
     console.log(JSON.stringify(report, null, 2));
-  }
-
-  if (options.failOnWarning && report.warnings.length > 0) {
-    process.exitCode = 2;
   }
 
   if (report.errors.length > 0) {
     process.exitCode = 1;
+  } else if (!report.ok) {
+    process.exitCode = 2;
   }
 }
 

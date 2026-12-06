@@ -1,0 +1,11 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 晨光之歌 Song of Morning Light
+# 晨光之歌 ## Song of Morning Light
+--- Verse
+清晨的光
+照亮大地
+{"$scope":"slide","content":{"main":{"text":{"fontSize":50}}}}
+我心向祢
+献上感谢
+无人能相比
+***

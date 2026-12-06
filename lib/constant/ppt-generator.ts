@@ -319,6 +319,17 @@ export const PPT_GENERATION_CONTENT_TEXTBOX_SETTINGS = {
     tips: "Percentage distance of the textbox from the slide’s left edge (e.g., 50 represents the middle of the slide).",
     tipsImagePath: "/images/tips/PositionYTips.png",
   },
+  // Optional: no default value, so it is absent from presets and initial
+  // settings. When unset (absent / null / empty), the textbox uses the
+  // content-level `text.fontSize`.
+  textboxFontSize: {
+    fieldDisplayName: "Font Size Override",
+    fieldType: SETTING_FIELD_TYPE.NUMBER,
+    defaultValue: undefined,
+    isOptional: true,
+    rangeMin: 1,
+    tips: "Font size for this textbox only. Leave empty to use the content font size.",
+  },
 } as const;
 
 export const PPT_GENERATION_CONTENT_SETTINGS = {

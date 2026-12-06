@@ -253,14 +253,6 @@ export const deepCompare = (object1: object, object2: object) => {
   return JSON.stringify(object1) === JSON.stringify(object2);
 };
 
-export function getLinesStartingWith(inputString: string, find: string) {
-  const lines = inputString.split("\n");
-
-  const findRegex = new RegExp(`^${find}`, "m");
-
-  return lines.filter((line) => findRegex.test(line));
-}
-
 export function capitalizeSpecificWords(inputString: string) {
   // Create a case-insensitive regex pattern from the keys of SPECIAL_WORDS_TO_CAPITALIZE
   const pattern = Object.keys(SPECIAL_WORDS_TO_CAPITALIZE)

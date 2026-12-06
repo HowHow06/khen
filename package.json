@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "test": "jest",
     "test:cli": "tsx scripts/test-khen-ppt-cli.ts",
+    "khen-ppt": "node bin/khen-ppt.mjs",
     "type-check": "tsc",
     "check": "npm run lint && npm run type-check"
   },

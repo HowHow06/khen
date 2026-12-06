@@ -29,6 +29,7 @@ import {
   generateSectionSettingsFromFullSettings,
   getSectionSettingsInitialValue,
 } from "./settings-generator";
+import { classifyLyricLine, LyricLineKind } from "@/lib/lyrics/syntax";
 import pptxgenjs from "pptxgenjs";
 import { LineToSlideMapper, LineType } from "./line-to-slide-mapper";
 import {
@@ -45,8 +46,8 @@ import {
 } from "./settings-utils";
 import {
   applySlideOverrideToSectionSettings,
-  isSlideOverrideCandidateLine,
   parseSlideOverride,
+  SlideOverride,
 } from "./slide-overwrite";
 
 /**
@@ -128,20 +129,27 @@ export function createSlidesFromLyricsRefactored({
       currentSectionSetting!,
       mainConfig,
     );
-    const effectiveConfig = getEffectiveConfigForLine({
-      lineInfo,
-      currentSectionSetting,
-      settingValues,
-      mainConfig,
-      baseConfig: currentRelevantConfig,
-      configBuilder,
-      context,
-    });
-    const isUsingPendingSlideOverride =
-      effectiveConfig !== currentRelevantConfig &&
-      isContentClassification(lineInfo.classification);
+    // A slide override styles every textbox of the slide that starts at the
+    // next content line, and ends when the next slide starts or at any
+    // non-content line.
+    const override = context.pendingSlideOverride;
+    const isContentLine = isContentClassification(lineInfo.classification);
+    const isOverrideStart =
+      override !== undefined && isContentLine && !context.isSlideOverrideStarted;
+    const overrideConfig = () =>
+      getEffectiveConfigForLine({
+        lineInfo,
+        currentSectionSetting,
+        settingValues,
+        mainConfig,
+        baseConfig: currentRelevantConfig,
+        configBuilder,
+        override,
+      });
 
-    // Calculate slide position
+    let effectiveConfig = isOverrideStart
+      ? overrideConfig()
+      : currentRelevantConfig;
     const position = calculateSlidePosition(
       index,
       lineInfo.classification,
@@ -149,6 +157,21 @@ export function createSlidesFromLyricsRefactored({
       effectiveConfig,
       pres,
     );
+
+    if (context.isSlideOverrideStarted) {
+      if (isContentLine && position.indexInCurrentSlide !== 0) {
+        // Rest of the override's slide: carry the styling only. Line/textbox
+        // counts stay as the base config, so pagination does not change.
+        effectiveConfig = {
+          ...overrideConfig(),
+          linePerTextbox: currentRelevantConfig.linePerTextbox,
+          textboxCountPerSlide: currentRelevantConfig.textboxCountPerSlide,
+          totalLineCountPerSlide: currentRelevantConfig.totalLineCountPerSlide,
+        };
+      } else {
+        context.clearPendingSlideOverride();
+      }
+    }
 
     // Handle sections first
     if (isSection(lineInfo.classification)) {
@@ -192,8 +215,8 @@ export function createSlidesFromLyricsRefactored({
       lineMapper,
     });
 
-    if (isUsingPendingSlideOverride) {
-      context.clearPendingSlideOverride();
+    if (isOverrideStart) {
+      context.markSlideOverrideStarted();
     }
   });
 
@@ -212,78 +235,39 @@ export function createSlidesFromLyricsRefactored({
 /**
  * Classifies a line and returns its type and processed text
  */
+const CLASSIFICATION_BY_KIND: Record<
+  Exclude<LyricLineKind, "json">,
+  LineClassification
+> = {
+  song: LineClassification.MAIN_SECTION,
+  section: LineClassification.SUB_SECTION,
+  cover: LineClassification.COVER,
+  emptySlide: LineClassification.EMPTY_SLIDE,
+  slideBreak: LineClassification.FILL_SLIDE,
+  metadata: LineClassification.METADATA,
+  lyric: LineClassification.NORMAL,
+  blank: LineClassification.NORMAL,
+};
+
 function classifyLine(line: string): LineInfo {
-  const trimmedLine = line.trim();
+  const classified = classifyLyricLine(line);
 
-  if (line.startsWith(`${LYRIC_SECTION.SECTION} `)) {
+  if (classified.kind === "json") {
+    // Deck and song settings lines are removed before this point. What is
+    // left is either a slide override or JSON that is shown as text.
     return {
-      classification: LineClassification.MAIN_SECTION,
-      processedText: line.replace(`${LYRIC_SECTION.SECTION} `, ""),
-      isCover: false,
-    };
-  }
-
-  if (line.startsWith(`${LYRIC_SECTION.SUBSECTION} `)) {
-    return {
-      classification: LineClassification.SUB_SECTION,
-      processedText: line.replace(`${LYRIC_SECTION.SUBSECTION} `, ""),
-      isCover: false,
-    };
-  }
-
-  if (line.startsWith(`${LYRIC_SECTION.MAIN_TITLE} `)) {
-    const mainTitleRegex = /^#[^#]*/;
-    const mainTitle = line
-      .match(mainTitleRegex)?.[0]
-      .replace(`${LYRIC_SECTION.MAIN_TITLE}`, "")
-      .trim();
-    return {
-      classification: LineClassification.COVER,
-      processedText: mainTitle || trimmedLine,
-      isCover: true,
-    };
-  }
-
-  if (line.startsWith(`${LYRIC_SECTION.EMPTY_SLIDE}`)) {
-    return {
-      classification: LineClassification.EMPTY_SLIDE,
-      processedText: trimmedLine,
-      isCover: false,
-    };
-  }
-
-  if (
-    line.startsWith(`${LYRIC_SECTION.FILL_SLIDE}`) &&
-    !line.startsWith(`${LYRIC_SECTION.EMPTY_SLIDE}`)
-  ) {
-    return {
-      classification: LineClassification.FILL_SLIDE,
-      processedText: trimmedLine,
-      isCover: false,
-    };
-  }
-
-  if (line.startsWith(`${LYRIC_SECTION.METADATA}`)) {
-    return {
-      classification: LineClassification.METADATA,
-      // process text to remove the entire line of metadata
-      processedText: "",
-      isCover: false,
-    };
-  }
-
-  if (isSlideOverrideCandidateLine(line)) {
-    return {
-      classification: LineClassification.SLIDE_OVERRIDE,
-      processedText: trimmedLine,
+      classification: classified.isSlideScope
+        ? LineClassification.SLIDE_OVERRIDE
+        : LineClassification.NORMAL,
+      processedText: classified.text,
       isCover: false,
     };
   }
 
   return {
-    classification: LineClassification.NORMAL,
-    processedText: trimmedLine,
-    isCover: false,
+    classification: CLASSIFICATION_BY_KIND[classified.kind],
+    processedText: classified.kind === "metadata" ? "" : classified.text,
+    isCover: classified.kind === "cover",
   };
 }
 
@@ -509,7 +493,7 @@ function getEffectiveConfigForLine({
   mainConfig,
   baseConfig,
   configBuilder,
-  context,
+  override,
 }: {
   lineInfo: LineInfo;
   currentSectionSetting: SectionSettingsType | undefined;
@@ -517,17 +501,9 @@ function getEffectiveConfigForLine({
   mainConfig: MainPptConfig;
   baseConfig: DerivedPptConfig;
   configBuilder: PptConfigurationBuilder;
-  context: ProcessingContext;
+  override: SlideOverride | undefined;
 }): DerivedPptConfig {
-  if (
-    !context.hasPendingSlideOverride() ||
-    !isContentClassification(lineInfo.classification)
-  ) {
-    return baseConfig;
-  }
-
-  const override = context.pendingSlideOverride;
-  if (!override) {
+  if (!override || !isContentClassification(lineInfo.classification)) {
     return baseConfig;
   }
 
@@ -765,6 +741,17 @@ function getWorkingSlide({
   };
 }
 
+/**
+ * Per-textbox font size override. Returns undefined when unset (absent, null
+ * from a cleared form field, or not a positive number) so the caller falls
+ * back to the content font size.
+ */
+function getTextboxFontSize(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+}
+
 function getTextOptionFromContentSettings({
   contentOption,
   textboxKey,
@@ -791,7 +778,9 @@ function getTextOptionFromContentSettings({
       getColorValue(text?.fontColor) ??
       getColorValue(defaultContent.fontColor.defaultValue),
     fontFace: text?.font ?? defaultContent.font.defaultValue,
-    fontSize: text?.fontSize ?? defaultContent.fontSize.defaultValue,
+    fontSize: getTextboxFontSize(targetTextbox.textboxFontSize) ??
+      text?.fontSize ??
+      defaultContent.fontSize.defaultValue,
     charSpacing: text?.charSpacing ?? defaultContent.charSpacing.defaultValue,
     align: text?.align ?? defaultContent.align.defaultValue,
   };

@@ -12,11 +12,11 @@ import {
   SETTING_FIELD_TYPE,
   SHADOW_TYPE,
 } from "../../lib/constant/ppt-generator";
+import { parseLyrics } from "../../lib/lyrics/parse";
 
 type SettingMeta = Record<string, any>;
 type Warning = Record<string, any>;
 
-const overwriteJsonLineRegex = /^\s*\{.*\}\s*$/;
 const sectionKeyRegex = new RegExp(`^${SECTION_PREFIX}\\d+$`);
 const textboxKeyRegex = /^textbox\d+$/;
 const presetIds = [
@@ -33,18 +33,6 @@ type InlineOverrideLocation = {
   sectionIndex?: number;
 };
 
-function isSectionHeader(line: string): boolean {
-  return line.trim().startsWith("----");
-}
-
-function isJsonLikeLine(line: string): boolean {
-  return line.trim().startsWith("{") || line.trim().endsWith("}");
-}
-
-function isOverwriteJsonLine(line: string): boolean {
-  return overwriteJsonLineRegex.test(line);
-}
-
 function warning(args: {
   code: string;
   message: string;
@@ -55,7 +43,12 @@ function warning(args: {
   scope?: string;
 }): Warning {
   return {
-    type: "warning",
+    // A wrong key, value or preset id means the setting is not applied, so
+    // the deck would differ from what the file asks for.
+    type:
+      args.code === "INLINE_OVERRIDE_MISSING_REQUIRED_FIELD"
+        ? "warning"
+        : "error",
     ...args,
   };
 }
@@ -107,6 +100,16 @@ function validateFieldValue({
       }),
     );
   };
+
+  // Optional settings without a default (e.g. textboxFontSize) accept null,
+  // meaning "unset": the web form stores a cleared field as null.
+  if (
+    value === null &&
+    setting.isOptional &&
+    setting.defaultValue === undefined
+  ) {
+    return warnings;
+  }
 
   switch (setting.fieldType) {
     case SETTING_FIELD_TYPE.TEXT:
@@ -703,97 +706,30 @@ function validateSlideObject(
   });
 }
 
-function locateInlineOverrides(lyrics: string) {
-  const lines = lyrics.split("\n");
-  const locations: Array<InlineOverrideLocation & { jsonText: string }> = [];
-  let hasSeenSection = false;
-  let sectionIndex = 0;
-
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index];
-
-    if (isSectionHeader(line)) {
-      hasSeenSection = true;
-      sectionIndex++;
-      const nextLine = lines[index + 1];
-      if (nextLine !== undefined && isOverwriteJsonLine(nextLine)) {
-        locations.push({
-          scope: "section",
-          lineNumber: index + 2,
-          sectionIndex,
-          jsonText: nextLine.trim(),
-        });
-        index++;
-      }
-      continue;
-    }
-
-    if (!hasSeenSection && isOverwriteJsonLine(line)) {
-      locations.push({
-        scope: "global",
-        lineNumber: index + 1,
-        jsonText: line.trim(),
-      });
-      continue;
-    }
-
-    if (isJsonLikeLine(line)) {
-      locations.push({
-        scope: "unrecognized",
-        lineNumber: index + 1,
-        sectionIndex: hasSeenSection ? sectionIndex : undefined,
-        jsonText: line.trim(),
-      });
-    }
-  }
-
-  return locations;
-}
-
+/**
+ * Checks the keys and values of every inline JSON override against the
+ * settings schema. Whether a line is valid JSON and sits in a position where
+ * it takes effect is checked by `validateLyricsDocument` in lib/lyrics.
+ */
 export function validateInlineOverrides(lyrics: string): Warning[] {
-  return locateInlineOverrides(lyrics).flatMap((location) => {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(location.jsonText);
-    } catch (error) {
-      return [
-        warning({
-          code: "INLINE_OVERRIDE_JSON_INVALID",
-          message: `Inline JSON override is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
-          lineNumber: location.lineNumber,
-          scope: location.scope,
-        }),
-      ];
+  return parseLyrics(lyrics).lines.flatMap((line) => {
+    if (line.kind !== "json" || !line.json || line.jsonRole === "stray") {
+      return [];
     }
 
-    if (location.scope === "unrecognized") {
-      if (isPlainObject(parsed) && parsed.$scope === "slide") {
-        return validateSlideObject(parsed, {
-          ...location,
-          scope: "slide",
-        });
-      }
-
-      return [
-        warning({
-          code: "INLINE_OVERRIDE_LOCATION_INVALID",
-          message:
-            'Inline JSON override was not before the first section, immediately after a section marker, or marked with "$scope":"slide", so Khen will not apply it.',
-          lineNumber: location.lineNumber,
-          scope: location.scope,
-        }),
-      ];
-    }
+    const location: InlineOverrideLocation = {
+      scope: line.jsonRole === "song" ? "section" : (line.jsonRole ?? "slide"),
+      lineNumber: line.lineNumber,
+      sectionIndex: line.songNumber > 0 ? line.songNumber : undefined,
+    };
 
     if (location.scope === "global") {
-      return validateGlobalObject(parsed, location);
+      return validateGlobalObject(line.json, location);
     }
-
     if (location.scope === "slide") {
-      return validateSlideObject(parsed, location);
+      return validateSlideObject(line.json, location);
     }
-
-    return validateSectionObject(parsed, location);
+    return validateSectionObject(line.json, location);
   });
 }
 

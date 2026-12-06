@@ -1,3 +1,4 @@
+import { getSongHeaderLines } from "@/lib/lyrics/parse";
 import { debounce } from "lodash";
 import { useCallback, useEffect, useState } from "react";
 import { UseFormReset } from "react-hook-form";
@@ -13,7 +14,7 @@ import {
   SectionSettingsKeyType,
   SelectionItemsType,
 } from "../types";
-import { deepCompare, deepCopy, getLinesStartingWith } from "../utils/general";
+import { deepCompare, deepCopy } from "../utils/general";
 import { getSectionSettingsInitialValue } from "../utils/ppt-generator/settings-generator";
 
 type Props = {
@@ -46,10 +47,7 @@ const usePptSettingsSections = ({
       }
 
       const originalSettingValues = settingsValues;
-      const sectionNameList = getLinesStartingWith(
-        mainText,
-        LYRIC_SECTION.SECTION,
-      );
+      const sectionNameList = getSongHeaderLines(mainText);
 
       // for settings form value
       const newSectionValues = {

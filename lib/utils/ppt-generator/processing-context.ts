@@ -16,6 +16,9 @@ export interface ProcessingContextData {
   currentMainSectionInfo: PptMainSectionInfo;
   currentSectionName?: string;
   pendingSlideOverride?: SlideOverride;
+  // true once the pending slide override has been applied to the first
+  // content line of its slide; it stays active for the rest of that slide
+  isSlideOverrideStarted: boolean;
   insertedIndex: number[];
   mainSectionsInfo: PptMainSectionInfo[];
 }
@@ -43,6 +46,7 @@ export class ProcessingContext {
       },
       currentSectionName: undefined,
       pendingSlideOverride: undefined,
+      isSlideOverrideStarted: false,
       insertedIndex: [],
       mainSectionsInfo: [],
     };
@@ -93,6 +97,10 @@ export class ProcessingContext {
     return this.data.pendingSlideOverride;
   }
 
+  get isSlideOverrideStarted(): boolean {
+    return this.data.isSlideOverrideStarted;
+  }
+
   get insertedIndex(): number[] {
     return [...this.data.insertedIndex];
   }
@@ -132,10 +140,11 @@ export class ProcessingContext {
 
   clearPendingSlideOverride(): void {
     this.data.pendingSlideOverride = undefined;
+    this.data.isSlideOverrideStarted = false;
   }
 
-  hasPendingSlideOverride(): boolean {
-    return this.data.pendingSlideOverride !== undefined;
+  markSlideOverrideStarted(): void {
+    this.data.isSlideOverrideStarted = true;
   }
 
   addToCurrentSectionCoverWeight(value: number): void {
