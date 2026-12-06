@@ -187,15 +187,13 @@ function layoutKindOf(line: PlannerLine): LayoutKind {
       // left here is a slide override, or text that is drawn as it is.
       return line.isSlideScope ? "slideOverride" : "lyric";
     case "blank":
+      // QUIRK_FINAL_NEWLINE: a blank line is drawn like a lyric line (an
+      // empty one), so the empty last line a final newline leaves becomes an
+      // extra empty slide. Fix: treat a blank last line as nothing here.
       return "lyric";
     default:
       return line.kind;
   }
-}
-
-/** The text a line puts on a slide: the title for a cover, otherwise the trimmed line. */
-function slideTextOf(line: PlannerLine): string {
-  return line.text;
 }
 
 class SlidePlanner {
@@ -269,6 +267,9 @@ class SlidePlanner {
         return this.placeLyricRun(index, settings);
 
       case "emptySlide":
+        // QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK: the `***` line is recorded
+        // before its slide exists, so its line mapping points at the slide
+        // before the empty one. Fix: call addLine after startSlide.
         this.addLine(index, "empty_slide");
         this.startSlide("empty", "empty-slide-marker", settings, true);
         this.moveToNextSlide(settings);
@@ -361,6 +362,9 @@ class SlidePlanner {
           totalLineCountPerSlide: songSettings.totalLineCountPerSlide,
         };
       }
+      // QUIRK_OVERRIDE_ENDS_AT_ANY_LINE: a metadata line (or any marker)
+      // inside the override's slide ends the override, so the rest of that
+      // slide has the song's styling. Fix: end it only when a slide starts.
       this.slideOverride = null;
     }
     return songSettings;
@@ -400,12 +404,14 @@ class SlidePlanner {
     const isFirstSectionOfDeck = this.addSection("song", index, title);
 
     // A new song starts on a new slide. QUIRK_SONG_START_CURSOR: the cursor
-    // is set so that it is at a slide start for the slide size of the song
-    // before (the settings this header line was read with), which is not a
-    // slide start for the new song's size when the two differ; and the first
-    // song counts every line above it. Then the song's first lyric line can
-    // land on the previous slide. Fix: `this.cursor = 0` and start a slide at
-    // the song's first content line.
+    // is set to the lines since the last named song (normally 0; every line
+    // above it for the first song, and an unnamed song's lines for the song
+    // after it) plus one slide of the song before (the settings this header
+    // line was read with). That is a slide start only when there are no such
+    // lines and both songs have the same slide size; otherwise the song's
+    // first lyric line can land on the previous slide, and a cover is drawn
+    // at another textbox's position. Fix: start a slide at the song's first
+    // content line (set the cursor to 0 and treat 0 as "new slide").
     const linesSinceLastNamedSong =
       index - (this.result.songs.at(-1)?.endLineIndex ?? -1) - 1;
     this.cursor =
@@ -436,7 +442,9 @@ class SlidePlanner {
     this.displayNumber.section = kind === "section" ? this.displayNumber.section + 1 : 0;
 
     if (startsWithNumbering(name)) {
-      // A numbered name sets the song number, even on a section line.
+      // QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER: a numbered name sets the
+      // song number, even on a section line ("--- 3. Verse" makes the next
+      // automatic numbers 3.x and 4.). Fix: only on song lines.
       this.displayNumber.song = extractNumber(name);
       return name;
     }
@@ -471,7 +479,7 @@ class SlidePlanner {
   private placeCover(index: number, settings: SlideSettings) {
     const isInFirstSectionOfDeck = this.result.sections.length <= 1;
     const slot = this.slotOnSlide(settings);
-    this.startSlide("cover", "cover", settings, slideTextOf(this.lines[index]) === "");
+    this.startSlide("cover", "cover", settings, this.lines[index].text === "");
     this.addTextbox([index], slot, settings, true);
     this.addLine(index, "cover");
 
@@ -500,9 +508,9 @@ class SlidePlanner {
 
     const slot = this.slotOnSlide(settings);
     if (this.result.slides.length === 0) {
-      this.startSlide("content", "first-slide", settings, slideTextOf(this.lines[index]) === "");
+      this.startSlide("content", "first-slide", settings, this.lines[index].text === "");
     } else if (slot === 0) {
-      this.startSlide("content", "previous-slide-ended", settings, slideTextOf(this.lines[index]) === "");
+      this.startSlide("content", "previous-slide-ended", settings, this.lines[index].text === "");
     }
     // QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a run is placed at the cursor even
     // when the cursor is inside a textbox (a shorter run before it was cut
@@ -553,7 +561,7 @@ class SlidePlanner {
       textboxNumber: Math.floor(slot / settings.linePerTextbox) + 1,
       isCover,
       lineIndices,
-      mainLines: lineIndices.map((i) => slideTextOf(this.lines[i])),
+      mainLines: lineIndices.map((i) => this.lines[i].text),
       secondaryLines: settings.hasSecondaryContent
         ? lineIndices.map((i) => this.getSecondaryText(i, isCover, settings))
         : null,

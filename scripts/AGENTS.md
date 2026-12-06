@@ -13,6 +13,12 @@ lib/lyrics/                    Lyric syntax, parsing and validation (also used b
                                getRenderedLines / removeLinesNotRendered: what the generator sees
   validate.ts                  validateLyricsDocument, validateSecondaryAlignment, applyAcknowledgements
   diagnostics.ts               LyricDiagnostic type and isBlocking
+lib/utils/ppt-generator/       Slide generation, shared by the web app and the CLI
+  slide-planner.ts             planSlides: rendered lines + secondary lines + settings -> SlidePlan (pure)
+  slide-writer.ts              writeSlidePlan: draws a SlidePlan with pptxgenjs
+  ppt-generation.ts            createPptInstance: backgrounds, presentation, plan + write
+  ppt-preview.ts               generatePreviewConfig / buildPreviewConfigFromPres: preview of a drawn deck
+  line-to-slide-mapper.ts      Line-to-slide mappings from a plan (getLineMappingsFromPlan, LineToSlideMapper)
 scripts/
   khen-ppt.ts                  Entry point: dispatches commands, prints output, sets the exit code
   cli/args.ts                  Argument parsing and --help text
@@ -25,10 +31,12 @@ scripts/
   cli/assets.ts                Embeds background images from public/ into settings
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
+  layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)
   generate-ppt-from-lyrics.ts  Legacy CLI, superseded by khen-ppt.ts. Do not extend it.
   presets/, samples/           JSON settings and sample lyrics used by the legacy CLI
 __tests__/fixtures/lyrics/     Service files used by golden and contract tests
 __tests__/fixtures/cli/        Older CLI fixtures (mixed-input, wrap-error, live-input)
+__tests__/fixtures/layout-edge-cases/  Pagination corner cases for layout-compare.ts
 ```
 
 ## Flow
@@ -53,7 +61,9 @@ Then:
 
 - `checkWorkflow` builds the report from those diagnostics. No slides, no browser.
 - `analyzeWorkflow` stops with `rendered: false` if there is any error. Otherwise
-  it lays out slides with `createPptInstance`, runs the overflow detector,
+  it lays out slides with `createPptInstance` (see Slide Layout below), takes
+  the slide count, each song's slide range and the line mappings from the
+  returned plan, runs the overflow detector,
   turns its warnings into report diagnostics (`toReportDiagnostic`: file line
   numbers, and a suggestion for `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` when the
   detector gave none) and optionally renders the preview grid.
@@ -65,7 +75,7 @@ Then:
 `isBlocking` from `lib/lyrics/diagnostics.ts`, and splits diagnostics into
 `errors`, `warnings` (unacknowledged), `acknowledged` and `info`. Song names
 and presets in `sections` come from the parsed file and the resolved presets;
-only slide ranges come from the generator's line mappings.
+only slide ranges come from the slide plan.
 `khen-ppt.ts` prints the full report, or `summarizeReport` output when
 `--report` or `--summary` is given, and exits 0 (ok), 1 (errors or a thrown
 error) or 2 (not ok without errors, i.e. warnings with `--fail-on-warning`).
@@ -96,9 +106,47 @@ The web app uses `lib/lyrics` for parsing and settings overrides. It also
 computes `lyricWarnings` with `validateLyricsDocument`
 (`lib/utils/ppt-generator/lyric-validation.ts`), but does not display them yet.
 
-One place still matches a prefix directly and should move to `lib/lyrics` when
-touched: the secondary cover-title split in
-`lib/utils/ppt-generator/create-slides-from-lyrics-v2.ts`.
+The secondary text of a cover slide comes from `getSecondaryCoverTitle` in
+`syntax.ts`.
+
+## Slide Layout
+
+Slides are made in three steps, the same for the web app and the CLI
+(`createPptInstance` in `lib/utils/ppt-generator/ppt-generation.ts`):
+
+1. **Parse** (`lib/lyrics`): every rendered line with its `kind`.
+2. **Plan** (`planSlides` in `slide-planner.ts`): a `SlidePlan`, plain data.
+   Its `slides` list each slide's kind (cover, content, empty), why it was
+   started, its song, PPTX section and background, and its textboxes with
+   the main and secondary lines, their source line indices and the resolved
+   settings (`DerivedPptConfig`) they are drawn with. `sections` lists the
+   song and section lines, `lines` says for every line what it did and which
+   slide was current (the line mappings), `songs` the named songs' line ranges.
+3. **Write** (`writeSlidePlan` in `slide-writer.ts`): pptxgenjs calls only.
+   Text options per textbox (position, font, colour, glow, ...) are built here.
+
+Pagination in the planner: a slide has `lineCountPerTextbox ×
+textboxCountPerContentPerSlide` line slots, textbox N holds the Nth group of
+`lineCountPerTextbox` slots. A cursor walks the lines. A run of lyric lines
+(at most one textbox worth; it stops at any other line) is placed at the
+cursor and moves it on; it starts a new slide when the cursor is at a slide
+start. Covers and `***` always start a slide; `**`, section lines and covers
+move the cursor to the next slide start; metadata lines do nothing. Slide
+overrides style the slide that starts at the next cover or lyric line.
+
+To add a marker: give it a kind in `lib/lyrics/syntax.ts` (`classifyLyricLine`),
+map the kind in `layoutKindOf` in `slide-planner.ts`, handle it in
+`SlidePlanner.planLine` (state why it starts a slide, if it does), add a role
+to `PlannedLineRole` and `LineType` if its lines need their own mapping type,
+and add a case to `__tests__/slide-planner.test.ts`. The writer needs no change
+unless the marker draws something new.
+
+The planner reproduces the old generator's output exactly, including the
+surprising cases. Each is marked `QUIRK_*` in `slide-planner.ts` with the fix
+it would need; see Known Limitations. Read consumers (preview, CLI report,
+overflow check) should take layout facts from the plan, not from pptxgenjs.
+`buildPreviewConfigFromPres` is the one place that reads pptxgenjs internals,
+to describe the drawn deck for the preview and the overflow check.
 
 ## Diagnostics
 
@@ -185,17 +233,35 @@ pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
 ## Known Limitations
 
+Layout quirks, kept so the output does not change; each is one `QUIRK_*`
+comment in `lib/utils/ppt-generator/slide-planner.ts`:
+
 - A final newline leaves an empty last line, which the generator renders as one
   extra empty slide at the end of the deck. The golden snapshots include it.
-  `--strict` does not report it.
+  `--strict` does not report it. (`QUIRK_FINAL_NEWLINE`)
 - A slide override placed between two lyric lines of the same slide starts a
-  new slide at the next lyric line.
+  new slide at the next lyric line. (`QUIRK_OVERRIDE_MID_SLIDE`)
 - A slide override with no lyric line after it in its song applies to the next
-  song's cover slide.
-
+  song's cover slide. (`QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS`)
 - A slide-scope override that changes the number of lines per textbox or
   textboxes per slide (`lineCountPerTextbox`, `textboxCountPerContentPerSlide`)
-  can mis-paginate the following slides. Font, size and colour overrides are safe.
+  can mis-paginate the following slides. Font, size and colour overrides are
+  safe. (`QUIRK_OVERRIDE_LINE_COUNTS`)
+- A metadata line or marker inside an override's slide ends the override for
+  the rest of that slide. (`QUIRK_OVERRIDE_ENDS_AT_ANY_LINE`)
+- A metadata line between lyric lines of one textbox splits it into runs drawn
+  at the same textbox position, on top of each other, and the slide does not
+  fill up as expected. (`QUIRK_RUN_STARTS_INSIDE_TEXTBOX`)
+- Lines above the first song (or section) share a slide with the lines below
+  it, and a cover in the deck's first section does not end its slide.
+  (`QUIRK_FIRST_SECTION_KEEPS_SLIDE`, `QUIRK_COVER_IN_FIRST_SECTION`)
+- With per-song settings, a song whose slide size differs from the song before
+  (or that follows an unnamed song) can put its first lyric line on the
+  previous song's last slide. (`QUIRK_SONG_START_CURSOR`)
+- A numbered section name (`--- 3. Verse`) sets the song number used by
+  automatic numbering. (`QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER`)
+- The line mapping of a `***` line points at the slide before the empty slide.
+  (`QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`)
 - Overflow detection (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`) measures text in
   Chromium with the fonts installed on the machine. Results differ between
   machines; this is why an unused `@khen-allow` is `info`, not a warning.

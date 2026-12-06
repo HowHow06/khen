@@ -61,50 +61,6 @@ export class LineToSlideMapper {
   }
 
   /**
-   * Record that a line maps to a specific slide
-   */
-  addMapping(
-    lineNumber: number,
-    slideIndex: number,
-    lineType: LineType,
-    sectionName?: string,
-  ): void {
-    const slideId = `slide-${slideIndex}`;
-
-    this.mappings.push({
-      lineNumber,
-      slideIndex,
-      slideId,
-      sectionName,
-      isSpecialLine: lineType !== LineType.NORMAL,
-      lineType,
-    });
-  }
-
-  /**
-   * Mark lines as skipped (when they're merged into current slide)
-   */
-  addSkippedLines(lineNumbers: number[], sectionName?: string): void {
-    lineNumbers.forEach((lineNumber) => {
-      this.mappings.push({
-        lineNumber,
-        slideIndex: this.currentSlideIndex, // current
-        slideId: `slide-${this.currentSlideIndex}`,
-        sectionName,
-        isSpecialLine: false,
-        lineType: LineType.SKIPPED,
-      });
-    });
-  }
-
-  /**
-   * Increment slide index when a new slide is created
-   */
-  incrementSlideIndex(): void {
-    this.currentSlideIndex++;
-  }
-
-  /**
    * Get the slide index for a specific line number
    */
   _getSlideIndexForLine(lineNumber: number): number | null {

@@ -5,7 +5,6 @@ import {
 } from "@/lib/constant";
 import { FieldTypeToTypeScriptType } from "@/lib/types";
 import { getBase64, getBlobFromUrl } from "@/lib/utils/general";
-import { classifyLyricLine } from "@/lib/lyrics/syntax";
 
 export const getBase64FromImageField = async (
   imageValue: FieldTypeToTypeScriptType[SETTING_FIELD_TYPE.IMAGE],
@@ -53,14 +52,6 @@ export const getBase64FromImageField = async (
     return null;
   }
 };
-
-/**
- * Check whether the given line is any special type (empty slide, fill slide, cover, section etc.)
- */
-export function getIsNormalLine(line: string): boolean {
-  const { kind, isSlideScope } = classifyLyricLine(line);
-  return kind === "lyric" || kind === "blank" || (kind === "json" && !isSlideScope);
-}
 
 // Function overload signatures, to tell typescript that when hexColor is not undefined, the output must be string
 export function getColorValue(
