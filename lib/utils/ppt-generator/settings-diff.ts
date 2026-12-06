@@ -8,7 +8,7 @@ import {
   SectionSettingsType,
 } from "@/lib/types";
 import { deepCopy, deepMerge } from "@/lib/utils/general";
-import { generateFullSettings } from "./import-export-settings";
+import { generateFullSettings } from "./apply-settings";
 import {
   ParsedLyricsOverwrites,
   parseAllOverwritesFromLyrics,

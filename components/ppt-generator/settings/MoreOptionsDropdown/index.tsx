@@ -23,7 +23,7 @@ import {
   SETTING_CATEGORY,
 } from "@/lib/constant";
 import { useCustomFonts } from "@/lib/hooks/use-custom-fonts";
-import usePromptImportSettings from "@/lib/hooks/use-prompt-import-settings";
+import usePromptImportSettings from "@/lib/hooks/use-prompt-apply-settings-options";
 import {
   PptSettingsStateType,
   SectionSettingsKeyType,
@@ -35,7 +35,7 @@ import {
   exportSectionSettings,
   generateFullSettings,
   getSettingTypeFromJSON,
-} from "@/lib/utils/ppt-generator/import-export-settings";
+} from "@/lib/utils/ppt-generator/apply-settings";
 import { parseAllOverwritesFromLyrics } from "@/lib/utils/ppt-generator/lyrics-overwrite";
 import { mergeOverwritesWithSettings } from "@/lib/utils/ppt-generator/settings-diff";
 import { combineWithDefaultSettings } from "@/lib/utils/ppt-generator/settings-generator";

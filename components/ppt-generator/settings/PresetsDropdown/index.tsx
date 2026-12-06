@@ -7,10 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import usePromptImportSettings from "@/lib/hooks/use-prompt-import-settings";
+import usePromptImportSettings from "@/lib/hooks/use-prompt-apply-settings-options";
 import { PresetsType } from "@/lib/types";
 import { getIsTouchDevice } from "@/lib/utils/general";
-import { generateFullSettings } from "@/lib/utils/ppt-generator/import-export-settings";
+import { generateFullSettings } from "@/lib/utils/ppt-generator/apply-settings";
 import {
   combineWithDefaultSettings,
   getPreset,
