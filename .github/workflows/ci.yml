@@ -18,3 +18,6 @@ jobs:
       - run: npm run lint
       - run: npm run type-check
       - run: npm test
+      # Rendered checks (TEXT_WRAP, TEXT_OVERLAP, preview grids); about 30s.
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run test:cli
