@@ -143,6 +143,28 @@ need a browser.
 
 `npm run test:cli` is not part of CI because it needs Playwright Chromium.
 
+## Old-vs-New Layout Comparison
+
+`scripts/layout-compare.ts` checks that a refactor leaves the output unchanged.
+It runs every lyric file of a lyrics shelf (`version-3`, `version-2`,
+`version-1`, `legacy-version`; a `*_secondary.txt` file is the secondary input
+of its sibling) plus the lyric fixtures of this repo, including the edge cases
+in `__tests__/fixtures/layout-edge-cases/`, through a reference checkout and
+this one, with the four default presets (auto pinyin for the Chinese ones, and
+the sibling secondary file when there is one). It compares the CLI report
+(sections, line mappings, diagnostics), the overflow check's inputs, the
+preview config of the web and CLI paths and every part of the written PPTX.
+No browser is started; the whole sweep takes about two minutes.
+
+```bash
+git worktree add --detach ../khen-base origin/main && (cd ../khen-base && npm ci)
+npx tsx scripts/layout-compare.ts --base ../khen-base --shelf ~/Projects/lyrics-shelf
+npx tsx scripts/layout-compare.ts --base ../khen-base --only "version-3/2026" --full   # see what differs
+```
+
+Without `--base` it compares this checkout with itself, which must always be
+identical (a determinism check). A file that throws is compared by its error.
+
 ## Golden Snapshots
 
 `__tests__/golden-slides.test.ts` analyzes the fixtures in
