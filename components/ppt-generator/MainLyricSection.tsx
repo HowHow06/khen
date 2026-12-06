@@ -7,6 +7,7 @@ import useCursorPosition from "@/lib/hooks/use-cursor-position";
 import { useScreenSize } from "@/lib/hooks/use-screen-size";
 import useUndoStack from "@/lib/hooks/use-undo-stack";
 import { TextareaRefType } from "@/lib/types";
+import { moveCaretToLine } from "@/lib/utils/general";
 import { AlertTriangle, FileText, Lightbulb } from "lucide-react";
 import { KeyboardEvent, useCallback, useMemo, useRef, useState } from "react";
 import AutoGeneratePinyinSwitch from "../AutoGeneratePinyinSwitch";
@@ -20,6 +21,7 @@ import TextTransformDropdown from "../TextTransformDropdown";
 import { useLineToSlideMapperContext } from "../context/LineToSlideMapperContext";
 import { usePptGeneratorFormContext } from "../context/PptGeneratorFormContext";
 import LyricFormatterDialogButton from "../lyric-formatter/LyricFormatterDialogButton";
+import LyricDiagnosticsPanel from "./LyricDiagnosticsPanel";
 
 // Example template for empty state
 // Syntax: # Title ## Subtitle = Cover, ---- = Song section, --- = Subsection, *** = Empty slide
@@ -48,8 +50,13 @@ const EXAMPLE_TEMPLATE = `---- 奇异恩典
 type MainLyricSectionProps = {};
 
 const MainLyricSection = ({}: MainLyricSectionProps) => {
-  const { mainText, setMainText, setSecondaryText, mainOverflowWarnings } =
-    usePptGeneratorFormContext();
+  const {
+    mainText,
+    setMainText,
+    setSecondaryText,
+    mainOverflowWarnings,
+    mainLyricDiagnostics,
+  } = usePptGeneratorFormContext();
   const mainTextareaRef = useRef<TextareaRefType>(null);
   const { scrollPreviewToCursorPosition } = useLineToSlideMapperContext();
 
@@ -145,6 +152,16 @@ const MainLyricSection = ({}: MainLyricSectionProps) => {
     }
   };
 
+  const goToLine = useCallback(
+    (lineNumber: number) => {
+      if (mainTextareaRef.current) {
+        const offset = moveCaretToLine(mainTextareaRef.current, lineNumber);
+        setCursorPosition(offset, offset);
+      }
+    },
+    [setCursorPosition],
+  );
+
   // Handle loading example template
   const loadExampleTemplate = useCallback(() => {
     setMainTextHandler(EXAMPLE_TEMPLATE);
@@ -223,6 +240,11 @@ const MainLyricSection = ({}: MainLyricSectionProps) => {
         onKeyDown={handleKeyDown}
         highlightLines={overflowLineNumbers}
         noWrap
+      />
+
+      <LyricDiagnosticsPanel
+        diagnostics={mainLyricDiagnostics}
+        onSelectLine={goToLine}
       />
 
       {/* Overflow warnings */}

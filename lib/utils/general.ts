@@ -390,6 +390,40 @@ export const getTextByCursorPosition = (
   };
 };
 
+/**
+ * Offset of the first character of a 1-based line, clamped to the text.
+ */
+export const getLineStartOffset = (text: string, lineNumber: number) => {
+  let offset = 0;
+  for (let line = 1; line < lineNumber; line++) {
+    const nextBreak = text.indexOf("\n", offset);
+    if (nextBreak === -1) {
+      return text.length;
+    }
+    offset = nextBreak + 1;
+  }
+  return offset;
+};
+
+/**
+ * Puts the caret at the start of a 1-based line and scrolls the line into
+ * view, about a third of the way down the textarea.
+ */
+export const moveCaretToLine = (
+  textarea: HTMLTextAreaElement,
+  lineNumber: number,
+): number => {
+  const offset = getLineStartOffset(textarea.value, lineNumber);
+  textarea.focus();
+  textarea.setSelectionRange(offset, offset);
+  const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+  textarea.scrollTop = Math.max(
+    0,
+    (lineNumber - 1) * lineHeight - textarea.clientHeight / 3,
+  );
+  return offset;
+};
+
 export const containsString = (obj: any, targetString: string): boolean => {
   function search(value: any): boolean {
     if (isString(value)) {
