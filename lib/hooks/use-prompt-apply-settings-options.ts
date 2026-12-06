@@ -17,7 +17,6 @@ const usePromptApplySettingsOptions = () => {
   }) => {
     let isApplyToSection = false;
     let isPreserveUseDifferentSetting = true;
-    let isToPreserveExistingSectionSetting = true;
 
     if (hasSectionSettings && currentSectionName !== MAIN_SECTION_NAME) {
       const result = await showOptionsDialog("Apply settings to:", {
@@ -42,7 +41,7 @@ const usePromptApplySettingsOptions = () => {
       hasSectionSettings &&
       (currentSectionName === MAIN_SECTION_NAME || !isApplyToSection)
     ) {
-      let result = await showOptionsDialog(
+      const result = await showOptionsDialog(
         `Override the value of "${PPT_GENERATION_SETTINGS_META.general.useDifferentSettingForEachSection.fieldDisplayName}" field?`,
         {
           optionItems: [
@@ -62,30 +61,11 @@ const usePromptApplySettingsOptions = () => {
         return;
       }
       isPreserveUseDifferentSetting = result === "no";
-
-      // result = await showOptionsDialog(`Preserve section settings values?`, {
-      //   optionItems: [
-      //     {
-      //       text: "Yes",
-      //       value: "yes",
-      //       variant: "default",
-      //     },
-      //     {
-      //       text: `No`,
-      //       value: "no",
-      //     },
-      //   ],
-      // });
-      // if (result === DIALOG_RESULT.CANCEL) {
-      //   return;
-      // }
-      // isToPreserveExistingSectionSetting = result === "yes"; // default to preserve existing section setting
     }
 
     return {
       isApplyToSection,
       isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
     };
   };
 

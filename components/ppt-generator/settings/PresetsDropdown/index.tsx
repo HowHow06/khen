@@ -45,7 +45,6 @@ const PresetsDropdown = ({
     presetName: string,
     isApplyToSection: boolean = false,
     isPreserveUseDifferentSetting: boolean = false,
-    isToPreserveExistingSectionSetting: boolean = true,
   ) => {
     const preset = getPreset(presetName);
     if (preset) {
@@ -55,7 +54,8 @@ const PresetsDropdown = ({
         targetSectionName: currentSectionName,
         isApplyToSection: isApplyToSection,
         isPreserveUseDifferentSetting: isPreserveUseDifferentSetting,
-        isPreserveExistingSectionSetting: isToPreserveExistingSectionSetting,
+        // Section settings the user already has are always kept.
+        isPreserveExistingSectionSetting: true,
       });
       formReset(finalValues);
       toast.success("Preset applied.");
@@ -73,18 +73,9 @@ const PresetsDropdown = ({
       return;
     }
 
-    const {
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    } = options;
+    const { isApplyToSection, isPreserveUseDifferentSetting } = options;
 
-    applyPreset(
-      presetName,
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    );
+    applyPreset(presetName, isApplyToSection, isPreserveUseDifferentSetting);
   };
 
   return (
