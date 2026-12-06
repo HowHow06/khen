@@ -82,10 +82,28 @@ export function transformOverrideJson(value: unknown): unknown {
   return value;
 }
 
+/**
+ * A slide override keeps only its preset choice. Sizes and positions set for
+ * one onsite slide were tuned for the onsite layout, and the lines they applied
+ * to may have been joined, so they are dropped like cover tuning is.
+ */
+function transformSlideOverride(json: Record<string, unknown>): string | null {
+  if (typeof json.preset !== "string") {
+    return null;
+  }
+  return JSON.stringify({
+    $scope: "slide",
+    preset: translatePresetValue(json.preset),
+  });
+}
+
 /** The live JSON line, or null when nothing is left or the JSON is invalid. */
 function transformJsonLine(line: ParsedLine): string | null {
   if (!line.json) {
     return null;
+  }
+  if (line.jsonRole === "slide") {
+    return transformSlideOverride(line.json as Record<string, unknown>);
   }
   const transformed = transformOverrideJson(line.json) as Record<
     string,

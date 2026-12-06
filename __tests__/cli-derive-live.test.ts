@@ -89,6 +89,26 @@ describe("deriveLiveLyrics", () => {
     ]);
   });
 
+  it("keeps only the preset of a slide override: slide sizes were tuned for the onsite layout", () => {
+    expect(
+      derive([
+        "---- Song",
+        "--- Chorus",
+        '{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":50}}}}}',
+        "主祢真伟大",
+        "How awesome You are",
+        '{"$scope":"slide","preset":"onsiteEnglishPreset","content":{"main":{"text":{"fontSize":42}}}}',
+        "So we say",
+      ]),
+    ).toEqual([
+      "---- Song",
+      "--- Chorus",
+      "主祢真伟大 How awesome You are",
+      '{"$scope":"slide","preset":"liveEnglishPreset"}',
+      "So we say",
+    ]);
+  });
+
   it("drops onsite-only metadata and @khen-allow, and keeps all other metadata", () => {
     // An acknowledgement belongs to the onsite layout it was reviewed for.
     expect(

@@ -118,7 +118,7 @@ All variants read the same file. Deck and song JSON in that file (for example `"
 
 ### `derive-live`
 
-Derives a live lyrics baseline from an onsite file. Adjacent lyric lines are joined when the result stays short (20 characters for mostly-Chinese lines, 50 otherwise), onsite preset IDs in JSON are translated to live ones, `cover` settings and literal `\n` title breaks are dropped, and `@khen-onsite-*` and `@khen-allow` lines are removed. An `@khen-allow` accepts a warning for the layout it was reviewed against, so the live file starts without any; review the live deck and add its own. Blank lines are dropped.
+Derives a live lyrics baseline from an onsite file. Adjacent lyric lines are joined when the result stays short (20 characters for mostly-Chinese lines, 50 otherwise), onsite preset IDs in JSON are translated to live ones, `cover` settings and literal `\n` title breaks are dropped, a slide override keeps only its `preset` (a slide override that only sets sizes or positions is removed, because it was tuned for the onsite slide), and `@khen-onsite-*` and `@khen-allow` lines are removed. An `@khen-allow` accepts a warning for the layout it was reviewed against, so the live file starts without any; review the live deck and add its own. Blank lines are dropped.
 
 ```bash
 npx tsx scripts/khen-ppt.ts derive-live \
