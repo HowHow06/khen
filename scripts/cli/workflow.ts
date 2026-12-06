@@ -24,6 +24,8 @@ type TextOverflowDetector = (args: {
   mainLines: string[];
   secondaryLines: string[];
   contentWidthPxBySlideIdx?: Array<number | null>;
+  /** The preset each slide (0-based) is laid out with. */
+  presetIdBySlideIdx?: Array<string | null>;
 }) => Promise<{
   warnings: Array<Record<string, any>>;
   overflowSlideIndices: number[];
@@ -736,10 +738,13 @@ async function runAnalysis(prepared: PreparedWorkflow) {
   const sections = buildSectionsReport(prepared, slideCount, lineMappings);
 
   const MEASUREMENT_SLIDE_WIDTH = 800;
+  const presetIdBySlideIdx = previewConfig.slides.map(
+    (_, slideIdx) =>
+      sections.find((section) => section.slideIndices.includes(slideIdx + 1))
+        ?.preset ?? null,
+  );
   const contentWidthPxBySlideIdx = previewConfig.slides.map((_, slideIdx) => {
-    const presetId = sections.find((section) =>
-      section.slideIndices.includes(slideIdx + 1),
-    )?.preset;
+    const presetId = presetIdBySlideIdx[slideIdx];
     const bounds = presetId ? PRESET_CONTENT_BOUNDS[presetId] : undefined;
     return bounds
       ? (bounds.widthPercent / 100) * MEASUREMENT_SLIDE_WIDTH
@@ -755,6 +760,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     mainLines,
     secondaryLines,
     contentWidthPxBySlideIdx,
+    presetIdBySlideIdx,
   });
 
   const report = buildReport(

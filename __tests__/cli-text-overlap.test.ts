@@ -10,6 +10,7 @@
 import {
   buildTextOverlapWarnings,
   findTextOverlaps,
+  guardOverlapCheck,
   TEXT_OVERLAP_TOLERANCE_EM,
 } from "../scripts/cli/text-overlap";
 import type {
@@ -40,7 +41,8 @@ const box = (
   objectIndex: number,
   parts: string[],
   glyphs: InkGlyph[],
-): RenderedTextBox => ({ objectIndex, parts, glyphs });
+  wrappedParts: number[] = [],
+): RenderedTextBox => ({ objectIndex, parts, glyphs, wrappedParts });
 
 const slide = (
   slideIndex: number,
@@ -62,8 +64,8 @@ describe("findTextOverlaps", () => {
     expect(overlaps).toEqual([
       {
         slideIndex: 1,
-        first: { objectIndex: 0, text: "Title" },
-        second: { objectIndex: 1, text: "Subtitle" },
+        first: { objectIndex: 0, text: "Title", wrapped: false },
+        second: { objectIndex: 1, text: "Subtitle", wrapped: false },
       },
     ]);
   });
@@ -148,8 +150,25 @@ describe("findTextOverlaps", () => {
     expect(overlaps).toEqual([
       {
         slideIndex: 3,
-        first: { objectIndex: 0, text: "second line" },
-        second: { objectIndex: 1, text: "pinyin two" },
+        first: { objectIndex: 0, text: "second line", wrapped: false },
+        second: { objectIndex: 1, text: "pinyin two", wrapped: false },
+      },
+    ]);
+  });
+
+  it("says which of the two texts wrapped onto more lines than it has", () => {
+    const overlaps = findTextOverlaps([
+      slide(2, [
+        box(0, ["神的爱"], [glyph(100, 100)]),
+        box(1, ["a long translation"], [glyph(100, 120)], [0]),
+      ]),
+    ]);
+
+    expect(overlaps).toEqual([
+      {
+        slideIndex: 2,
+        first: { objectIndex: 0, text: "神的爱", wrapped: false },
+        second: { objectIndex: 1, text: "a long translation", wrapped: true },
       },
     ]);
   });
@@ -236,11 +255,31 @@ describe("buildTextOverlapWarnings", () => {
         suggestion: expect.stringContaining("\\n"),
       },
     ]);
-    expect(warnings[0].suggestion).toContain("cover.main.coverTitlePositionY");
-    expect(warnings[0].suggestion).toContain(
-      "cover.secondary.coverTitleFontSize",
-    );
     expect(warnings[0].suggestion).toContain("@khen-allow: TEXT_OVERLAP");
+  });
+
+  it("asks for a title split and a cover override together, with the song's preset", () => {
+    const [warning] = buildTextOverlapWarnings({
+      slides: [
+        slide(1, [
+          box(0, ["谁能使我与神的爱隔绝"], [glyph(100, 100)], [0]),
+          box(1, ["Who Can Separate Us"], [glyph(100, 120)]),
+        ]),
+      ],
+      lineMappings,
+      mainLines,
+      secondaryLines,
+      presetIdBySlideIdx: ["liveChinesePreset", "liveChinesePreset"],
+    });
+
+    // Splitting alone does not help: with the preset's title sizes any
+    // two-line main title reaches the secondary title.
+    expect(warning.suggestion).toMatch(
+      /`\\n`.* and add a song-level cover override/,
+    );
+    expect(warning.suggestion).toContain(
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"liveChinesePreset"},"cover":{"main":{"coverTitlePositionY":33,"coverTitleFontSize":75},"secondary":{"coverTitlePositionY":68}}}',
+    );
   });
 
   it("reports a content overlap on the lyric line with a split suggestion", () => {
@@ -287,6 +326,74 @@ describe("buildTextOverlapWarnings", () => {
     ]);
   });
 
+  // A slide with a long lyric line that wraps (line 7, rendered index 6)
+  // under a short one (line 6) and a translation for each.
+  const contentMain = [
+    ...mainLines,
+    "--- Chorus",
+    "神的爱",
+    "谁能使我与神的爱隔绝无论是患难或是困苦",
+  ];
+  const contentSecondary = [
+    ...secondaryLines,
+    "--- Chorus",
+    "The love of God is greater far than tongue or pen can ever tell",
+    "shui neng shi wo yu shen de ai ge jue wu lun shi huan nan huo shi kun ku",
+  ];
+  const contentMappings = [
+    ...lineMappings,
+    mapping(5, 3, LineType.SUBSECTION),
+    mapping(6, 3, LineType.NORMAL),
+    mapping(7, 3, LineType.NORMAL),
+  ];
+  const build = (boxes: RenderedTextBox[]) =>
+    buildTextOverlapWarnings({
+      slides: [slide(3, boxes)],
+      lineMappings: contentMappings,
+      mainLines: contentMain,
+      secondaryLines: contentSecondary,
+    });
+
+  it("attributes the overlap to the text that wrapped, not to the first box", () => {
+    const warnings = build([
+      box(0, ["神的爱"], [glyph(100, 100)]),
+      box(
+        1,
+        ["The love of God is greater far than tongue or pen can ever tell"],
+        [glyph(100, 120)],
+        [0],
+      ),
+    ]);
+
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        lineNumber: 7,
+        contentType: "secondary",
+        text: "The love of God is greater far than tongue or pen can ever tell",
+        otherText: "神的爱",
+        suggestion: expect.stringContaining("secondary file"),
+      }),
+    ]);
+  });
+
+  it("reports one warning for a wrapped line that runs into several texts", () => {
+    const long = "谁能使我与神的爱隔绝无论是患难或是困苦";
+    const warnings = build([
+      box(0, ["shen de ai"], [glyph(100, 50)]),
+      box(1, [long], [glyph(100, 70), glyph(100, 150)], [0]),
+      box(2, ["shui neng shi wo"], [glyph(100, 170)], [0]),
+    ]);
+
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        lineNumber: 8,
+        contentType: "main",
+        text: long,
+        message: `Line 8: on slide 3 the text "${long}" overlaps the text "shen de ai" and the text "shui neng shi wo".`,
+      }),
+    ]);
+  });
+
   it("returns nothing when no text overlaps", () => {
     expect(
       buildTextOverlapWarnings({
@@ -301,5 +408,29 @@ describe("buildTextOverlapWarnings", () => {
         secondaryLines,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("guardOverlapCheck", () => {
+  it("passes the warnings of a check that succeeds through", async () => {
+    const warning = { type: "warning", code: "TEXT_OVERLAP" };
+    await expect(guardOverlapCheck(async () => [warning])).resolves.toEqual([
+      warning,
+    ]);
+  });
+
+  it("turns a check that throws into an info diagnostic saying why it was skipped", async () => {
+    const result = await guardOverlapCheck(async () => {
+      throw new Error("page crashed");
+    });
+
+    expect(result).toEqual([
+      {
+        type: "info",
+        code: "TEXT_OVERLAP_SKIPPED",
+        message: expect.stringContaining("page crashed"),
+        suggestion: expect.any(String),
+      },
+    ]);
   });
 });

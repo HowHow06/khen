@@ -4,8 +4,8 @@ import type { InternalPresentation } from "../../lib/react-pptx-preview/normaliz
 import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import { LineType } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import type { LyricWarning } from "../../lib/utils/ppt-generator/lyric-validation";
-import { loadFontCSS } from "../preview-image-generator";
-import { buildTextOverlapWarnings } from "./text-overlap";
+import { loadBundledFontCSS } from "../preview-image-generator";
+import { buildTextOverlapWarnings, guardOverlapCheck } from "./text-overlap";
 import type { RenderedSlide } from "./text-overlap";
 
 const MEASUREMENT_SLIDE_WIDTH = 800;
@@ -26,6 +26,8 @@ type DetectTextOverflowOptions = {
   secondaryLines: string[];
   /** Pre-computed content-box width in px per slide (0-based). null = no constraint. */
   contentWidthPxBySlideIdx?: (number | null)[];
+  /** The preset each slide (0-based) is laid out with, for the TEXT_OVERLAP cover suggestion. */
+  presetIdBySlideIdx?: Array<string | null | undefined>;
 };
 
 type BrowserDetectionResult = {
@@ -34,21 +36,12 @@ type BrowserDetectionResult = {
 };
 
 /**
- * Lays every slide out the way the preview grid and PowerPoint place text
- * (box position, vertical anchor, wrapping, line spacing) and returns the ink
- * rectangle of every glyph of every text box: the input of TEXT_OVERLAP.
- *
- * Runs in a page that has the fonts from public/fonts loaded, so the result
- * does not depend on the fonts installed on the machine for the fonts the
- * presets use (Microsoft YaHei, Ebrima).
+ * Helpers shared by the wrap measurement and the ink collector, installed in
+ * the measuring page as `window.khenMeasure`. Text positions follow the
+ * preview grid (scripts/preview-image-generator.ts), except where noted in
+ * scripts/AGENTS.md.
  */
-const browserInkCollector = `async ({
-  previewConfig,
-  measurementSlideWidth,
-  pointsToInches,
-  lineHeightPerLineSpacingMultiple,
-  minimumVisibleFontSizePt,
-}) => {
+const browserHelpers = `({ layout, measurementSlideWidth, pointsToInches }) => {
   const layoutToInches = (layout) => {
     switch (layout) {
       case "16x10":
@@ -65,24 +58,17 @@ const browserInkCollector = `async ({
           : [10, 5.625];
     }
   };
+  const dimensions = layoutToInches(layout);
+  const pointsToPx = (points) =>
+    ((points * pointsToInches) / dimensions[0]) * measurementSlideWidth;
+  /** A position or size in inches, or a percentage string such as "33.5%", as a percentage. */
   const calculatePercentage = (value, total) =>
     typeof value === "number" ? (value / total) * 100 : parseFloat(value);
-
-  const dimensions = layoutToInches(previewConfig.layout);
-  const slideWidth = measurementSlideWidth;
-  const slideHeight = (measurementSlideWidth * dimensions[1]) / dimensions[0];
-  const pointsToPx = (points) =>
-    ((points * pointsToInches) / dimensions[0]) * slideWidth;
-
-  const root = document.getElementById("overlap-root");
-  root.style.cssText =
-    "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
-    "width:" + slideWidth + "px;height:" + slideHeight + "px;";
-
+  /** A text part's style: the part's own value, else the text box's. */
   const partStyle = (object, part) => {
-    const base = object.style;
-    const own = part.style || {};
-    const pick = (key) => (own[key] !== undefined && own[key] !== null ? own[key] : base[key]);
+    const base = object.style || {};
+    const own = (part && part.style) || {};
+    const pick = (key) => own[key] ?? base[key];
     return {
       fontSize: pick("fontSize"),
       fontFace: pick("fontFace"),
@@ -98,28 +84,66 @@ const browserInkCollector = `async ({
     (style.bold ? "bold " : "") +
     pointsToPx(style.fontSize || 18) + "px " +
     (style.fontFace ? '"' + style.fontFace + '", ' : "") + "sans-serif";
-
   const textObjectsOf = (slide) =>
     (slide.objects || []).filter(
       (object) => object.kind === "text" && Array.isArray(object.text),
     );
+  /** Loads every face the slides use, with the characters they show, before anything is measured. */
+  const loadFonts = async (slides) => {
+    const samples = new Map();
+    slides.forEach((slide) =>
+      textObjectsOf(slide).forEach((object) =>
+        object.text.forEach((part) => {
+          const font = fontShorthand(partStyle(object, part)).replace(/[0-9.]+px/, "16px");
+          samples.set(font, (samples.get(font) || "") + (part.text || ""));
+        }),
+      ),
+    );
+    await Promise.all(
+      Array.from(samples, ([font, sample]) =>
+        document.fonts.load(font, sample.slice(0, 4000)).catch(() => []),
+      ),
+    );
+    await document.fonts.ready;
+  };
+  return {
+    dimensions,
+    pointsToPx,
+    calculatePercentage,
+    partStyle,
+    fontShorthand,
+    textObjectsOf,
+    loadFonts,
+  };
+}`;
 
-  // Load every face the slides use before measuring anything.
-  const samples = new Map();
-  previewConfig.slides.forEach((slide) =>
-    textObjectsOf(slide).forEach((object) =>
-      object.text.forEach((part) => {
-        const font = fontShorthand(partStyle(object, part)).replace(/[0-9.]+px/, "16px");
-        samples.set(font, (samples.get(font) || "") + (part.text || ""));
-      }),
-    ),
-  );
-  await Promise.all(
-    Array.from(samples, ([font, sample]) =>
-      document.fonts.load(font, sample.slice(0, 2000)).catch(() => []),
-    ),
-  );
-  await document.fonts.ready;
+/**
+ * Lays every slide out the way the preview grid and PowerPoint place text
+ * (box position, vertical anchor, wrapping, line spacing) and returns the ink
+ * rectangle of every glyph of every text box, and which parts wrapped: the
+ * input of TEXT_OVERLAP.
+ */
+const browserInkCollector = `({
+  previewConfig,
+  measurementSlideWidth,
+  lineHeightPerLineSpacingMultiple,
+  minimumVisibleFontSizePt,
+}) => {
+  const {
+    dimensions,
+    pointsToPx,
+    calculatePercentage,
+    partStyle,
+    fontShorthand,
+    textObjectsOf,
+  } = window.khenMeasure;
+  const slideWidth = measurementSlideWidth;
+  const slideHeight = (measurementSlideWidth * dimensions[1]) / dimensions[0];
+
+  const root = document.getElementById("overlap-root");
+  root.style.cssText =
+    "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
+    "width:" + slideWidth + "px;height:" + slideHeight + "px;";
 
   const context = document.createElement("canvas").getContext("2d");
   const justifyByAnchor = { top: "flex-start", middle: "center", bottom: "flex-end" };
@@ -177,7 +201,7 @@ const browserInkCollector = `async ({
         const breakLine =
           part.breakLine === true || (part.style && part.style.breakLine === true);
         if (breakLine) inner.appendChild(document.createElement("br"));
-        spans.push({ span, style, partIndex });
+        spans.push({ span, style, partIndex, text: part.text || "" });
       });
 
       outer.appendChild(inner);
@@ -188,13 +212,14 @@ const browserInkCollector = `async ({
     const rootRect = root.getBoundingClientRect();
     const rendered = boxes.map(({ object, spans }) => {
       const glyphs = [];
-      spans.forEach(({ span, style, partIndex }) => {
+      const wrappedParts = [];
+      spans.forEach(({ span, style, partIndex, text: partText }) => {
         if ((style.fontSize || 18) < minimumVisibleFontSizePt) return;
         const node = span.firstChild;
         if (!node) return;
-        const font = fontShorthand(style);
-        context.font = font;
+        context.font = fontShorthand(style);
         const fontSizePx = pointsToPx(style.fontSize || 18);
+        const lineTops = [];
         const text = node.textContent;
         for (let index = 0; index < text.length; ) {
           const codePoint = text.codePointAt(index);
@@ -202,13 +227,16 @@ const browserInkCollector = `async ({
           const character = text.slice(index, index + length);
           const start = index;
           index += length;
-          if (/\s/.test(character)) continue;
+          if (/\\s/.test(character)) continue;
 
           const range = document.createRange();
           range.setStart(node, start);
           range.setEnd(node, start + length);
           const rect = Array.from(range.getClientRects()).find((r) => r.width > 0);
           if (!rect) continue;
+          if (!lineTops.some((lineTop) => Math.abs(lineTop - rect.top) < fontSizePx / 2)) {
+            lineTops.push(rect.top);
+          }
 
           const metrics = context.measureText(character);
           const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
@@ -227,11 +255,16 @@ const browserInkCollector = `async ({
             partIndex,
           });
         }
+        const ownLines = partText.split("\\n").filter((line) => line.trim()).length;
+        if (lineTops.length > Math.max(1, ownLines)) {
+          wrappedParts.push(partIndex);
+        }
       });
       return {
         objectIndex: slide.objects.indexOf(object),
         parts: object.text.map((part) => part.text || ""),
         glyphs,
+        wrappedParts,
       };
     });
 
@@ -254,34 +287,11 @@ const browserDetector = `({
   mainLines,
   secondaryLines,
   measurementSlideWidth,
-  pointsToInches,
   reportableLineTypes,
   contentWidthPxBySlideIdx,
   contentBoundsThreshold,
 }) => {
-  const layoutToInches = (layout) => {
-    switch (layout) {
-      case "16x10":
-        return [10, 6.25];
-      case "16x9":
-        return [10, 5.625];
-      case "4x3":
-        return [10, 7.5];
-      case "wide":
-        return [13.3, 7.5];
-      default:
-        return typeof layout === "object" && layout
-          ? [layout.width, layout.height]
-          : [10, 5.625];
-    }
-  };
-
-  const calculatePercentage = (value, total) =>
-    typeof value === "number" ? (value / total) * 100 : parseInt(value, 10);
-
-  const dimensions = layoutToInches(previewConfig.layout);
-  const pointsToPx = (points) =>
-    ((points * pointsToInches) / dimensions[0]) * measurementSlideWidth;
+  const { dimensions, pointsToPx, calculatePercentage, partStyle } = window.khenMeasure;
   const root = document.getElementById("overflow-root");
   if (!root) {
     return { warnings: [], overflowSlideIndices: [] };
@@ -371,12 +381,8 @@ const browserDetector = `({
         measurer.style.position = "absolute";
         measurer.style.visibility = "hidden";
 
-        const fontSize = part.style.fontSize ?? baseStyle.fontSize;
-        const fontFace = part.style.fontFace ?? baseStyle.fontFace;
-        const bold = part.style.bold ?? baseStyle.bold;
-        const italic = part.style.italic ?? baseStyle.italic;
-        const charSpacing = part.style.charSpacing ?? baseStyle.charSpacing;
-        const lineSpacing = part.style.lineSpacing ?? baseStyle.lineSpacing;
+        const { fontSize, fontFace, bold, italic, charSpacing, lineSpacing } =
+          partStyle(textObject, part);
 
         if (fontSize) {
           measurer.style.fontSize = pointsToPx(fontSize) + "px";
@@ -527,20 +533,48 @@ const browserDetector = `({
   };
 }`;
 
+/**
+ * The page both measurements run in: the fonts from public/fonts embedded,
+ * without `local()` sources, so Microsoft YaHei and Ebrima are the same files
+ * on every machine.
+ */
+async function measuringPageHtml(): Promise<{
+  html: string;
+  missingFonts: string[];
+}> {
+  const { css, missing } = await loadBundledFontCSS();
+  const bundledOnly = css.replace(/local\([^)]*\)\s*,\s*/g, "");
+  return {
+    html: `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${bundledOnly}</style></head><body><div id="overflow-root"></div><div id="overlap-root"></div></body></html>`,
+    missingFonts: missing,
+  };
+}
+
 export async function detectTextOverflowWarnings({
   previewConfig,
   lineMappings,
   mainLines,
   secondaryLines,
   contentWidthPxBySlideIdx,
+  presetIdBySlideIdx,
 }: DetectTextOverflowOptions): Promise<BrowserDetectionResult> {
+  const { html, missingFonts } = await measuringPageHtml();
   const browser = await chromium.launch();
 
   try {
     const page = await browser.newPage();
-    await page.setContent(
-      '<!DOCTYPE html><html><body><div id="overflow-root"></div></body></html>',
-      { waitUntil: "domcontentloaded" },
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+
+    const helperInput = JSON.stringify({
+      layout: previewConfig.layout,
+      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+      pointsToInches: POINTS_TO_INCHES,
+    });
+    await page.evaluate(
+      `(async () => {
+        window.khenMeasure = (${browserHelpers})(${helperInput});
+        await window.khenMeasure.loadFonts(${JSON.stringify(previewConfig.slides)});
+      })()`,
     );
 
     const detectorInput = JSON.stringify({
@@ -549,41 +583,44 @@ export async function detectTextOverflowWarnings({
       mainLines,
       secondaryLines,
       measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-      pointsToInches: POINTS_TO_INCHES,
       reportableLineTypes: [LineType.NORMAL, LineType.COVER],
       contentWidthPxBySlideIdx,
       contentBoundsThreshold: CONTENT_BOUNDS_WARNING_THRESHOLD,
     });
-
     const overflow = (await page.evaluate(
       `(${browserDetector})(${detectorInput})`,
     )) as BrowserDetectionResult;
 
-    const inkPage = await browser.newPage();
-    await inkPage.setContent(
-      `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${await loadFontCSS()}</style></head><body><div id="overlap-root"></div></body></html>`,
-      { waitUntil: "domcontentloaded" },
-    );
-    const inkInput = JSON.stringify({
-      previewConfig,
-      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-      pointsToInches: POINTS_TO_INCHES,
-      lineHeightPerLineSpacingMultiple: LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE,
-      minimumVisibleFontSizePt: MINIMUM_VISIBLE_FONT_SIZE_PT,
+    const overlapWarnings = await guardOverlapCheck(async () => {
+      const inkInput = JSON.stringify({
+        previewConfig,
+        measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+        lineHeightPerLineSpacingMultiple: LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE,
+        minimumVisibleFontSizePt: MINIMUM_VISIBLE_FONT_SIZE_PT,
+      });
+      const slides = (await page.evaluate(
+        `(${browserInkCollector})(${inkInput})`,
+      )) as RenderedSlide[];
+      return buildTextOverlapWarnings({
+        slides,
+        lineMappings,
+        mainLines,
+        secondaryLines,
+        presetIdBySlideIdx,
+      });
     });
-    const slides = (await inkPage.evaluate(
-      `(${browserInkCollector})(${inkInput})`,
-    )) as RenderedSlide[];
 
     return {
       warnings: [
         ...overflow.warnings,
-        ...buildTextOverlapWarnings({
-          slides,
-          lineMappings,
-          mainLines,
-          secondaryLines,
-        }),
+        ...overlapWarnings,
+        ...missingFonts.map((font) => ({
+          type: "info",
+          code: "TEXT_FONT_MISSING",
+          message: `The bundled font file ${font} could not be read, so text in that font was measured with a font installed on this machine. TEXT_WRAP, TEXT_NEAR_BOUNDARY and TEXT_OVERLAP may differ from the preview grid and from PowerPoint.`,
+          suggestion:
+            "Restore the file under public/fonts (it is part of the repository).",
+        })),
       ],
       overflowSlideIndices: overflow.overflowSlideIndices,
     };

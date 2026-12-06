@@ -21,6 +21,7 @@ type CliReport = {
   overflowSlideIndices?: number[];
   warnings?: Array<Record<string, any>>;
   errors?: Array<Record<string, any>>;
+  info?: Array<Record<string, any>>;
   sections?: Array<Record<string, any>>;
 };
 
@@ -324,51 +325,140 @@ async function runAnalyzeSmoke() {
 const textOverlapWarnings = (report: CliReport) =>
   (report.warnings ?? []).filter((warning) => warning.code === "TEXT_OVERLAP");
 
+type ExpectedOverlap = {
+  lineNumber: number;
+  slideIndex: number;
+  contentType: "main" | "secondary";
+  lineType: "cover" | "normal";
+};
+
 /**
- * A long main cover title wraps into the secondary title under it. The title
- * is long enough (19 CJK characters at 80pt on a 10in slide) to wrap onto a
- * second line under any font.
+ * Rendered TEXT_OVERLAP cases. Each fixture is analyzed with the onsite
+ * Chinese preset; the warnings must be exactly the expected ones.
  */
+const TEXT_OVERLAP_CASES: Array<{
+  name: string;
+  args: string[];
+  expected: ExpectedOverlap[];
+}> = [
+  {
+    // A 19-character title at 80pt on a 10in slide wraps under any font.
+    name: "cover-overlap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 2, slideIndex: 1, contentType: "main", lineType: "cover" },
+    ],
+  },
+  {
+    name: "cover-no-overlap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-no-overlap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [],
+  },
+  {
+    // Split at a phrase boundary, but two lines at the preset's sizes still
+    // reach the secondary title.
+    name: "cover-overlap-split",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap-split.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 3, slideIndex: 1, contentType: "main", lineType: "cover" },
+    ],
+  },
+  {
+    // The same split title with the cover override the suggestion gives.
+    name: "cover-overlap-split-override",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap-split-override.txt",
+      "--auto-pinyin",
+    ],
+    expected: [],
+  },
+  {
+    // A long translation wraps up into the short main line: the secondary
+    // file's line is the one to change.
+    name: "overlap-secondary-wraps",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/overlap-secondary-wraps.txt",
+      "--secondary",
+      "__tests__/fixtures/cli/overlap-secondary-wraps_secondary.txt",
+    ],
+    expected: [
+      {
+        lineNumber: 5,
+        slideIndex: 2,
+        contentType: "secondary",
+        lineType: "normal",
+      },
+    ],
+  },
+  {
+    // Line 5 wraps into its own pinyin; on slide 3, line 8 wraps into its own
+    // pinyin and the pinyin of line 7 above it: one warning per wrapping line.
+    name: "overlap-content-wrap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/overlap-content-wrap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 5, slideIndex: 2, contentType: "main", lineType: "normal" },
+      { lineNumber: 8, slideIndex: 3, contentType: "main", lineType: "normal" },
+    ],
+  },
+];
+
 async function runTextOverlapSmoke() {
-  const analyze = async (fixture: string, name: string) => {
+  for (const { name, args, expected } of TEXT_OVERLAP_CASES) {
     const reportPath = path.join(outputDir, `${name}-report.json`);
     await runCli([
       "analyze",
-      "--main",
-      fixture,
+      ...args,
       "--preset",
       "Default Onsite Chinese",
-      "--auto-pinyin",
       "--report",
       reportPath,
       "--json",
     ]);
-    return readJson<CliReport>(reportPath);
-  };
-
-  const overlapping = textOverlapWarnings(
-    await analyze("__tests__/fixtures/cli/cover-overlap.txt", "cover-overlap"),
-  );
-  assert(
-    overlapping.length === 1 &&
-      overlapping[0].lineNumber === 2 &&
-      overlapping[0].slideIndex === 1 &&
-      overlapping[0].lineType === "cover" &&
-      overlapping[0].contentType === "main" &&
-      typeof overlapping[0].suggestion === "string",
-    `Expected one TEXT_OVERLAP warning for the cover on line 2, slide 1, but got:\n${JSON.stringify(overlapping, null, 2)}`,
-  );
-
-  const clear = textOverlapWarnings(
-    await analyze(
-      "__tests__/fixtures/cli/cover-no-overlap.txt",
-      "cover-no-overlap",
-    ),
-  );
-  assert(
-    clear.length === 0,
-    `Expected no TEXT_OVERLAP warning for a short cover title, but got:\n${JSON.stringify(clear, null, 2)}`,
-  );
+    const report = await readJson<CliReport>(reportPath);
+    const actual = textOverlapWarnings(report).map(
+      ({ lineNumber, slideIndex, contentType, lineType }) => ({
+        lineNumber,
+        slideIndex,
+        contentType,
+        lineType,
+      }),
+    );
+    assert(
+      JSON.stringify(actual) === JSON.stringify(expected),
+      `${name}: expected TEXT_OVERLAP warnings\n${JSON.stringify(expected)}\nbut got\n${JSON.stringify(textOverlapWarnings(report), null, 2)}`,
+    );
+    assert(
+      textOverlapWarnings(report).every(
+        (warning) => typeof warning.suggestion === "string",
+      ),
+      `${name}: every TEXT_OVERLAP warning needs a suggestion.`,
+    );
+    const measurementProblems = (report.info ?? []).filter((item) =>
+      ["TEXT_FONT_MISSING", "TEXT_OVERLAP_SKIPPED"].includes(item.code),
+    );
+    assert(
+      measurementProblems.length === 0,
+      `${name}: the text measurement reported a problem:\n${JSON.stringify(measurementProblems, null, 2)}`,
+    );
+  }
 }
 
 async function runBatchSmoke() {

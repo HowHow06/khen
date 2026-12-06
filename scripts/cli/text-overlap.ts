@@ -26,6 +26,8 @@ export type RenderedTextBox = {
   /** The text of each part of the box, as given to the generator. */
   parts: string[];
   glyphs: InkGlyph[];
+  /** Parts that rendered on more lines than they have: they wrapped. */
+  wrappedParts?: number[];
 };
 
 export type RenderedSlide = {
@@ -34,10 +36,17 @@ export type RenderedSlide = {
   boxes: RenderedTextBox[];
 };
 
+type OverlapSide = {
+  objectIndex: number;
+  text: string;
+  /** The part this text comes from wrapped onto more lines than it has. */
+  wrapped: boolean;
+};
+
 export type TextOverlap = {
   slideIndex: number;
-  first: { objectIndex: number; text: string };
-  second: { objectIndex: number; text: string };
+  first: OverlapSide;
+  second: OverlapSide;
 };
 
 /**
@@ -79,16 +88,15 @@ export function findTextOverlaps(slides: RenderedSlide[]): TextOverlap[] {
           }
         }
         if (deepest) {
+          const side = (box: RenderedTextBox, glyph: InkGlyph) => ({
+            objectIndex: box.objectIndex,
+            text: box.parts[glyph.partIndex]?.trim() ?? "",
+            wrapped: box.wrappedParts?.includes(glyph.partIndex) ?? false,
+          });
           overlaps.push({
             slideIndex,
-            first: {
-              objectIndex: boxes[i].objectIndex,
-              text: boxes[i].parts[deepest.a.partIndex]?.trim() ?? "",
-            },
-            second: {
-              objectIndex: boxes[j].objectIndex,
-              text: boxes[j].parts[deepest.b.partIndex]?.trim() ?? "",
-            },
+            first: side(boxes[i], deepest.a),
+            second: side(boxes[j], deepest.b),
           });
         }
       }
@@ -98,15 +106,31 @@ export function findTextOverlaps(slides: RenderedSlide[]): TextOverlap[] {
   return overlaps;
 }
 
-const COVER_SUGGESTION =
-  "Split the title with a literal `\\n` at a natural phrase boundary on the `# ` line, " +
-  "or move the titles apart or shrink them with a song-level cover override on the song's JSON line " +
-  "(cover.main.coverTitlePositionY, cover.main.coverTitleFontSize, cover.secondary.coverTitlePositionY, cover.secondary.coverTitleFontSize). " +
+const ALLOW_HINT =
   "If the overlap is accepted, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.";
 
-const CONTENT_SUGGESTION =
-  "Split the lyric line into two physical lines so neither text wraps into the other. " +
-  "If the overlap is accepted, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.";
+/**
+ * With the presets' title sizes and positions, any main title on two lines
+ * reaches the secondary title, so a split alone does not fix a cover: the
+ * titles also have to move apart. The override values are known to work for
+ * a two-line title on the onsite presets.
+ */
+const coverSuggestion = (presetId: string) =>
+  "Split the title with a literal `\\n` at a natural phrase boundary on the `# ` line " +
+  "and add a song-level cover override that moves the titles apart, as a JSON line right after the `---- ` line, for example " +
+  `{"general":{"useMainSectionSettings":false,"presetChosen":"${presetId}"},"cover":{"main":{"coverTitlePositionY":33,"coverTitleFontSize":75},"secondary":{"coverTitlePositionY":68}}} ` +
+  '(song settings apply only when the deck settings on the first line set "useDifferentSettingForEachSection":true; ' +
+  "tune cover.main.coverTitlePositionY/coverTitleFontSize and cover.secondary.coverTitlePositionY/coverTitleFontSize until the warning is gone). " +
+  ALLOW_HINT;
+
+const MAIN_CONTENT_SUGGESTION =
+  "Split the lyric line into two physical lines so it no longer wraps into the text next to it. " +
+  ALLOW_HINT;
+
+const SECONDARY_CONTENT_SUGGESTION =
+  "The secondary text (pinyin or translation) of this line wraps into the text next to it. " +
+  "Shorten it, or split the line into two physical lines at the same place in the main file and, if there is one, the secondary file, so the two stay aligned. " +
+  ALLOW_HINT;
 
 const stripMarkers = (line: string) =>
   line
@@ -149,19 +173,29 @@ function findSourceLine(
  * TEXT_OVERLAP warnings in the overflow detector's format: `lineNumber` is the
  * 1-based position among rendered lines, which the workflow translates to a
  * file line number.
+ *
+ * An overlap is attributed to the text that wrapped (it is the one to change);
+ * when neither or both wrapped, the first text that maps to a source line is
+ * used. There is one warning per slide and attributed line, naming every text
+ * that line runs into.
  */
 export function buildTextOverlapWarnings({
   slides,
   lineMappings,
   mainLines,
   secondaryLines,
+  presetIdBySlideIdx = [],
 }: {
   slides: RenderedSlide[];
   lineMappings: LineToSlideMapping[];
   mainLines: string[];
   secondaryLines: string[];
+  /** The preset each slide (0-based) is laid out with, for the cover suggestion. */
+  presetIdBySlideIdx?: Array<string | null | undefined>;
 }): Array<Record<string, unknown>> {
-  return findTextOverlaps(slides).flatMap((overlap) => {
+  const warnings = new Map<string, Record<string, any>>();
+
+  for (const overlap of findTextOverlaps(slides)) {
     const slideMappings = lineMappings
       .filter(
         (mapping) =>
@@ -173,44 +207,95 @@ export function buildTextOverlapWarnings({
     const coverMapping = slideMappings.find(
       (mapping) => mapping.lineType === LineType.COVER,
     );
-    const source = coverMapping
-      ? { mapping: coverMapping, contentType: "main" as const }
-      : (findSourceLine(
-          overlap.first.text,
-          slideMappings,
-          mainLines,
-          secondaryLines,
-        ) ??
-        findSourceLine(
-          overlap.second.text,
-          slideMappings,
-          mainLines,
-          secondaryLines,
-        ) ??
-        (slideMappings[0]
-          ? { mapping: slideMappings[0], contentType: "main" as const }
-          : null));
+    const searchIn = coverMapping ? [coverMapping] : slideMappings;
+    const sides =
+      overlap.second.wrapped && !overlap.first.wrapped
+        ? [overlap.second, overlap.first]
+        : [overlap.first, overlap.second];
 
-    const lineNumber = source ? source.mapping.lineNumber + 1 : undefined;
-    const where = `on slide ${overlap.slideIndex} the text "${overlap.first.text}" overlaps the text "${overlap.second.text}".`;
+    let culprit = sides[0];
+    let source: ReturnType<typeof findSourceLine> = null;
+    for (const side of sides) {
+      source = findSourceLine(side.text, searchIn, mainLines, secondaryLines);
+      if (source) {
+        culprit = side;
+        break;
+      }
+    }
+    if (!source && searchIn[0]) {
+      source = { mapping: searchIn[0], contentType: "main" };
+    }
+    const other = culprit === sides[0] ? sides[1] : sides[0];
 
+    const key = `${overlap.slideIndex}:${source?.contentType}:${source?.mapping.lineNumber}:${source ? "" : culprit.objectIndex}`;
+    const existing = warnings.get(key);
+    if (existing) {
+      if (!existing.otherTexts.includes(other.text)) {
+        existing.otherTexts.push(other.text);
+      }
+      continue;
+    }
+
+    const presetId =
+      presetIdBySlideIdx[overlap.slideIndex - 1] ?? "onsiteChinesePreset";
+    warnings.set(key, {
+      type: "warning",
+      code: "TEXT_OVERLAP",
+      ...(source
+        ? {
+            lineNumber: source.mapping.lineNumber + 1,
+            contentType: source.contentType,
+          }
+        : {}),
+      slideIndex: overlap.slideIndex,
+      ...(source ? { lineType: source.mapping.lineType } : {}),
+      text: culprit.text,
+      otherText: other.text,
+      otherTexts: [other.text],
+      suggestion: coverMapping
+        ? coverSuggestion(presetId)
+        : source?.contentType === "secondary"
+          ? SECONDARY_CONTENT_SUGGESTION
+          : MAIN_CONTENT_SUGGESTION,
+    });
+  }
+
+  return Array.from(warnings.values()).map(({ otherTexts, ...warning }) => {
+    const where = `on slide ${warning.slideIndex} the text "${warning.text}" overlaps ${otherTexts
+      .map((text: string) => `the text "${text}"`)
+      .join(" and ")}.`;
+    return {
+      type: warning.type,
+      code: warning.code,
+      message:
+        warning.lineNumber === undefined
+          ? where.charAt(0).toUpperCase() + where.slice(1)
+          : `Line ${warning.lineNumber}: ${where}`,
+      ...warning,
+    };
+  });
+}
+
+/**
+ * Runs the overlap check so that a failure in it never costs the other
+ * warnings: an error becomes an info diagnostic that says the check was
+ * skipped and why.
+ */
+export async function guardOverlapCheck(
+  run: () => Promise<Array<Record<string, unknown>>>,
+): Promise<Array<Record<string, unknown>>> {
+  try {
+    return await run();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
     return [
       {
-        type: "warning",
-        code: "TEXT_OVERLAP",
-        message:
-          lineNumber === undefined
-            ? where.charAt(0).toUpperCase() + where.slice(1)
-            : `Line ${lineNumber}: ${where}`,
-        ...(lineNumber === undefined
-          ? {}
-          : { lineNumber, contentType: source!.contentType }),
-        slideIndex: overlap.slideIndex,
-        ...(source ? { lineType: source.mapping.lineType } : {}),
-        text: overlap.first.text,
-        otherText: overlap.second.text,
-        suggestion: coverMapping ? COVER_SUGGESTION : CONTENT_SUGGESTION,
+        type: "info",
+        code: "TEXT_OVERLAP_SKIPPED",
+        message: `The TEXT_OVERLAP check was skipped because it failed: ${reason}. The other warnings are complete.`,
+        suggestion:
+          "Look for overlapping text in the preview grid, and report the error so the check can be fixed.",
       },
     ];
-  });
+  }
 }
