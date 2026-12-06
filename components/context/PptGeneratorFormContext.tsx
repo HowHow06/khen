@@ -44,7 +44,6 @@ import { z } from "zod";
 import { Form } from "../ui/form";
 import { useAlertDialog } from "./AlertDialogContext";
 import { useLineToSlideMapperContext } from "./LineToSlideMapperContext";
-import { usePptSettingsUIContext } from "./PptSettingsUIContext";
 
 type LyricsSummary = {
   lineCount: number;
@@ -70,6 +69,9 @@ type PptGeneratorFormContextType = {
   /** Lyric errors and warnings to list under each editor, checked after typing pauses. */
   mainLyricDiagnostics: LyricWarning[];
   secondaryLyricDiagnostics: LyricWarning[];
+  /** False while the editor's text has changed since its list was computed. */
+  isMainLyricDiagnosticsCurrent: boolean;
+  isSecondaryLyricDiagnosticsCurrent: boolean;
   clearSavedSession: () => void;
   saveLastPreset: (presetName: string) => void;
   getLastPreset: () => string | null;
@@ -144,19 +146,20 @@ export const PptGeneratorFormProvider: React.FC<
   const lyricsSummary = useMemo(() => getLyricsSummary(mainText), [mainText]);
 
   const {
-    settingsUIState: { isAutoGeneratePinyinEnabled },
-  } = usePptSettingsUIContext();
-  const {
     general: { ignoreSubcontent, useDifferentSettingForEachSection },
   } = settingsValues;
-  // Auto-generated pinyin mirrors the main lyrics by construction, and ignored
-  // secondary lyrics are never paired, so neither needs the alignment check.
-  const checkSecondaryAlignment =
-    !isAutoGeneratePinyinEnabled &&
-    !(ignoreSubcontent && !useDifferentSettingForEachSection);
+  // Ignored secondary lyrics are never paired with the main lyrics. With
+  // auto-generated pinyin the check stays on: generation uses whatever the
+  // secondary editor holds, and useLyricDiagnostics compares the two texts
+  // only after the pinyin has caught up.
+  const checkSecondaryAlignment = !(
+    ignoreSubcontent && !useDifferentSettingForEachSection
+  );
   const {
     main: mainLyricDiagnostics,
     secondary: secondaryLyricDiagnostics,
+    isMainCurrent: isMainLyricDiagnosticsCurrent,
+    isSecondaryCurrent: isSecondaryLyricDiagnosticsCurrent,
   } = useLyricDiagnostics({
     mainText,
     secondaryText,
@@ -283,6 +286,8 @@ export const PptGeneratorFormProvider: React.FC<
         lyricsSummary,
         mainLyricDiagnostics,
         secondaryLyricDiagnostics,
+        isMainLyricDiagnosticsCurrent,
+        isSecondaryLyricDiagnosticsCurrent,
         clearSavedSession,
         saveLastPreset,
         getLastPreset,

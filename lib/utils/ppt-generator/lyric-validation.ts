@@ -25,8 +25,8 @@ export const NO_LYRIC_WARNINGS: LyricWarning[] = [];
  * Checks the editor text. The CLI's service-file conventions (`--strict`) are
  * left off: the web editor accepts any text the generator accepts. The
  * secondary lyrics are compared with the main lyrics only when
- * `checkSecondary` is set (the caller turns it off for auto-generated pinyin
- * and when the secondary text is not used) and the secondary text is not empty.
+ * `checkSecondary` is set (the caller turns it off when the settings ignore
+ * the secondary text) and the secondary text is not empty.
  * `@khen-allow` lines mark the warnings they accept, as in the CLI report.
  */
 export const validateEditorLyrics = ({
@@ -145,7 +145,8 @@ const estimateSlideCountOfDocument = (
 export const estimateSlideCount = (
   mainLyrics: string,
   linesPerSlide: number = 2,
-): number => estimateSlideCountOfDocument(parseLyrics(mainLyrics), linesPerSlide);
+): number =>
+  estimateSlideCountOfDocument(parseLyrics(mainLyrics), linesPerSlide);
 
 export const getLyricsSummary = (
   mainLyrics: string,

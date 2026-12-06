@@ -23,6 +23,7 @@ const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
     setSecondaryText,
     secondaryOverflowWarnings,
     secondaryLyricDiagnostics,
+    isSecondaryLyricDiagnosticsCurrent,
   } = usePptGeneratorFormContext();
 
   const { scrollPreviewToCursorPosition } = useLineToSlideMapperContext();
@@ -42,9 +43,16 @@ const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
       if (textAreaRef.current) {
         const offset = moveCaretToLine(textAreaRef.current, lineNumber);
         setCursorPosition(offset, offset);
+        if (!isExtraSmallScreen)
+          scrollPreviewToCursorPosition(secondaryText, offset);
       }
     },
-    [setCursorPosition],
+    [
+      setCursorPosition,
+      isExtraSmallScreen,
+      scrollPreviewToCursorPosition,
+      secondaryText,
+    ],
   );
 
   // Build highlight set from overflow warnings for the line number gutter
@@ -111,7 +119,8 @@ const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
 
       <LyricDiagnosticsPanel
         diagnostics={secondaryLyricDiagnostics}
-        onSelectLine={goToLine}
+        // Line numbers are only safe to follow when the list matches the text.
+        onSelectLine={isSecondaryLyricDiagnosticsCurrent ? goToLine : undefined}
       />
 
       {/* Overflow warnings */}

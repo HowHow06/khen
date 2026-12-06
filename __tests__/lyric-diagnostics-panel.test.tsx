@@ -37,7 +37,9 @@ describe("LyricDiagnosticsPanel", () => {
   it("shows the counts, and each problem with severity, line, message and suggestion", () => {
     render(<LyricDiagnosticsPanel diagnostics={[ERROR, WARNING]} />);
 
-    expect(screen.getByRole("button", { name: /1 error, 1 warning/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /1 error, 1 warning/ }),
+    ).toBeInTheDocument();
     const [first, second] = screen.getAllByRole("listitem");
     expect(first).toHaveTextContent("Error");
     expect(first).toHaveTextContent("Line 5");
@@ -66,6 +68,16 @@ describe("LyricDiagnosticsPanel", () => {
       screen.queryByRole("button", { name: /Main lyrics have 2 songs/ }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Main lyrics have 2 songs/)).toBeInTheDocument();
+  });
+
+  it("lists problems without making them clickable when no onSelectLine is given", () => {
+    // Editors leave onSelectLine out while the list is older than the text.
+    render(<LyricDiagnosticsPanel diagnostics={[ERROR, WARNING]} />);
+
+    expect(
+      screen.queryByRole("button", { name: /Line 5/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("collapses to the counts and expands again", () => {

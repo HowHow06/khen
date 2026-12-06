@@ -94,9 +94,11 @@ The web app uses `lib/lyrics` for parsing and settings overrides. Its editors
 list lyric errors and warnings (`LyricDiagnosticsPanel`) from
 `validateEditorLyrics` in `lib/utils/ppt-generator/lyric-validation.ts`:
 `validateLyricsDocument` without `serviceConventions`, plus
-`validateSecondaryAlignment` unless pinyin is auto-generated or the secondary
-lyrics are ignored. `useLyricDiagnostics` checks the text only after typing
-pauses (500 ms). The list only informs; the web app generates regardless.
+`validateSecondaryAlignment` unless the settings ignore the secondary lyrics.
+`useLyricDiagnostics` checks the main and secondary text together, only after
+neither has changed for 500 ms, so auto-generated pinyin (300 ms behind the
+main text) is never compared with newer main text. The list only informs; the
+web app generates regardless.
 
 One place still matches a prefix directly and should move to `lib/lyrics` when
 touched: the secondary cover-title split in

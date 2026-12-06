@@ -1,4 +1,7 @@
-import { MAIN_SECTION_NAME, PPT_GENERATION_SETTINGS_META } from "@/lib/constant";
+import {
+  MAIN_SECTION_NAME,
+  PPT_GENERATION_SETTINGS_META,
+} from "@/lib/constant";
 import { PptSettingsStateType } from "@/lib/types";
 import { deepCopy } from "@/lib/utils/general";
 import { generateFullSettings } from "@/lib/utils/ppt-generator/apply-settings";
@@ -24,7 +27,8 @@ const currentSettings = (): PptSettingsStateType => {
   return settings;
 };
 
-const preset = () => combineWithDefaultSettings(getPreset("liveEnglishPreset")!);
+const preset = () =>
+  combineWithDefaultSettings(getPreset("liveEnglishPreset")!);
 
 describe("generateFullSettings (applying a preset)", () => {
   it("applies the preset to the main settings and keeps the filename and section settings", () => {
@@ -75,7 +79,9 @@ describe("generateFullSettings (applying a preset)", () => {
     });
 
     expect(result.general).toEqual(original.general);
-    expect(result.section?.["section-1"]).toEqual(original.section?.["section-1"]);
+    expect(result.section?.["section-1"]).toEqual(
+      original.section?.["section-1"],
+    );
     expect(result.section?.["section-2"]?.general.presetChosen).toBe(
       "liveEnglishPreset",
     );

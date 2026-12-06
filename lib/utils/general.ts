@@ -372,20 +372,23 @@ export const getLineStartOffset = (text: string, lineNumber: number) => {
 
 /**
  * Puts the caret at the start of a 1-based line and scrolls the line into
- * view, about a third of the way down the textarea.
+ * view: about a third of the way down the textarea, or at the top with
+ * `scrollTo: "top"`. Returns the caret offset.
  */
 export const moveCaretToLine = (
   textarea: HTMLTextAreaElement,
   lineNumber: number,
+  { scrollTo = "upperThird" }: { scrollTo?: "upperThird" | "top" } = {},
 ): number => {
   const offset = getLineStartOffset(textarea.value, lineNumber);
   textarea.focus();
   textarea.setSelectionRange(offset, offset);
   const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
-  textarea.scrollTop = Math.max(
-    0,
-    (lineNumber - 1) * lineHeight - textarea.clientHeight / 3,
-  );
+  const lineTop = (lineNumber - 1) * lineHeight;
+  textarea.scrollTop =
+    scrollTo === "top"
+      ? lineTop
+      : Math.max(0, lineTop - textarea.clientHeight / 3);
   return offset;
 };
 

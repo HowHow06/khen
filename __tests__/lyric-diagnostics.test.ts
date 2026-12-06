@@ -37,7 +37,11 @@ describe("validateEditorLyrics", () => {
     const warnings = validateEditorLyrics({ mainText: text });
 
     expect(
-      warnings.map(({ code, type, lineNumber }) => ({ code, type, lineNumber })),
+      warnings.map(({ code, type, lineNumber }) => ({
+        code,
+        type,
+        lineNumber,
+      })),
     ).toEqual(
       expect.arrayContaining([
         { code: "ALLOW_MALFORMED", type: "error", lineNumber: 3 },
@@ -178,10 +182,7 @@ describe("selectEditorDiagnostics", () => {
   });
 
   it("returns the same empty array every time nothing is left, so React state stays stable", () => {
-    const first = selectEditorDiagnostics(
-      [warning({ type: "info" })],
-      "main",
-    );
+    const first = selectEditorDiagnostics([warning({ type: "info" })], "main");
     const second = selectEditorDiagnostics([], "secondary");
 
     expect(first).toBe(NO_LYRIC_WARNINGS);
@@ -195,7 +196,8 @@ describe("describeLyricWarning", () => {
       describeLyricWarning({
         type: "error",
         code: "JSON_INVALID",
-        message: "Line 5 is not a valid JSON object, so its settings are ignored.",
+        message:
+          "Line 5 is not a valid JSON object, so its settings are ignored.",
         lineNumber: 5,
       }),
     ).toEqual({
@@ -240,61 +242,132 @@ describe("useLyricDiagnostics", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  const renderDiagnostics = (mainText: string) =>
+  type Props = {
+    mainText: string;
+    secondaryText?: string;
+    checkSecondary?: boolean;
+  };
+  const renderDiagnostics = (initialProps: Props) =>
     renderHook(
-      (props: { mainText: string }) =>
+      ({ mainText, secondaryText = "", checkSecondary = false }: Props) =>
         useLyricDiagnostics({
-          mainText: props.mainText,
-          secondaryText: "",
-          checkSecondary: false,
+          mainText,
+          secondaryText,
+          checkSecondary,
           delay: DELAY,
         }),
-      { initialProps: { mainText } },
+      { initialProps },
     );
 
-  it("does not report a half-typed marker while the user keeps typing", () => {
-    const { result, rerender } = renderDiagnostics(VALID_SONG);
-    act(() => jest.advanceTimersByTime(DELAY));
-    expect(result.current.main).toEqual([]);
+  it("reports a half-typed marker only once typing pauses on it", () => {
+    const { result, rerender } = renderDiagnostics({ mainText: VALID_SONG });
+    const before = result.current.main;
+    expect(before).toBe(NO_LYRIC_WARNINGS);
 
     // "---" and "----" are malformed markers on the way to "---- Song B".
+    // Each key comes before the previous one has waited out the delay.
     for (const partial of ["-", "--", "---", "----", "---- ", "---- Song B"]) {
       rerender({ mainText: lines(VALID_SONG, partial) });
-      act(() => jest.advanceTimersByTime(DELAY / 5));
-      expect(result.current.main).toEqual([]);
+      act(() => jest.advanceTimersByTime(DELAY - 100));
+      expect(result.current.main).toBe(before);
     }
-
     act(() => jest.advanceTimersByTime(DELAY));
-    expect(result.current.main).toEqual([]);
+    expect(result.current.main).toBe(NO_LYRIC_WARNINGS);
+
+    // Pausing on a malformed marker does report it.
+    rerender({ mainText: lines(VALID_SONG, "---") });
+    act(() => jest.advanceTimersByTime(DELAY));
+    expect(codes(result.current.main)).toEqual(["MARKER_MALFORMED"]);
   });
 
-  it("keeps the last result on screen until the new text has been validated", () => {
+  it("keeps the last result on screen, marked as not current, until the new text has been validated", () => {
     const broken = lines(VALID_SONG, "@khen-allow: TEXT_WRAP");
-    const { result, rerender } = renderDiagnostics(broken);
-    act(() => jest.advanceTimersByTime(DELAY));
+    const { result, rerender } = renderDiagnostics({ mainText: broken });
     const shown = result.current.main;
     expect(codes(shown)).toEqual(["ALLOW_MALFORMED"]);
+    expect(result.current.isMainCurrent).toBe(true);
 
     rerender({ mainText: VALID_SONG });
     act(() => jest.advanceTimersByTime(DELAY - 1));
     expect(result.current.main).toBe(shown);
+    expect(result.current.isMainCurrent).toBe(false);
+    expect(result.current.isSecondaryCurrent).toBe(true);
 
     act(() => jest.advanceTimersByTime(1));
     expect(result.current.main).toBe(NO_LYRIC_WARNINGS);
+    expect(result.current.isMainCurrent).toBe(true);
   });
 
   it("splits diagnostics between the main and the secondary editor", () => {
-    const { result } = renderHook(() =>
-      useLyricDiagnostics({
-        mainText: lines(VALID_SONG, "---"),
-        secondaryText: lines("---- Song A", "line"),
-        checkSecondary: true,
-        delay: DELAY,
-      }),
-    );
-    act(() => jest.advanceTimersByTime(DELAY));
+    const { result } = renderDiagnostics({
+      mainText: lines(VALID_SONG, "---"),
+      secondaryText: lines("---- Song A", "line"),
+      checkSecondary: true,
+    });
 
     expect(codes(result.current.main)).toEqual(["MARKER_MALFORMED"]);
     expect(codes(result.current.secondary)).toEqual(["SECONDARY_MISALIGNED"]);
+  });
+
+  it("compares main and secondary only after both have settled, so regenerated pinyin is never compared with new main text", () => {
+    const { result, rerender } = renderDiagnostics({
+      mainText: VALID_SONG,
+      secondaryText: VALID_SONG,
+      checkSecondary: true,
+    });
+    expect(result.current.secondary).toBe(NO_LYRIC_WARNINGS);
+
+    // The main text gains a line; the secondary text follows 300 ms later,
+    // as auto-generated pinyin does.
+    const longer = VALID_SONG.replace("line two", "line two\nline three");
+    rerender({
+      mainText: longer,
+      secondaryText: VALID_SONG,
+      checkSecondary: true,
+    });
+    act(() => jest.advanceTimersByTime(300));
+    rerender({ mainText: longer, secondaryText: longer, checkSecondary: true });
+    act(() => jest.advanceTimersByTime(DELAY - 1));
+    expect(result.current.secondary).toBe(NO_LYRIC_WARNINGS);
+    act(() => jest.advanceTimersByTime(1));
+    expect(result.current.secondary).toBe(NO_LYRIC_WARNINGS);
+
+    // A secondary line deleted by hand is reported once the texts settle.
+    rerender({
+      mainText: longer,
+      secondaryText: VALID_SONG,
+      checkSecondary: true,
+    });
+    act(() => jest.advanceTimersByTime(DELAY));
+    expect(codes(result.current.secondary)).toEqual(["SECONDARY_MISALIGNED"]);
+  });
+
+  it("applies a change of checkSecondary together with the texts, not to the old texts at once", () => {
+    const misaligned = lines("---- Song A", "line");
+    const { result, rerender } = renderDiagnostics({
+      mainText: VALID_SONG,
+      secondaryText: misaligned,
+      checkSecondary: true,
+    });
+    const shown = result.current.secondary;
+    expect(codes(shown)).toEqual(["SECONDARY_MISALIGNED"]);
+
+    rerender({
+      mainText: VALID_SONG,
+      secondaryText: misaligned,
+      checkSecondary: false,
+    });
+    expect(result.current.secondary).toBe(shown);
+    act(() => jest.advanceTimersByTime(DELAY));
+    expect(result.current.secondary).toBe(NO_LYRIC_WARNINGS);
+  });
+
+  it("does not restart the delay when it re-renders with the same texts", () => {
+    const { result, rerender } = renderDiagnostics({ mainText: VALID_SONG });
+    rerender({ mainText: lines(VALID_SONG, "---") });
+    act(() => jest.advanceTimersByTime(DELAY - 100));
+    rerender({ mainText: lines(VALID_SONG, "---") });
+    act(() => jest.advanceTimersByTime(100));
+    expect(codes(result.current.main)).toEqual(["MARKER_MALFORMED"]);
   });
 });

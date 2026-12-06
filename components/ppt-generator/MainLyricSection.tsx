@@ -56,6 +56,7 @@ const MainLyricSection = ({}: MainLyricSectionProps) => {
     setSecondaryText,
     mainOverflowWarnings,
     mainLyricDiagnostics,
+    isMainLyricDiagnosticsCurrent,
   } = usePptGeneratorFormContext();
   const mainTextareaRef = useRef<TextareaRefType>(null);
   const { scrollPreviewToCursorPosition } = useLineToSlideMapperContext();
@@ -157,9 +158,16 @@ const MainLyricSection = ({}: MainLyricSectionProps) => {
       if (mainTextareaRef.current) {
         const offset = moveCaretToLine(mainTextareaRef.current, lineNumber);
         setCursorPosition(offset, offset);
+        if (!isExtraSmallScreen)
+          scrollPreviewToCursorPosition(mainText, offset);
       }
     },
-    [setCursorPosition],
+    [
+      setCursorPosition,
+      isExtraSmallScreen,
+      scrollPreviewToCursorPosition,
+      mainText,
+    ],
   );
 
   // Handle loading example template
@@ -244,7 +252,8 @@ const MainLyricSection = ({}: MainLyricSectionProps) => {
 
       <LyricDiagnosticsPanel
         diagnostics={mainLyricDiagnostics}
-        onSelectLine={goToLine}
+        // Line numbers are only safe to follow when the list matches the text.
+        onSelectLine={isMainLyricDiagnosticsCurrent ? goToLine : undefined}
       />
 
       {/* Overflow warnings */}
