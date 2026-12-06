@@ -1,0 +1,8 @@
+---- Song
+{"general":{"textboxCountPerContentPerSlide":3}}
+# 歌 ## S
+行1
+行2
+行3
+行4
+***

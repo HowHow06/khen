@@ -1,0 +1,15 @@
+---- Song
+--- 3. Verse
+行1
+行2
+--- Chorus
+行1
+行2
+---- Next
+--- Bridge
+行1
+行2
+---- 7. Seven
+--- Tag
+行1
+---- Eight

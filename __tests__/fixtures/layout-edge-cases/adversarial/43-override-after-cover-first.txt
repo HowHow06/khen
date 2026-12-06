@@ -1,0 +1,14 @@
+{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}
+行1
+{"$scope":"slide","general":{"lineCountPerTextbox":3}}
+# C ## C
+行1
+行2
+行3
+行4
+---- S
+{"$scope":"slide","general":{"textboxCountPerContentPerSlide":3}}
+行1
+行2
+行3
+行4

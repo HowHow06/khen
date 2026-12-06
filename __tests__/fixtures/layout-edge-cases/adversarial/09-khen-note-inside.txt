@@ -1,0 +1,9 @@
+---- Song
+@khen-note: hi
+# 歌 ## S
+行1
+@khen-note: mid
+行2
+行3
+@khen-allow: LINE_TOO_LONG -- ok
+行4

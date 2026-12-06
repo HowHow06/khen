@@ -1,0 +1,9 @@
+{"general":{"lineCountPerTextbox":3}}
+---- Song
+行1
+{"a":1}
+行2
+{"b":2}
+{"c":3}
+行3
+行4

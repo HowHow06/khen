@@ -1,0 +1,17 @@
+{"general":{"useDifferentSettingForEachSection":true,"sectionsAutoNumbering":false}}
+---- A
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":3}}
+行1
+行2
+行3
+行4
+---- 
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":1,"lineCountPerTextbox":2}}
+行1
+行2
+行3
+---- C
+# C ## C
+行1
+行2
+行3

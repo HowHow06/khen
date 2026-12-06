@@ -1,0 +1,11 @@
+---- Song
+行1
+{"$scope":"slide", broken}
+行1
+行2
+{broken json}
+{not closed
+行1
+行2
+{"$scope":"slide"}
+行1

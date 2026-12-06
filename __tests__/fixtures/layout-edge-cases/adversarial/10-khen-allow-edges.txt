@@ -1,0 +1,8 @@
+@khen-allow: X -- y
+行1
+行2
+---- Song
+行1
+行2
+行3
+@khen-allow: X -- y

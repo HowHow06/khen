@@ -4,24 +4,29 @@
  *
  * Runs every lyric file of a lyrics shelf (and the lyric fixtures of this
  * repo, including __tests__/fixtures/layout-edge-cases) through two checkouts of Khen (a
- * reference checkout and this one) and compares, per file and preset:
+ * reference checkout and this one) and compares, per file and preset (Chinese
+ * presets with and without auto pinyin, the sibling secondary file when there
+ * is one, and `--section-preset` for song 1 and song 2):
  *
  * - the CLI path (`generateWorkflow`): report (ok, rendered, summary, sections,
  *   lineMappings, diagnostic codes), the preview config and overflow inputs
  *   handed to the overflow detector, and every part of the written PPTX;
  * - the web path (`generatePreviewConfig` and `createPptInstance` after the
- *   same preprocessing as `generatePpt`): preview config, line mappings,
- *   sections info and every part of the PPTX.
+ *   same preprocessing as `generatePpt`): preview config, line mappings and
+ *   the mapper's answers to the editor's queries, sections info, every part of
+ *   the PPTX, and every part of each per-song file (separateSectionsToFiles).
  *
  * Nothing is rendered in a browser; the overflow detector is a stub that only
  * records its inputs.
  *
  *   npx tsx scripts/layout-compare.ts --base ../planner-base --shelf ~/Projects/lyrics-shelf
- *   npx tsx scripts/layout-compare.ts --base ../planner-base --only "version-3/2026" --full
+ *   npx tsx scripts/layout-compare.ts --base ../planner-base --shelf ... --only "version-3/2026" --full
  *
  * `--only` keeps files whose shelf path contains the text. `--full` keeps long
  * entries (slide XML) in full instead of as a hash, to see what differs.
- * `--keep` keeps the digests (JSON lines) in the temp directory.
+ * `--keep` keeps the digests (JSON lines) in the temp directory. `--jobs N`
+ * (default 3) digests each checkout in N processes. The shelf is `--shelf` or
+ * the KHEN_LYRICS_SHELF environment variable.
  *
  * `--base` and `--head` default to this checkout, so running with neither
  * compares this checkout with itself (a determinism check). Exit code 1 when
@@ -33,7 +38,7 @@
  */
 import { spawn } from "child_process";
 import { createHash } from "crypto";
-import { createWriteStream, existsSync, readdirSync, statSync } from "fs";
+import { createWriteStream, existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { createRequire } from "module";
 import os from "os";
@@ -46,6 +51,8 @@ type Combination = {
   autoPinyin: boolean;
   preset: string;
   presetExport: string;
+  /** `--section-preset` values; only the CLI path supports them. */
+  sectionPresets: string[];
 };
 
 const PRESETS = [
@@ -91,10 +98,22 @@ function listCombinations(shelf: string, repo: string, only?: string): Combinati
       const sibling = SECONDARY_SUFFIXES.map((suffix) =>
         main.replace(/\.txt$/, suffix),
       ).find((candidate) => main.endsWith(".txt") && existsSync(candidate));
+      // Only to skip --section-preset runs that cannot match a song; a wrong
+      // count adds or skips a combination, it does not change a comparison.
+      const songCount = (readFileSync(main, "utf-8").match(/^---- /gm) ?? []).length;
       for (const preset of PRESETS) {
-        const modes: Array<{ label: string; secondary?: string; autoPinyin: boolean }> =
-          [{ label: preset.chinese ? "pinyin" : "plain", autoPinyin: preset.chinese }];
+        type Mode = { label: string; secondary?: string; autoPinyin: boolean; sectionPresets?: string[] };
+        const modes: Mode[] = [
+          { label: preset.chinese ? "pinyin" : "plain", autoPinyin: preset.chinese },
+        ];
+        if (preset.chinese) modes.push({ label: "no-pinyin", autoPinyin: false });
         if (sibling) modes.push({ label: "secondary", secondary: sibling, autoPinyin: false });
+        if (songCount >= 1) {
+          modes.push({ label: "song1-live", autoPinyin: preset.chinese, sectionPresets: ["1=Default Live Chinese"] });
+        }
+        if (songCount >= 2) {
+          modes.push({ label: "song2-onsite-en", autoPinyin: preset.chinese, sectionPresets: ["2=Default Onsite English"] });
+        }
         for (const mode of modes) {
           combinations.push({
             key: `${rel} | ${preset.name} | ${mode.label}`,
@@ -103,6 +122,7 @@ function listCombinations(shelf: string, repo: string, only?: string): Combinati
             autoPinyin: mode.autoPinyin,
             preset: preset.name,
             presetExport: preset.exportName,
+            sectionPresets: mode.sectionPresets ?? [],
           });
         }
       }
@@ -178,8 +198,7 @@ async function runDigest(combinationsPath: string, outPath: string, full: boolea
 
   // Same order as loadRuntimeModules in scripts/cli/workflow.ts.
   await load("lib/constant/ppt-generator.ts");
-  const { parseLyrics } = await load("lib/lyrics/index.ts");
-  void parseLyrics;
+  await load("lib/lyrics/index.ts");
   const { createPptInstance } = await load("lib/utils/ppt-generator/ppt-generation.ts");
   const { generatePreviewConfig } = await load("lib/utils/ppt-generator/ppt-preview.ts");
   const { getPinyin } = await load("lib/utils/pinyin.ts");
@@ -222,7 +241,7 @@ async function runDigest(combinationsPath: string, outPath: string, full: boolea
           preset: combo.preset,
           output: outputDir,
           filename: "out",
-          sectionPresets: [],
+          sectionPresets: combo.sectionPresets,
           textOverflowDetector: async (input: any) => {
             detectorInput = input;
             return { warnings: [], overflowSlideIndices: [] };
@@ -266,7 +285,8 @@ async function runDigest(combinationsPath: string, outPath: string, full: boolea
         out.push(`cli ${errorText(error)}`);
       }
 
-      // Web path.
+      // Web path. The web app has no --section-preset, so those runs are CLI only.
+      if (combo.sectionPresets.length === 0) {
       try {
         const mainText = await readFile(combo.main, "utf-8");
         const secondaryText = combo.secondary
@@ -290,6 +310,19 @@ async function runDigest(combinationsPath: string, outPath: string, full: boolea
               .getAllMappings()
               .map((m: unknown) => `web.lineMapping ${JSON.stringify(canonical(m))}`),
           );
+          // What the editor asks the mapper (scroll to slide, highlight lines).
+          const lineCount = mainText.split("\n").length + 2;
+          const closest: unknown[] = [];
+          const ids: unknown[] = [];
+          for (let line = -1; line < lineCount; line++) {
+            closest.push(lineMapper.getClosestSlideForLine(line));
+            ids.push(lineMapper.getSlideIdForLine(line));
+          }
+          out.push(`web.mapper.closest ${JSON.stringify(closest)}`, `web.mapper.ids ${JSON.stringify(ids)}`);
+          for (let slide = 0; slide <= (preview?.slides?.length ?? 0) + 1; slide++) {
+            const lines = lineMapper.getLinesForSlide(slide).map((m: { lineNumber: number }) => m.lineNumber);
+            out.push(`web.mapper.linesForSlide ${slide} ${JSON.stringify(lines)}`);
+          }
         } catch (error) {
           out.push(`web.preview ${errorText(error)}`);
         }
@@ -305,11 +338,35 @@ async function runDigest(combinationsPath: string, outPath: string, full: boolea
           out.push(`web.sectionsInfo ${JSON.stringify(canonical(sectionsInfo))}`);
           const buffer = await pres.write({ outputType: "nodebuffer" });
           out.push(...(await digestPptx(JSZip, buffer)).map((p) => `web.pptx ${p}`));
+
+          // One file per song (generatePpt with separateSectionsToFiles).
+          const primary = removeLinesNotRendered(mainText).split("\n");
+          const secondary = removeLinesNotRendered(secondaryText).split("\n");
+          for (const song of sectionsInfo) {
+            const songLines = (lines: string[]) =>
+              lines
+                .filter((_line, i) => i >= song.startLineIndex && i <= song.endLineIndex)
+                .join("\n");
+            try {
+              const songDeck = await createPptInstance({
+                settingValues: merged,
+                primaryLyric: songLines(primary),
+                secondaryLyric: songLines(secondary),
+              });
+              const songBuffer = await songDeck.pres.write({ outputType: "nodebuffer" });
+              out.push(
+                ...(await digestPptx(JSZip, songBuffer)).map((p) => `web.songFile ${song.sectionName} ${p}`),
+              );
+            } catch (error) {
+              out.push(`web.songFile ${errorText(error)}`);
+            }
+          }
         } catch (error) {
           out.push(`web.pptx ${errorText(error)}`);
         }
       } catch (error) {
         out.push(`web ${errorText(error)}`);
+      }
       }
 
       stream.write(`${JSON.stringify({ key: combo.key, out: out.map(compact) })}\n`);
@@ -386,9 +443,11 @@ async function main() {
   const here = path.resolve(__dirname, "..");
   const base = path.resolve(option("--base") ?? here);
   const head = path.resolve(option("--head") ?? here);
-  const shelf = path.resolve(
-    option("--shelf") ?? path.join(os.homedir(), "Projects", "lyrics-shelf"),
-  );
+  const shelfOption = option("--shelf") ?? process.env.KHEN_LYRICS_SHELF;
+  if (!shelfOption) {
+    throw new Error("Pass --shelf <lyrics-shelf checkout> or set KHEN_LYRICS_SHELF.");
+  }
+  const shelf = path.resolve(shelfOption);
   const combinations = listCombinations(shelf, here, option("--only"));
   const files = new Set(combinations.map((c) => c.main)).size;
   console.log(
@@ -396,24 +455,37 @@ async function main() {
   );
 
   const tmp = await mkdtemp(path.join(os.tmpdir(), "khen-layout-compare-"));
-  const combinationsPath = path.join(tmp, "combinations.json");
-  await writeFile(combinationsPath, JSON.stringify(combinations));
-  const baseOut = path.join(tmp, "base.jsonl");
-  const headOut = path.join(tmp, "head.jsonl");
   const fullFlag = args.includes("--full") ? ["--full"] : [];
+  // Each checkout is digested by `--jobs` processes, each with a share of the combinations.
+  const jobs = Math.max(1, Number(option("--jobs") ?? 3));
+  const chunks = Array.from({ length: jobs }, (_, job) =>
+    combinations.filter((_c, index) => index % jobs === job),
+  );
   const started = Date.now();
-  await Promise.all([
-    runChild(base, ["--digest", combinationsPath, baseOut, ...fullFlag]),
-    runChild(head, ["--digest", combinationsPath, headOut, ...fullFlag]),
-  ]);
+  const outputs = { base: [] as string[], head: [] as string[] };
+  await Promise.all(
+    chunks.flatMap((chunk, job) => {
+      const combinationsPath = path.join(tmp, `combinations-${job}.json`);
+      const written = writeFile(combinationsPath, JSON.stringify(chunk));
+      return (["base", "head"] as const).map(async (side) => {
+        await written;
+        const out = path.join(tmp, `${side}-${job}.jsonl`);
+        outputs[side].push(out);
+        await runChild(side === "base" ? base : head, ["--digest", combinationsPath, out, ...fullFlag]);
+      });
+    }),
+  );
 
-  const baseResults = await readDigest(baseOut);
-  const headResults = await readDigest(headOut);
+  const readAll = async (files: string[]) =>
+    Object.assign({}, ...(await Promise.all(files.map(readDigest)))) as Record<string, string[]>;
+  const baseResults = await readAll(outputs.base);
+  const headResults = await readAll(outputs.head);
   const differing = combinations.filter(
     (c) => JSON.stringify(baseResults[c.key]) !== JSON.stringify(headResults[c.key]),
   );
+  // Error entries are "<path> ERROR <message>", where <path> is cli, web, web.preview, ...
   const failing = combinations.filter((c) =>
-    baseResults[c.key]?.some((line) => line.includes(" ERROR ")),
+    baseResults[c.key]?.some((line) => /^[\w.]+ ERROR /.test(line)),
   );
 
   const blocked = combinations.filter((c) =>
