@@ -9,10 +9,10 @@
  *
  * How pagination works: a slide has `linesPerSlide` line slots
  * (`lineCountPerTextbox × textboxCountPerContentPerSlide`); textbox N holds
- * slots [(N-1)·L, N·L). The planner walks the lines with a slot cursor (see
- * "Cursor" below). A run of lyric lines (at most one textbox worth) is placed
- * at the cursor and moves it forward; markers move the cursor to the start of
- * the next slide. A run that finds the cursor at a slide start starts a slide.
+ * slots [(N-1)·L, N·L). The planner walks the lines keeping `slot`, the next
+ * free slot on the current slide. A run of lyric lines (at most one textbox
+ * worth) is placed at that slot and moves it forward; markers end the slide.
+ * A run that finds the slot at 0 starts a slide.
  *
  * To add a marker: give it a kind in `lib/lyrics/syntax.ts`, map it in
  * `layoutKindOf` below, and handle it in `SlidePlanner.planLine`.
@@ -87,7 +87,7 @@ export type SlidePlan = {
 export type NewSlideReason =
   /** The first lyric line of the deck. */
   | "first-slide"
-  /** The cursor was at a slide start: the previous slide is full or a marker ended it. */
+  /** The previous slide is full, or a marker ended it. */
   | "previous-slide-ended"
   /** A `# Title` line: a slide of its own. */
   | "cover"
@@ -248,8 +248,11 @@ class SlidePlanner {
     songs: [],
   };
 
-  /** Line slots used; see "Cursor" below. */
-  private cursor = 0;
+  /**
+   * The next free line slot on the current slide, from 0 to linesPerSlide - 1.
+   * 0 means the next lyric line starts a new slide.
+   */
+  private slot = 0;
   private songCount = 0;
   private currentSectionName: string | undefined;
   /** Numbers used for automatic section numbering: `songNumber.sectionNumber`. */
@@ -294,7 +297,6 @@ class SlidePlanner {
     const songSettings = this.getSongSettings();
     const overridePart = this.advanceSlideOverride(kind);
     const settings = this.getLineSettings(overridePart, songSettings);
-    const { layout } = settings;
 
     switch (kind) {
       case "song":
@@ -302,7 +304,7 @@ class SlidePlanner {
         return 1;
 
       case "section":
-        this.startSection(index, line, layout);
+        this.startSection(index, line);
         return 1;
 
       case "cover":
@@ -318,13 +320,12 @@ class SlidePlanner {
         // before the empty one. Fix: call addLine after startSlide.
         this.addLine(index, "empty_slide");
         this.startSlide("empty-slide-marker", settings.resolved, true);
-        this.moveToNextSlideStart(layout);
-        this.useUpEmptySlide(layout);
+        this.slot = 0;
         return 1;
 
       case "slideBreak":
         this.addLine(index, "fill_slide");
-        this.moveToNextSlideStart(layout);
+        this.slot = 0;
         return 1;
 
       case "slideOverride": {
@@ -338,9 +339,7 @@ class SlidePlanner {
         // advanceSlideOverride start a waiting override only at a lyric line
         // at slot 0 (or a cover), so that it styles the slide after the
         // current one.
-        if (this.slotOnSlide(layout) !== 0) {
-          this.moveToNextSlideStart(layout);
-        }
+        this.slot = 0;
         this.addLine(index, "slide_override");
         return 1;
       }
@@ -403,15 +402,9 @@ class SlidePlanner {
   // ends at the next cover or lyric line that starts a slide, at the next
   // override line and at a song line. Only waitWithSlideOverride,
   // advanceSlideOverride and startSong change it.
-  //
-  // The cursor is set to 0 where the override's slide starts and where it
-  // ends: both are slide starts, and the slide size changes there.
   // --------------------------------------------------------------------------
 
   private waitWithSlideOverride(override: SlideOverride) {
-    if (this.slideOverride?.state === "styling") {
-      this.cursor = 0;
-    }
     this.slideOverride = { state: "waiting", override };
   }
 
@@ -429,17 +422,16 @@ class SlidePlanner {
         state: "styling",
         settings: this.resolveSlideOverride(current.override),
       };
-      this.cursor = 0;
+      this.slot = 0;
       return "styled";
     }
 
     if (current?.state === "styling") {
       if (kind !== "song") {
         if (!isContent) return "inside";
-        if (this.slotOnSlide(current.settings.config) !== 0) return "styled";
+        if (this.slot !== 0) return "styled";
       }
       this.slideOverride = null;
-      this.cursor = 0;
     }
     return "none";
   }
@@ -480,8 +472,7 @@ class SlidePlanner {
     this.finishSong(index - 1);
     this.currentSong = { sectionName: title, startLineIndex: index, endLineIndex: -1 };
     this.addSection("song", index, title);
-    // The song's first lyric line starts a slide, in the song's slide size.
-    this.cursor = 0;
+    this.slot = 0;
   }
 
   /** Records the song being read, when it has a name, as ending at `lastLineIndex`. */
@@ -491,10 +482,10 @@ class SlidePlanner {
     }
   }
 
-  private startSection(index: number, line: PlannerLine, layout: LineSettings["layout"]) {
+  private startSection(index: number, line: PlannerLine) {
     const title = this.numberSection("section", line.text);
     this.addSection("section", index, title);
-    this.moveToNextSlideStart(layout);
+    this.slot = 0;
   }
 
   /** Applies automatic numbering ("2. Song", "2.1 Verse") and returns the title. */
@@ -536,7 +527,7 @@ class SlidePlanner {
     this.startSlide("cover", settings.resolved, this.lines[index].text === "");
     this.addTextbox([index], 0, settings, true);
     this.addLine(index, "cover");
-    this.moveToNextSlideStart(settings.layout);
+    this.slot = 0;
   }
 
   /**
@@ -557,7 +548,7 @@ class SlidePlanner {
       }
     }
 
-    const slot = this.slotOnSlide(layout);
+    const { slot } = this;
     const isEmpty = this.lines[index].text === "";
     if (this.result.slides.length === 0) {
       this.startSlide("first-slide", settings.resolved, isEmpty);
@@ -572,7 +563,7 @@ class SlidePlanner {
       this.addLine(lineIndex, role);
     }
 
-    this.cursor += run.length;
+    this.slot = slot + run.length === layout.totalLineCountPerSlide ? 0 : slot + run.length;
     return lastIndex - index + 1;
   }
 
@@ -629,34 +620,5 @@ class SlidePlanner {
       slideNumber: this.result.slides.length,
       sectionName: this.currentSectionName,
     });
-  }
-
-  // --------------------------------------------------------------------------
-  // Cursor
-  //
-  // `cursor` counts line slots. Invariant: `cursor % linesPerSlide` is the
-  // slot on the current slide (0: the next lyric line starts a slide), for the
-  // `linesPerSlide` the current slide was started with. `linesPerSlide`
-  // changes only at a song header and where a slide override's slide starts
-  // and ends, and the cursor is set to 0 at each of them.
-  // --------------------------------------------------------------------------
-
-  /** Position of the cursor on the current slide, 0 at a slide start. */
-  private slotOnSlide(layout: LineSettings["layout"]): number {
-    return this.cursor % layout.totalLineCountPerSlide;
-  }
-
-  /**
-   * Moves the cursor to the start of the next slide, so the next lyric line
-   * starts a slide. Already at a slide start it still moves a whole slide,
-   * which changes nothing visible.
-   */
-  private moveToNextSlideStart(layout: LineSettings["layout"]) {
-    this.cursor += layout.totalLineCountPerSlide - this.slotOnSlide(layout);
-  }
-
-  /** After `***`: the empty slide uses up one slide's worth of slots. */
-  private useUpEmptySlide(layout: LineSettings["layout"]) {
-    this.cursor += layout.totalLineCountPerSlide;
   }
 }
