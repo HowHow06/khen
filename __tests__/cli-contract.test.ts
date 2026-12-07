@@ -396,7 +396,8 @@ describe("overflow warnings", () => {
     await analyzeWorkflow(
       await options(HARBOR, { textOverflowDetector: wrapWarningOn(4, calls) }),
     );
-    expect(calls).toHaveLength(1);
+    // Later calls measure candidate font sizes (wrapOnly) for fontSuggestions.
+    expect(calls.filter((call) => !call.wrapOnly)).toHaveLength(1);
     expect(calls[0].mainLines).toEqual([
       "---- Harbor",
       "# Harbor",
@@ -453,11 +454,11 @@ describe("overflow warnings", () => {
     ).toEqual([
       {
         code: "TEXT_WRAP",
-        fix: "Lower the font size or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+        fix: "Lower the font size (fontSuggestions gives the largest size that fits) or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
       },
       {
         code: "TEXT_NEAR_BOUNDARY",
-        fix: "Lower the font size or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+        fix: "Lower the font size (fontSuggestions gives the largest size that fits) or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
       },
     ]);
   });
@@ -735,6 +736,7 @@ describe("summarizeReport", () => {
       [
         "acknowledged",
         "errors",
+        "fontSuggestions",
         "notes",
         "ok",
         "outputs",

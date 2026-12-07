@@ -1,5 +1,5 @@
 import { execFile } from "child_process";
-import { mkdir, readFile, stat } from "fs/promises";
+import { mkdir, readFile, stat, writeFile } from "fs/promises";
 import path from "path";
 import { promisify } from "util";
 import { inflateSync } from "zlib";
@@ -645,6 +645,138 @@ async function runPreviewSlidesSmoke() {
   }
 }
 
+type FontSuggestion = {
+  song: number;
+  file: string;
+  setting: string;
+  slideOverrideLine?: number;
+  currentSize: number;
+  fitSize: number | null;
+  slides: number[];
+};
+
+const fontWarnings = (report: CliReport) =>
+  (report.warnings ?? []).filter((warning) =>
+    OVERFLOW_CODES.includes(warning.code),
+  );
+
+/**
+ * fontSuggestions must agree with a real run: the lyrics with the suggested
+ * size on the song's settings line give no TEXT_WRAP / TEXT_NEAR_BOUNDARY,
+ * and one point more still does.
+ */
+const FONT_SUGGESTION_CASES: Array<{
+  name: string;
+  main: string;
+  preset: string;
+  expected: Omit<FontSuggestion, "fitSize" | "slides">;
+  /** The lyrics with `size` written as the analyze summary tells the agent to. */
+  withSize: (size: number) => string;
+}> = [
+  {
+    // Pinyin near the edge of the live lyric bar; shares its slide with a
+    // second line. The song has no settings line yet.
+    name: "near-boundary-pinyin-spacing",
+    main: "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+    preset: "Default Live Chinese",
+    expected: {
+      song: 1,
+      file: "secondary",
+      setting: "content.secondary.text.fontSize",
+      currentSize: 18,
+    },
+    withSize: (size) =>
+      [
+        '{"general":{"useDifferentSettingForEachSection":true}}',
+        "---- 我们欢迎君王降临",
+        `{"general":{"useMainSectionSettings":false,"presetChosen":"liveChinesePreset"},"content":{"secondary":{"text":{"fontSize":${size}}}}}`,
+        "# 我们欢迎君王降临 ## We Long to Meet",
+        "--- Chorus",
+        "我们欢迎 君王降临 渴望看见 祢的彰显",
+        "呼求祢来翻转 震动这土地",
+        "***",
+      ].join("\n"),
+  },
+  {
+    // An English line that wraps as the second line of a slide; the song
+    // already has a settings line with the English preset.
+    name: "wrap-merged-line",
+    main: "__tests__/fixtures/cli/wrap-merged-line.txt",
+    preset: "Default Onsite Chinese",
+    expected: {
+      song: 1,
+      file: "main",
+      setting: "content.main.text.fontSize",
+      currentSize: 44,
+    },
+    withSize: (size) =>
+      [
+        '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}',
+        "---- Breath",
+        `{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"},"content":{"main":{"text":{"fontSize":${size}}}}}`,
+        "# Breath",
+        "--- Bridge",
+        "All the earth will shout Your praise",
+        "Our hearts will cry these bones will sing",
+        "Great are You Lord",
+        "***",
+      ].join("\n"),
+  },
+];
+
+async function runFontSuggestionSmoke() {
+  for (const {
+    name,
+    main,
+    preset,
+    expected,
+    withSize,
+  } of FONT_SUGGESTION_CASES) {
+    const analyze = async (mainPath: string, label: string) => {
+      const reportPath = path.join(outputDir, `font-${name}-${label}.json`);
+      await runCli([
+        "analyze",
+        "--main",
+        mainPath,
+        "--preset",
+        preset,
+        "--auto-pinyin",
+        "--report",
+        reportPath,
+      ]);
+      return readJson<CliReport & { fontSuggestions?: FontSuggestion[] }>(
+        reportPath,
+      );
+    };
+
+    const report = await analyze(main, "original");
+    const suggestions = report.fontSuggestions ?? [];
+    const suggestion = suggestions[0];
+    assert(
+      suggestions.length === 1 &&
+        Object.entries(expected).every(
+          ([key, value]) => suggestion[key as keyof FontSuggestion] === value,
+        ) &&
+        typeof suggestion.fitSize === "number",
+      `${name}: expected one font suggestion like ${JSON.stringify(expected)} with a fitSize, got ${JSON.stringify(suggestions)}`,
+    );
+    const fitSize = suggestion.fitSize as number;
+
+    for (const [size, shouldWarn] of [
+      [fitSize, false],
+      [fitSize + 1, true],
+    ] as const) {
+      const mainPath = path.join(outputDir, `font-${name}-${size}.txt`);
+      await writeFile(mainPath, withSize(size));
+      const rerun = await analyze(mainPath, String(size));
+      assert(
+        fontWarnings(rerun).length > 0 === shouldWarn,
+        `${name}: at ${size}pt (fitSize ${fitSize}) expected ${shouldWarn ? "a" : "no"} TEXT_WRAP / TEXT_NEAR_BOUNDARY, got ${JSON.stringify(fontWarnings(rerun))}`,
+      );
+    }
+  }
+}
+
 async function runBatchSmoke() {
   const reportPath = path.join(outputDir, "batch-report.json");
   const previewPath = path.join(outputDir, "batch-preview.png");
@@ -716,6 +848,7 @@ async function main() {
   await runPinyinSpacingNearBoundarySmoke();
   await runHintingIndependentWidthSmoke();
   await runPreviewSlidesSmoke();
+  await runFontSuggestionSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

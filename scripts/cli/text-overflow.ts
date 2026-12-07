@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import type { Page } from "playwright";
 import { CONTENT_BOUNDS_WARNING_THRESHOLD } from "../../lib/constant/content-bounds";
 import type { InternalPresentation } from "../../lib/react-pptx-preview/normalizer";
 import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
@@ -28,6 +29,8 @@ type DetectTextOverflowOptions = {
   contentWidthPxBySlideIdx?: (number | null)[];
   /** The preset each slide (0-based) is laid out with, for the TEXT_OVERLAP cover suggestion. */
   presetIdBySlideIdx?: Array<string | null | undefined>;
+  /** Only TEXT_WRAP and TEXT_NEAR_BOUNDARY: no overlap check, no font notes. */
+  wrapOnly?: boolean;
 };
 
 type BrowserDetectionResult = {
@@ -559,87 +562,122 @@ async function measuringPageHtml(): Promise<{
   };
 }
 
-export async function detectTextOverflowWarnings({
-  previewConfig,
-  lineMappings,
-  mainLines,
-  secondaryLines,
-  contentWidthPxBySlideIdx,
-  presetIdBySlideIdx,
-}: DetectTextOverflowOptions): Promise<BrowserDetectionResult> {
+/**
+ * A measuring page that stays open, so that several layouts of one deck (the
+ * font size search in workflow.ts) are measured without starting Chromium
+ * again. Close it when done.
+ */
+export async function openTextMeasurer(): Promise<{
+  detect: (
+    options: DetectTextOverflowOptions,
+  ) => Promise<BrowserDetectionResult>;
+  close: () => Promise<void>;
+}> {
   const { html, missingFonts } = await measuringPageHtml();
   // Without this, Chromium on Linux hints glyphs and text comes out up to
   // 1.6% wider or narrower than on macOS and in PowerPoint.
   const browser = await chromium.launch({
     args: ["--font-render-hinting=none"],
   });
-
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "domcontentloaded" });
+    return {
+      detect: (options) => detectInPage(page, missingFonts, options),
+      close: () => browser.close(),
+    };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+}
 
-    const helperInput = JSON.stringify({
-      layout: previewConfig.layout,
-      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-      pointsToInches: POINTS_TO_INCHES,
-    });
-    await page.evaluate(
-      `(async () => {
-        window.khenMeasure = (${browserHelpers})(${helperInput});
-        await window.khenMeasure.loadFonts(${JSON.stringify(previewConfig.slides)});
-      })()`,
-    );
+export async function detectTextOverflowWarnings(
+  options: DetectTextOverflowOptions,
+): Promise<BrowserDetectionResult> {
+  const measurer = await openTextMeasurer();
+  try {
+    return await measurer.detect(options);
+  } finally {
+    await measurer.close();
+  }
+}
 
-    const detectorInput = JSON.stringify({
+async function detectInPage(
+  page: Page,
+  missingFonts: string[],
+  {
+    previewConfig,
+    lineMappings,
+    mainLines,
+    secondaryLines,
+    contentWidthPxBySlideIdx,
+    presetIdBySlideIdx,
+    wrapOnly,
+  }: DetectTextOverflowOptions,
+): Promise<BrowserDetectionResult> {
+  const helperInput = JSON.stringify({
+    layout: previewConfig.layout,
+    measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+    pointsToInches: POINTS_TO_INCHES,
+  });
+  await page.evaluate(
+    `(async () => {
+      window.khenMeasure = (${browserHelpers})(${helperInput});
+      await window.khenMeasure.loadFonts(${JSON.stringify(previewConfig.slides)});
+    })()`,
+  );
+
+  const detectorInput = JSON.stringify({
+    previewConfig,
+    lineMappings,
+    mainLines,
+    secondaryLines,
+    measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+    // A "skipped" line is a lyric line merged onto the previous line's
+    // slide: it is on the slide and can wrap like any other.
+    reportableLineTypes: [LineType.NORMAL, LineType.SKIPPED, LineType.COVER],
+    contentWidthPxBySlideIdx,
+    contentBoundsThreshold: CONTENT_BOUNDS_WARNING_THRESHOLD,
+  });
+  const overflow = (await page.evaluate(
+    `(${browserDetector})(${detectorInput})`,
+  )) as BrowserDetectionResult;
+  if (wrapOnly) {
+    return overflow;
+  }
+
+  const overlapWarnings = await guardOverlapCheck(async () => {
+    const inkInput = JSON.stringify({
       previewConfig,
+      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
+      lineHeightPerLineSpacingMultiple: LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE,
+      minimumVisibleFontSizePt: MINIMUM_VISIBLE_FONT_SIZE_PT,
+    });
+    const slides = (await page.evaluate(
+      `(${browserInkCollector})(${inkInput})`,
+    )) as RenderedSlide[];
+    return buildTextOverlapWarnings({
+      slides,
       lineMappings,
       mainLines,
       secondaryLines,
-      measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-      // A "skipped" line is a lyric line merged onto the previous line's
-      // slide: it is on the slide and can wrap like any other.
-      reportableLineTypes: [LineType.NORMAL, LineType.SKIPPED, LineType.COVER],
-      contentWidthPxBySlideIdx,
-      contentBoundsThreshold: CONTENT_BOUNDS_WARNING_THRESHOLD,
+      presetIdBySlideIdx,
     });
-    const overflow = (await page.evaluate(
-      `(${browserDetector})(${detectorInput})`,
-    )) as BrowserDetectionResult;
+  });
 
-    const overlapWarnings = await guardOverlapCheck(async () => {
-      const inkInput = JSON.stringify({
-        previewConfig,
-        measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
-        lineHeightPerLineSpacingMultiple: LINE_HEIGHT_PER_LINE_SPACING_MULTIPLE,
-        minimumVisibleFontSizePt: MINIMUM_VISIBLE_FONT_SIZE_PT,
-      });
-      const slides = (await page.evaluate(
-        `(${browserInkCollector})(${inkInput})`,
-      )) as RenderedSlide[];
-      return buildTextOverlapWarnings({
-        slides,
-        lineMappings,
-        mainLines,
-        secondaryLines,
-        presetIdBySlideIdx,
-      });
-    });
-
-    return {
-      warnings: [
-        ...overflow.warnings,
-        ...overlapWarnings,
-        ...missingFonts.map((font) => ({
-          type: "info",
-          code: "TEXT_FONT_MISSING",
-          message: `The bundled font file ${font} could not be read, so text in that font was measured with a font installed on this machine. TEXT_WRAP, TEXT_NEAR_BOUNDARY and TEXT_OVERLAP may differ from the preview grid and from PowerPoint.`,
-          suggestion:
-            "Restore the file under public/fonts (it is part of the repository).",
-        })),
-      ],
-      overflowSlideIndices: overflow.overflowSlideIndices,
-    };
-  } finally {
-    await browser.close();
-  }
+  return {
+    warnings: [
+      ...overflow.warnings,
+      ...overlapWarnings,
+      ...missingFonts.map((font) => ({
+        type: "info",
+        code: "TEXT_FONT_MISSING",
+        message: `The bundled font file ${font} could not be read, so text in that font was measured with a font installed on this machine. TEXT_WRAP, TEXT_NEAR_BOUNDARY and TEXT_OVERLAP may differ from the preview grid and from PowerPoint.`,
+        suggestion:
+          "Restore the file under public/fonts (it is part of the repository).",
+      })),
+    ],
+    overflowSlideIndices: overflow.overflowSlideIndices,
+  };
 }

@@ -225,7 +225,7 @@ Summary printed by the `analyze` example above:
 }
 ```
 
-Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Segoe Print` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
+Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Segoe Print` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
 
 ## Presets
 
@@ -678,6 +678,7 @@ Top-level fields:
 | `summary`              | `mainLineCount`, `secondaryLineCount` (lines the generator sees, without settings and `@khen-*` lines), `songCount`, `subsectionCount`, `slideCount`, `hasCover`. |
 | `outputs`              | Paths written by the command: `pptx`, `previewGrid`, `report`.                                                                       |
 | `overflowSlideIndices` | Slide numbers where wrapped text was detected, in lyric, pinyin, translation, or cover text.                                        |
+| `fontSuggestions`      | For each song and setting with unaccepted `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` on lyric or secondary lines, the largest font size that clears them. See [Font Size Suggestions](#font-size-suggestions). Empty for `check`. |
 | `sections`             | One entry per song: `index`, `name`, `preset` (the preset the song was actually laid out with), `slideIndices`.                      |
 | `notes`                | `@khen-note` / `@khen-onsite-note` / `@khen-live-note` lines: `songIndex`, `songName`, `key`, `text`, `lineNumber`.                  |
 | `lineMappings`         | Each rendered line of the main file mapped to a slide: `lineNumber`, `slideIndex`, `lineType`, `sectionName`, `isSpecialLine`.       |
@@ -729,13 +730,44 @@ Agents should use `lineNumber`, `lineType`, `contentType`, `text`, and `sourceTe
 
 Text is measured in Chromium with the Microsoft YaHei and Ebrima files bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Segoe Print` on English covers, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
 
+### Font Size Suggestions
+
+When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyric or secondary lines (not covers) that no `@khen-allow` accepts, the same run also works out the largest whole-point font size at which those warnings are gone, and reports it in `fontSuggestions`, in the full report and in the summary. There is one entry per song, file and setting:
+
+```json
+"fontSuggestions": [
+  { "song": 1, "file": "secondary", "setting": "content.secondary.text.fontSize", "currentSize": 18, "fitSize": 17, "slides": [6, 9] },
+  { "song": 3, "file": "main", "setting": "content.main.text.fontSize", "currentSize": 44, "fitSize": 41, "slides": [15] }
+]
+```
+
+| Field               | Meaning                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `song`              | Song number (`---- ` lines counted from 1), as in `songs[].index`.                                        |
+| `file`              | `main` (lyrics) or `secondary` (pinyin or translation).                                                   |
+| `setting`           | The setting to change: `content.<file>.text.fontSize`, or `content.<file>.textbox.textboxN.textboxFontSize` when the lines are in a textbox with its own size. |
+| `slideOverrideLine` | Only when the lines are styled by a slide override: the line of that `{"$scope":"slide",...}` JSON. Put the setting there, not on the song's line. |
+| `currentSize`       | The size the lines are drawn at now, after deck, song, slide and textbox settings.                        |
+| `fitSize`           | The largest size at which none of that song's lines sized by this setting warns. `null` when nothing down to 10 points below `currentSize` clears them: split the line instead. |
+| `slides`            | The slides with the warnings.                                                                             |
+
+Without `slideOverrideLine`, write the size on the song's settings line, directly below its `---- ` line, keeping what is already there. For a song without one, add it with the song's preset (`songs[].preset`), and make sure the first line of the file sets `"useDifferentSettingForEachSection":true`:
+
+```text
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"liveChinesePreset"}}
+---- 我们欢迎君王降临
+{"general":{"useMainSectionSettings":false,"presetChosen":"liveChinesePreset"},"content":{"secondary":{"text":{"fontSize":17}}}}
+```
+
+The size is not estimated: each candidate size is written into a copy of the lyrics file in exactly this way, laid out and measured with the same check that gives the warnings, in the same browser. So `fitSize` clears the warnings when written into the file, and `fitSize + 1` does not. Candidate sizes are measured for all songs together, one point lower per round; a run with suggestions takes about 0.1 s longer per run on a laptop. Overlap (`TEXT_OVERLAP`) is not part of the search: rerun `analyze` after the change.
+
 ### Repair Loop For Agents
 
 When `warnings[]` contains `TEXT_WRAP`:
 
 1. Read `lineNumber`, `lineType`, `contentType`, `text`, and `sourceText`.
 2. Inspect the preview grid slide if `outputs.previewGrid` exists.
-3. If the wrap is visually bad, edit the source line by adding a manual line break.
+3. If the wrap is visually bad and the line should stay whole, set the size from `fontSuggestions`; otherwise edit the source line by adding a manual line break.
 4. For normal lyrics, split the long lyric line into two lyric lines.
 5. For cover text, split the title/subtitle in the cover source line, for example by inserting `\n` where the title should break.
 6. If the wrap looks fine, accept it with `@khen-allow: TEXT_WRAP -- reason` in that song.

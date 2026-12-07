@@ -26,6 +26,8 @@ scripts/
   cli/inline-overrides.ts      Key/value checks for inline JSON overrides; override-schema output
   cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY, and the
                                glyph ink rectangles for TEXT_OVERLAP
+  cli/font-fit.ts              fontSuggestions: which setting sizes a warned line, writing a size
+                               into the lyrics text, the one-point-per-round search
   cli/text-overlap.ts          TEXT_OVERLAP: which glyphs of two text boxes overlap (tolerance),
                                and the warning with its line number and suggestion
   cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*,
@@ -83,6 +85,16 @@ Then:
   that wrapped. A failure in the overlap stage becomes the info
   `TEXT_OVERLAP_SKIPPED`; an unreadable bundled font becomes
   `TEXT_FONT_MISSING`. `TEXT_OVERLAP` does not add to `overflowSlideIndices`.
+- With unaccepted `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` on lyric lines,
+  `suggestFontSizes` then fills `fontSuggestions`: `findFontTargets` groups
+  the warnings by the setting that sizes their text (song or slide override,
+  `text.fontSize` or the textbox's `textboxFontSize`, read from the plan's
+  textbox styles), and `searchFitSizes` lowers every group one point per
+  round. Each round `applyFontSizes` writes the sizes into a copy of the main
+  text the way the docs tell an agent to, and that copy goes through
+  `prepareLyrics`, layout and the wrap check again (`wrapOnly`, no overlap
+  stage) in the same measuring page (`openTextMeasurer`). Measuring the real
+  layout, not scaling, is what makes `fitSize` agree with a re-run.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
   A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
   earlier run wrote to the same path is left untouched.
@@ -219,7 +231,9 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`,
 `npm run type-check` and `npm test` on Node 22. Jest tests replace the
 Playwright overflow detector with a stub (`textOverflowDetector` option,
 `noOverflowDetector` in `__tests__/helpers/slide-digest.ts`), so they do not
-need a browser.
+need a browser. A stub that returns lyric-line warnings is called again, with
+`wrapOnly: true`, for each round of the font size search;
+`__tests__/cli-font-fit.test.ts` has a stub that warns by font size.
 
 CI then installs Playwright's `chromium-headless-shell` and runs
 `npm run test:cli` (about 30 seconds).
