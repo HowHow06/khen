@@ -145,15 +145,15 @@ Slides are made in three steps, the same for the web app and the CLI
 
 Pagination in the planner: a slide has `lineCountPerTextbox ×
 textboxCountPerContentPerSlide` line slots, textbox N holds the Nth group of
-`lineCountPerTextbox` slots. A cursor walks the lines. A run of lyric lines
-(at most one textbox worth; it stops at any other line) is placed at the
-cursor and moves it on; it starts a new slide when the cursor is at a slide
-start. Covers and `***` always start a slide; `**`, section lines and covers
-move the cursor to the next slide start; metadata lines do nothing. Slide
-overrides style the slide that starts at the next cover or lyric line, laid
-out with the override's counts. The cursor is a count of slots, read modulo
-the slide size; the comment at "Cursor" in `slide-planner.ts` says when that
-count and the slide size can disagree (they do in one quirk).
+`lineCountPerTextbox` slots. The planner keeps the next free slot on the
+current slide. A run of lyric lines (at most one textbox worth; metadata lines
+inside it take no slot, any other line ends it) is placed at that slot and
+moves it on; it starts a new slide when the slot is 0. Covers and `***` always
+start a slide; `**`, section lines, song lines, slide override lines and covers
+end the slide (slot 0); metadata lines do nothing. Slide overrides style the
+slide that starts at the next cover or lyric line, laid out with the
+override's counts. The slide size changes only where the slot is 0 (a song
+line, and where an override's slide starts and ends).
 
 To add a marker: give it a kind in `lib/lyrics/syntax.ts` (`classifyLyricLine`),
 map the kind in `layoutKindOf` in `slide-planner.ts`, handle it in
@@ -282,8 +282,9 @@ snapshotted, so a change shows there as a snapshot diff. In short:
   planner's lines.
 - `QUIRK_OVERRIDE_MID_SLIDE` (accepted behaviour): a slide override between
   two lines of a slide ends that slide, so the override starts with a fresh
-  slide. To change it: drop the move at the override line and let a waiting
-  override start only at a slide start.
+  slide. To change it: drop the reset at the override line, let a waiting
+  override start only at a cover or at a lyric line at a slide start, and drop
+  the reset where it starts.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 

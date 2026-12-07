@@ -335,10 +335,10 @@ class SlidePlanner {
         }
         // QUIRK_OVERRIDE_MID_SLIDE (accepted behaviour): an override between
         // two lines of a slide ends that slide, so the override starts with a
-        // fresh slide. To change it, drop this move, and make
-        // advanceSlideOverride start a waiting override only at a lyric line
-        // at slot 0 (or a cover), so that it styles the slide after the
-        // current one.
+        // fresh slide. To change it: drop this reset; in advanceSlideOverride
+        // start a waiting override only at a cover or at a lyric line at slot
+        // 0 (so it styles the slide after the current one), and drop the
+        // reset to slot 0 where it starts.
         this.slot = 0;
         this.addLine(index, "slide_override");
         return 1;
@@ -410,7 +410,8 @@ class SlidePlanner {
 
   /**
    * Moves the override lifecycle on for the line about to be planned, and
-   * says what the override does for it. Called once for every line.
+   * says what the override does for it. Called by planLine, so not for the
+   * metadata lines a lyric run takes in; they would not change the state.
    */
   private advanceSlideOverride(kind: LayoutKind): OverridePart {
     const isContent = kind === "cover" || kind === "lyric";
