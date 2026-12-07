@@ -590,6 +590,23 @@ describe("validateLyricsDocument", () => {
       });
     });
 
+    it("reports SLIDE_OVERRIDE_UNUSED for a slide override with no lyric or title line after it in its song", () => {
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", SLIDE_JSON, "---- B", "# B", "--- V", "la", SLIDE_JSON),
+      );
+      expect(diagnostics.filter((d) => d.code === "SLIDE_OVERRIDE_UNUSED")).toMatchObject([
+        { type: "warning", lineNumber: 5 },
+        { type: "warning", lineNumber: 10 },
+      ]);
+    });
+
+    it("does not report SLIDE_OVERRIDE_UNUSED when a lyric or title line follows in the song", () => {
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", SLIDE_JSON, "@note: x", "", "la", SLIDE_JSON, "# B"),
+      );
+      expect(diagnostics.map((d) => d.code)).not.toContain("SLIDE_OVERRIDE_UNUSED");
+    });
+
     it("reports SLIDE_OVERRIDE_MISPLACED for a slide override in the deck settings position", () => {
       const diagnostics = validate(text(SLIDE_JSON, "---- A"));
       expect(single(diagnostics, "SLIDE_OVERRIDE_MISPLACED")).toMatchObject({
