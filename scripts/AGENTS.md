@@ -150,10 +150,10 @@ textboxCountPerContentPerSlide` line slots, textbox N holds the Nth group of
 cursor and moves it on; it starts a new slide when the cursor is at a slide
 start. Covers and `***` always start a slide; `**`, section lines and covers
 move the cursor to the next slide start; metadata lines do nothing. Slide
-overrides style the slide that starts at the next cover or lyric line. The
-cursor is a count of slots, read modulo the slide size; the comment at
-"Cursor" in `slide-planner.ts` says when that count and the slide size can
-disagree (they do in two quirks).
+overrides style the slide that starts at the next cover or lyric line, laid
+out with the override's counts. The cursor is a count of slots, read modulo
+the slide size; the comment at "Cursor" in `slide-planner.ts` says when that
+count and the slide size can disagree (they do in one quirk).
 
 To add a marker: give it a kind in `lib/lyrics/syntax.ts` (`classifyLyricLine`),
 map the kind in `layoutKindOf` in `slide-planner.ts`, handle it in
@@ -284,12 +284,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   ends that slide, so the override starts with a fresh slide. Fix: drop the
   move at the override line and let a waiting override start only at a slide
   start.
-- `QUIRK_OVERRIDE_LINE_COUNTS`: an override that changes `lineCountPerTextbox`
-  or `textboxCountPerContentPerSlide` applies the counts to its first line only,
-  which starts a slide only if the cursor happens to be at a slide start for
-  the override's size, so that slide and the ones after it are mis-paginated. Font, size and colour overrides are safe. Fix: start a slide
-  for the override, lay out its whole slide with its counts, and re-align the
-  cursor to the song's slide size when it ends.
 - `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
   is. After a slide size change, the next lines can be drawn at the same
   textbox position, on top of the ones before, and the slide may never fill,

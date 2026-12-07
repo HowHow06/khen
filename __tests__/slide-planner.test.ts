@@ -374,12 +374,8 @@ describe("planSlides", () => {
       expect(fontSizes(result)).toEqual([[52, 52], [base]]);
     });
 
-    it("QUIRK_OVERRIDE_LINE_COUNTS: an override that changes the line count mis-paginates", () => {
-      // Onsite Chinese: 2 slots per slide. The override makes 3 lines per
-      // textbox (6 slots) for its first line only: the cursor is at slot 4
-      // of 6, so the run joins the current slide in textbox 2 and holds 3
-      // lines; the next line is back at 2 slots per slide, at slot 1, so it
-      // also lands in textbox 2 of that slide.
+    it("an override that changes the line count lays out its whole slide with it", () => {
+      // Onsite Chinese: 2 textboxes x 1 line. The override makes 2 x 3.
       const result = plan(
         onsiteChinesePreset,
         [
@@ -390,9 +386,13 @@ describe("planSlides", () => {
           '{"$scope":"slide","general":{"lineCountPerTextbox":3}}',
           "四",
           "五",
+          "@note: x",
           "六",
           "七",
+          "**",
           "八",
+          "九",
+          "十",
         ].join("\n"),
       );
       expect(
@@ -402,12 +402,38 @@ describe("planSlides", () => {
           [1, "一"],
           [2, "二"],
         ],
+        [[1, "三"]],
         [
-          [1, "三"],
-          [2, "四|五|六"],
+          [1, "四|五|六"],
           [2, "七"],
         ],
-        [[1, "八"]],
+        [
+          [1, "八"],
+          [2, "九"],
+        ],
+        [[1, "十"]],
+      ]);
+    });
+
+    it("an override that shrinks the slide ends with its slide", () => {
+      // Onsite English: 1 textbox x 2 lines. The override makes 1 x 1.
+      const result = plan(
+        onsiteEnglishPreset,
+        [
+          "---- Song",
+          "a",
+          '{"$scope":"slide","general":{"lineCountPerTextbox":1}}',
+          "b",
+          "c",
+          "d",
+          "e",
+        ].join("\n"),
+      );
+      expect(slides(result).map((slide) => slide.boxes.map((box) => [box[0], box[1]]))).toEqual([
+        [[1, "a"]],
+        [[1, "b"]],
+        [[1, "c|d"]],
+        [[1, "e"]],
       ]);
     });
   });

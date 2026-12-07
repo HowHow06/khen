@@ -227,8 +227,12 @@ function resolve(config: DerivedPptConfig): ResolvedSettings {
   };
 }
 
-/** What a slide override does for the line being planned. */
-type OverridePart = "none" | "first-line" | "rest-of-slide";
+/**
+ * What a slide override does for the line being planned: nothing, style it
+ * (a cover or lyric line on the override's slide), or only lay it out with
+ * the override's counts (another line inside the override's slide).
+ */
+type OverridePart = "none" | "styled" | "inside";
 
 class SlidePlanner {
   private readonly lines: PlannerLine[];
@@ -293,7 +297,7 @@ class SlidePlanner {
     const line = this.lines[index];
     const kind = layoutKindOf(line);
     const songSettings = this.getSongSettings();
-    const overridePart = this.advanceSlideOverride(kind, songSettings);
+    const overridePart = this.advanceSlideOverride(kind);
     const settings = this.getLineSettings(overridePart, songSettings);
     const { layout } = settings;
 
@@ -387,11 +391,10 @@ class SlidePlanner {
     switch (part) {
       case "none":
         return { layout: song.config, resolved: song };
-      case "first-line":
-        // QUIRK_OVERRIDE_LINE_COUNTS: see advanceSlideOverride.
+      case "styled":
         return { layout: override.config, resolved: override };
-      case "rest-of-slide":
-        return { layout: song.config, resolved: override };
+      case "inside":
+        return { layout: override.config, resolved: song };
     }
   }
 
@@ -399,13 +402,20 @@ class SlidePlanner {
   // Slide overrides
   //
   // Lifecycle: an override line puts the override in "waiting"; the next
-  // cover or lyric line starts it ("styling"), and it styles the cover and
-  // lyric lines that follow on the same slide; it ends at the next cover or
-  // lyric line that starts a slide, and at a song line. Only waitWithSlideOverride,
+  // cover or lyric line starts it ("styling") on a new slide, which is laid
+  // out with the override's counts and styles its cover and lyric lines. It
+  // ends at the next cover or lyric line that starts a slide, at the next
+  // override line and at a song line. Only waitWithSlideOverride,
   // advanceSlideOverride and startSong change it.
+  //
+  // The cursor is set to 0 where the override's slide starts and where it
+  // ends: both are slide starts, and the slide size changes there.
   // --------------------------------------------------------------------------
 
   private waitWithSlideOverride(override: SlideOverride) {
+    if (this.slideOverride?.state === "styling") {
+      this.cursor = 0;
+    }
     this.slideOverride = { state: "waiting", override };
   }
 
@@ -413,7 +423,7 @@ class SlidePlanner {
    * Moves the override lifecycle on for the line about to be planned, and
    * says what the override does for it. Called once for every line.
    */
-  private advanceSlideOverride(kind: LayoutKind, song: ResolvedSettings): OverridePart {
+  private advanceSlideOverride(kind: LayoutKind): OverridePart {
     const isContent = kind === "cover" || kind === "lyric";
     const current = this.slideOverride;
 
@@ -423,23 +433,17 @@ class SlidePlanner {
         state: "styling",
         settings: this.resolveSlideOverride(current.override),
       };
-      // QUIRK_OVERRIDE_LINE_COUNTS: only this first line is laid out with the
-      // override's line and textbox counts (getLineSettings); the cursor is
-      // read modulo the override's slide size without starting a slide, and
-      // the rest of the slide uses the song's counts. An override that
-      // changes `lineCountPerTextbox` or `textboxCountPerContentPerSlide`
-      // therefore mis-paginates. Fix, all together: start a new slide for the
-      // first line (placeLyricRun/placeCover); lay out "rest-of-slide" lines
-      // with the override's counts (getLineSettings) and test the slide end
-      // below with them; and when the override ends, move the cursor to a
-      // slide start for the song's size.
-      return "first-line";
+      this.cursor = 0;
+      return "styled";
     }
 
     if (current?.state === "styling") {
-      if (!isContent) return "none";
-      if (this.slotOnSlide(song.config) !== 0) return "rest-of-slide";
+      if (kind !== "song") {
+        if (!isContent) return "inside";
+        if (this.slotOnSlide(current.settings.config) !== 0) return "styled";
+      }
       this.slideOverride = null;
+      this.cursor = 0;
     }
     return "none";
   }
@@ -613,8 +617,7 @@ class SlidePlanner {
     }
     // QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a run is placed at the cursor even
     // when the cursor is inside a textbox, which happens after the slide size
-    // changed (QUIRK_SONG_START_CURSOR, QUIRK_OVERRIDE_LINE_COUNTS). It is
-    // then drawn at the same textbox position as the run before, on top of
+    // changed at a song line (QUIRK_SONG_START_CURSOR). It is then drawn at the same textbox position as the run before, on top of
     // it, and it can end past the slide's last slot, after which
     // `cursor % linesPerSlide` is not 0 again and later runs are drawn on this
     // slide too. Fix, both here: move the cursor to the next textbox start
@@ -692,19 +695,18 @@ class SlidePlanner {
   //
   // `cursor` counts line slots. Invariant: `cursor % linesPerSlide` is the
   // slot on the current slide (0: the next lyric line starts a slide), for the
-  // `linesPerSlide` the current slide was started with. The cursor is never
-  // re-aligned when `linesPerSlide` changes, and it changes in two places:
-  // - at a song header, to the new song's size (cursorAfterSongHeader,
-  //   QUIRK_SONG_START_CURSOR);
-  // - for the first line of a slide override that changes the counts, to the
-  //   override's size and back (QUIRK_OVERRIDE_LINE_COUNTS).
-  // After such a change the cursor is read modulo the new size, so the
-  // absolute value matters, including the extra slide moveToNextSlideStart
-  // adds at a slide start.
+  // `linesPerSlide` the current slide was started with. `linesPerSlide`
+  // changes in two places:
+  // - at a song header, to the new song's size. The cursor is not re-aligned
+  //   there (cursorAfterSongHeader, QUIRK_SONG_START_CURSOR): it is read
+  //   modulo the new size, so the absolute value matters, including the extra
+  //   slide moveToNextSlideStart adds at a slide start.
+  // - where a slide override's slide starts and ends; the cursor is set to 0
+  //   there (see "Slide overrides").
   //
   // A representation as explicit (slide, textbox, line) positions would need
-  // this absolute count anyway to reproduce those two quirks, so the cursor
-  // stays a count until they are fixed.
+  // this absolute count anyway to reproduce QUIRK_SONG_START_CURSOR, so the
+  // cursor stays a count until it is fixed.
   // --------------------------------------------------------------------------
 
   /** Position of the cursor on the current slide, 0 at a slide start. */

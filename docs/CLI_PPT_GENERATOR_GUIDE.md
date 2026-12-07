@@ -490,7 +490,7 @@ Rules:
 - The directive is consumed and does not render as lyric text.
 - The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.
 - Allowed keys are `$scope`, `preset`, `general`, `cover` and `content`.
-- Changing `lineCountPerTextbox` or `textboxCountPerContentPerSlide` in a slide override can mis-paginate the slides after it. Font, size and colour changes are safe.
+- A slide override can change `lineCountPerTextbox` or `textboxCountPerContentPerSlide`: its slide is laid out with those counts, and the next slide goes back to the song's counts. A `textboxCountPerContentPerSlide` above the number of textboxes the settings define fails with `undefined target textbox settings`.
 
 You can also use explicit settings:
 
