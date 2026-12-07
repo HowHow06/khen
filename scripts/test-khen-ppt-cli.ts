@@ -324,6 +324,39 @@ async function runMergedLineWrapSmoke() {
   );
 }
 
+/**
+ * Auto pinyin separates phrases with three spaces, and the slide shows all
+ * three. The single-line width must count them: this pinyin line fills the
+ * live lyric bar from edge to edge, although with the spaces collapsed it
+ * would measure under the threshold.
+ */
+async function runPinyinSpacingNearBoundarySmoke() {
+  const reportPath = path.join(outputDir, "near-boundary-pinyin-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+    "--preset",
+    "Default Live Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assertOverflowWarningsComplete(report, "near-boundary-pinyin-spacing");
+  const flagged = (report.warnings ?? []).filter(
+    (warning) => warning.code === "TEXT_NEAR_BOUNDARY",
+  );
+  assert(
+    flagged.length === 1 &&
+      flagged[0].lineNumber === 4 &&
+      flagged[0].contentType === "secondary" &&
+      flagged[0].slideIndex === 2,
+    `Expected one TEXT_NEAR_BOUNDARY, for the pinyin of line 4 on slide 2, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
 async function runAnalyzeSmoke() {
   const previewPath = path.join(outputDir, "preview.png");
   const reportPath = path.join(outputDir, "analyze-report.json");
@@ -597,6 +630,7 @@ async function main() {
   await runAnalyzeSmoke();
   await runTextOverlapSmoke();
   await runMergedLineWrapSmoke();
+  await runPinyinSpacingNearBoundarySmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

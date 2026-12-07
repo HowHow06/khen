@@ -414,7 +414,9 @@ const browserDetector = `({
 
         const singleLineMeasurer = document.createElement("div");
         singleLineMeasurer.style.cssText = measurer.style.cssText;
-        singleLineMeasurer.style.whiteSpace = "nowrap";
+        // "pre", not "nowrap": the slide keeps runs of spaces (auto pinyin puts
+        // three between phrases), so the single-line width must count them too.
+        singleLineMeasurer.style.whiteSpace = "pre";
         singleLineMeasurer.style.width = "auto";
         singleLineMeasurer.textContent = part.text;
         root.appendChild(singleLineMeasurer);
