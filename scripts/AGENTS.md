@@ -327,6 +327,9 @@ Other limitations:
   measured with a fallback installed on the machine, so English covers can
   give different results on different machines; this is why an unused
   `@khen-allow` is `info`, not a warning.
+- Chromium is launched with `--font-render-hinting=none` for measurement and
+  for the preview grid. Without it Linux hints glyphs and widths differ from
+  macOS by up to 1.6%, enough to flip a warning.
 - The measurement differs from the preview grid
   (`scripts/preview-image-generator.ts`) in two places: line height is 1.2 x
   `lineSpacingMultiple` (the preview always uses 1.2), and a percentage
