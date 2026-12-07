@@ -136,6 +136,11 @@ interface InternalPresentation {
 
 const POINTS_TO_INCHES = 1 / 72;
 
+type PreviewImageOptions = {
+  /** Text of the badge drawn on a slide, by 1-based slide number. */
+  badges?: Map<number, string>;
+};
+
 function layoutToInches(layout: string): [number, number] {
   switch (layout) {
     case "16x10":
@@ -345,7 +350,7 @@ function renderSlide(
   masterSlide: InternalMasterSlide | undefined,
   dimensions: [number, number],
   slideWidth: number,
-  hasOverflow = false,
+  badge?: string,
 ): string {
   // Get background from slide or master slide
   const backgroundColor = slide.backgroundColor ?? masterSlide?.backgroundColor;
@@ -382,7 +387,7 @@ function renderSlide(
       white-space: pre-wrap;
       overflow: hidden;
       border-radius: 8px;
-      box-shadow: ${hasOverflow ? "0 0 0 4px rgba(245, 158, 11, 0.95), 0 0 0 1px rgba(0,0,0,0.1)" : "0 0 0 1px rgba(0,0,0,0.1)"};
+      box-shadow: ${badge ? "0 0 0 4px rgba(245, 158, 11, 0.95), 0 0 0 1px rgba(0,0,0,0.1)" : "0 0 0 1px rgba(0,0,0,0.1)"};
     ">
       ${
         bgImageUrl
@@ -398,7 +403,7 @@ function renderSlide(
       ${masterObjects}
       ${slideObjects}
       ${
-        hasOverflow
+        badge
           ? `<div style="
               position: absolute;
               right: 10px;
@@ -412,7 +417,7 @@ function renderSlide(
               padding: 7px 9px;
               border-radius: 9999px;
               box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-            ">WRAP</div>`
+            ">${badge}</div>`
           : ""
       }
     </div>
@@ -422,7 +427,7 @@ function renderSlide(
 function generatePreviewHtml(
   config: InternalPresentation,
   fontCSS: string,
-  options: { overflowSlideIndices?: Set<number> } = {},
+  options: PreviewImageOptions = {},
 ): string {
   const dimensions = layoutToInches(config.layout);
   const slideWidth = 480; // Increased from 320 for better visibility
@@ -449,7 +454,7 @@ function generatePreviewHtml(
           const masterSlide = slide.masterName
             ? config.masterSlides[slide.masterName]
             : undefined;
-          const hasOverflow = options.overflowSlideIndices?.has(index) ?? false;
+          const badge = options.badges?.get(index);
 
           return `
             <div style="
@@ -463,7 +468,7 @@ function generatePreviewHtml(
                 border-radius: 8px;
                 overflow: hidden;
               ">
-                ${renderSlide(slide, masterSlide, dimensions, slideWidth, hasOverflow)}
+                ${renderSlide(slide, masterSlide, dimensions, slideWidth, badge)}
               </div>
               <span style="
                 font-size: 11px;
@@ -556,7 +561,7 @@ function generatePreviewHtml(
 export async function generatePreviewImage(
   config: InternalPresentation,
   outputPath: string,
-  options: { overflowSlideIndices?: Set<number> } = {},
+  options: PreviewImageOptions = {},
 ): Promise<string> {
   // Load font CSS with embedded base64 fonts
   const fontCSS = await loadFontCSS();

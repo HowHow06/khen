@@ -33,6 +33,7 @@ scripts/
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
   cli/assets.ts                Embeds background images from public/ into settings
+  cli/preview.ts               Preview grid badges (WRAP / NEAR EDGE)
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
   layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)

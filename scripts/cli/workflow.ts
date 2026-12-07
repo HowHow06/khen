@@ -16,6 +16,7 @@ import {
   validateInlineOverrides,
 } from "./inline-overrides";
 import { CLI_PRESETS, resolvePresetId } from "./presets";
+import { previewBadges } from "./preview";
 
 type Diagnostic = LyricDiagnostic & Record<string, unknown>;
 
@@ -829,7 +830,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     report.outputs.previewGrid = await generatePreviewImage(
       previewConfig as Parameters<typeof generatePreviewImage>[0],
       options.previewGrid,
-      { overflowSlideIndices: new Set(overflowResult.overflowSlideIndices) },
+      { badges: previewBadges(report) },
     );
   }
 
