@@ -498,10 +498,9 @@ class SlidePlanner {
    * Examples with onsite Chinese (2 slots per slide):
    * - A second song after a named song: (i − i) + 2 = 2, slot 0: new slide.
    * - "@author: x" then "---- Song" (the first song, on line 1): 1 + 0 = 1,
-   *   slot 1. The song's cover is drawn at textbox 2's position
-   *   (QUIRK_COVER_AT_CURSOR_TEXTBOX) and, since a cover in the first section
-   *   does not move the cursor (QUIRK_COVER_IN_FIRST_SECTION), the song's
-   *   first lyric line is drawn on the cover slide. Without a cover, the
+   *   slot 1. Since a cover in the first section does not move the cursor
+   *   (QUIRK_COVER_IN_FIRST_SECTION), the song's first lyric line is drawn
+   *   on the cover slide. Without a cover, the
    *   first lyric line joins the slide of the lines above the song.
    * - Per-song settings, song A at 2 slots then song B at 3: 0 + 2 = 2, slot
    *   2 of 3, so B's first lyric line joins A's last slide.
@@ -581,13 +580,8 @@ class SlidePlanner {
 
   private placeCover(index: number, settings: LineSettings) {
     const isInFirstSectionOfDeck = this.result.sections.length <= 1;
-    const slot = this.slotOnSlide(settings.layout);
     this.startSlide("cover", settings.resolved, this.lines[index].text === "");
-    // QUIRK_COVER_AT_CURSOR_TEXTBOX: a cover starts a slide but is placed at
-    // the cursor's textbox, so with the cursor inside a slide (a lyric line
-    // just before the cover, or QUIRK_SONG_START_CURSOR) it is drawn at
-    // textbox 2's (or N's) horizontal position. Fix: place it at slot 0 here.
-    this.addTextbox([index], slot, settings, true);
+    this.addTextbox([index], 0, settings, true);
     this.addLine(index, "cover");
 
     // QUIRK_COVER_IN_FIRST_SECTION: a cover ends its slide, except in the

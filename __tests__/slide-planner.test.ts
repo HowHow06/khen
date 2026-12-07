@@ -437,9 +437,8 @@ describe("planSlides", () => {
 
     it("QUIRK_SONG_START_CURSOR with QUIRK_COVER_IN_FIRST_SECTION: a line above the first song puts its first lyric line on the cover slide", () => {
       // The header is line 1 and the deck's first section, so the cursor is
-      // at slot 1: the cover is drawn at textbox 2's position
-      // (QUIRK_COVER_AT_CURSOR_TEXTBOX), does not move the cursor, and 一
-      // joins the cover slide.
+      // at slot 1: the cover does not move the cursor, and 一 joins the cover
+      // slide.
       const result = plan(
         onsiteChinesePreset,
         "@author: x\n---- Song\n# 歌 ## S\n一\n二",
@@ -450,7 +449,7 @@ describe("planSlides", () => {
           reason: "cover",
           section: "1. Song",
           boxes: [
-            [2, "歌", "S"],
+            [1, "歌", "S"],
             [2, "一", "yi"],
           ],
         },
@@ -462,7 +461,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_COVER_AT_CURSOR_TEXTBOX: a cover after half a slide is drawn at textbox 2's position", () => {
+    it("a cover after half a slide is drawn at textbox 1's position", () => {
       const result = plan(
         onsiteChinesePreset,
         "---- S\n--- V\n一\n# C ## C\n二",
@@ -470,7 +469,7 @@ describe("planSlides", () => {
       );
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
         [[1, "一", "yi"]],
-        [[2, "C", "C"]],
+        [[1, "C", "C"]],
         [[1, "二", "er"]],
       ]);
     });

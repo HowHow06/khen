@@ -4,7 +4,7 @@ exports[`layout edge cases adversarial/01-empty-slide-first.txt 1`] = `
 "onsiteChinesePreset
 slide 1 empty-slide-marker [] color
 slide 2 cover [1. Song] image
-  tb2 cover 80pt: 歌 // Song
+  tb1 cover 80pt: 歌 // Song
   tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [1. Song] image
   tb1 60pt: 行2 // xing 2
@@ -203,7 +203,7 @@ slide 3 previous-slide-ended [] image
 slide 4 previous-slide-ended [] image
   tb1 60pt: 行5 // xing 5
 slide 5 cover [] image
-  tb2 cover 80pt: 第二 // Second
+  tb1 cover 80pt: 第二 // Second
   tb2 60pt: 行1 // xing 1
 slide 6 previous-slide-ended [] image
   tb1 60pt: 行2 // xing 2
@@ -275,7 +275,7 @@ exports[`layout edge cases adversarial/05-lines-then-cover.txt 1`] = `
 slide 1 first-slide [] image
   tb1 60pt: 前1 // qian 1
 slide 2 cover [] image
-  tb2 cover 80pt: 封面 // Cover
+  tb1 cover 80pt: 封面 // Cover
   tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [] image
   tb1 60pt: 行2 // xing 2
@@ -659,7 +659,7 @@ slide 1 first-slide [] color
 slide 2 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
 slide 3 cover [1. Song] image
-  tb2 cover 80pt: 歌 // S
+  tb1 cover 80pt: 歌 // S
   tb2 60pt:  // 
 slide 4 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
@@ -1079,7 +1079,7 @@ slide 6 previous-slide-ended [2. B] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
 slide 7 cover [3. C] image
-  tb2 cover 80pt: C // C
+  tb1 cover 80pt: C // C
 slide 8 previous-slide-ended [3. C] image
   tb1 60pt: 行1 | 行2 // xing 1 | xing 2
   tb2 60pt: 行3 | 行4 // xing 3 | xing 4
@@ -1118,7 +1118,7 @@ slide 7 previous-slide-ended [2. B] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
 slide 8 cover [3. C] image
-  tb2 cover 80pt: C // C
+  tb1 cover 80pt: C // C
 slide 9 previous-slide-ended [3. C] image
   tb1 60pt: 行1 | 行2 // xing 1 | xing 2
   tb2 60pt: 行3 | 行4 // xing 3 | xing 4
@@ -1156,7 +1156,7 @@ slide 6 previous-slide-ended [2. B] image
   tb1 60pt: 行1 // 
   tb2 60pt: 行2 // 
 slide 7 cover [3. C] image
-  tb2 cover 80pt: C // C
+  tb1 cover 80pt: C // C
 slide 8 previous-slide-ended [3. C] image
   tb1 60pt: 行1 | 行2 //  | 
   tb2 60pt: 行3 | 行4 //  | 
@@ -1194,7 +1194,7 @@ slide 7 previous-slide-ended [2. B] image
   tb1 60pt: 行1 // 
   tb2 60pt: 行2 // 
 slide 8 cover [3. C] image
-  tb2 cover 80pt: C // C
+  tb1 cover 80pt: C // C
 slide 9 previous-slide-ended [3. C] image
   tb1 60pt: 行1 | 行2 //  | 
   tb2 60pt: 行3 | 行4 //  | 
@@ -1221,7 +1221,7 @@ slide 2 previous-slide-ended [] image
   tb1 60pt: 行2 // xing 2
   tb2 60pt: 行3 // xing 3
 slide 3 cover [Named] image
-  tb2 cover 80pt: N // N
+  tb1 cover 80pt: N // N
 slide 4 previous-slide-ended [Named] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
@@ -1348,7 +1348,7 @@ slide 1 first-slide [] image
 slide 2 previous-slide-ended [] image
   tb1 60pt: #Title // 
 slide 3 cover [] image
-  tb2 cover 80pt: # // 
+  tb1 cover 80pt: # // 
   tb2 60pt: ##Sub // 
   tb2 60pt: 行1 // xing 1
 slide 4 previous-slide-ended [1. Song] image
@@ -1603,7 +1603,7 @@ slide 1 first-slide [] image
 slide 2 previous-slide-ended [1. Song   ] color
   tb1 60pt:  // 
 slide 3 cover [1. Song   ] image
-  tb2 cover 80pt: 歌 //   S
+  tb1 cover 80pt: 歌 //   S
   tb2 60pt: 行3 // xing 3
 slide 4 previous-slide-ended [1. Song   ] image
   tb1 60pt: 行4 // xing 4
@@ -5147,9 +5147,9 @@ slide 2 cover [] image
 slide 3 previous-slide-ended [] image
   tb1 60pt: 行1 // xing 1
 slide 4 cover [1. Song] image
-  tb2 cover 80pt: 三 // 3
+  tb1 cover 80pt: 三 // 3
 slide 5 cover [1. Song] image
-  tb2 cover 80pt: 四 // 4
+  tb1 cover 80pt: 四 // 4
   tb2 60pt: 行1 // xing 1
 slide 6 previous-slide-ended [1. Song] image
   tb1 60pt: 行2 // xing 2
@@ -5362,7 +5362,7 @@ slide 7 previous-slide-ended [1. A] image
   tb1 60pt: 行3 // xing 3
   tb2 60pt: 行4 // xing 4
 slide 8 cover [2. B] image
-  tb2 cover 80pt: B // B
+  tb1 cover 80pt: B // B
 slide 9 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 // xing 4
@@ -5391,7 +5391,7 @@ slide 7 previous-slide-ended [1. A] image
   tb1 60pt: 行3 // xing 3
   tb2 60pt: 行4 // xing 4
 slide 8 cover [2. B] image
-  tb2 cover 80pt: B // B
+  tb1 cover 80pt: B // B
 slide 9 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 // xing 4
@@ -5416,7 +5416,7 @@ slide 5 previous-slide-ended [1. A] image
   tb1 60pt: 行3 // 
   tb2 60pt: 行4 // 
 slide 6 cover [2. B] image
-  tb2 cover 80pt: B // B
+  tb1 cover 80pt: B // B
 slide 7 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 | 行3 //  |  | 
   tb2 60pt: 行4 // 
@@ -5445,7 +5445,7 @@ slide 7 previous-slide-ended [1. A] image
   tb1 60pt: 行3 // 
   tb2 60pt: 行4 // 
 slide 8 cover [2. B] image
-  tb2 cover 80pt: B // B
+  tb1 cover 80pt: B // B
 slide 9 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 | 行3 //  |  | 
   tb2 60pt: 行4 // 
@@ -5461,12 +5461,12 @@ exports[`layout edge cases adversarial/39-subsection-first-then-cover.txt 1`] = 
 slide 1 first-slide [0.1 Prelude] image
   tb1 60pt: 行1 // xing 1
 slide 2 cover [0.1 Prelude] image
-  tb2 cover 80pt: 封面 // Cover
+  tb1 cover 80pt: 封面 // Cover
   tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [0.2 Next] image
   tb1 60pt: 行1 // xing 1
 slide 4 cover [0.2 Next] image
-  tb2 cover 80pt: c2 // c2
+  tb1 cover 80pt: c2 // c2
 slide 5 previous-slide-ended [0.2 Next] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
@@ -5841,7 +5841,7 @@ exports[`layout edge cases adversarial/45-unicode-bom.txt 1`] = `
 slide 1 first-slide [] image
   tb1 60pt: ---- Song // 
 slide 2 cover [] image
-  tb2 cover 80pt: 歌 // S
+  tb1 cover 80pt: 歌 // S
   tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [] image
   tb1 60pt: 行2 // xing 2
@@ -6419,7 +6419,7 @@ slide 9 previous-slide-ended [2. Chorus] image
 slide 10 previous-slide-ended [2. Chorus] image
   tb1 60pt: 第七行 // di qi hang
 slide 11 cover [2. Chorus] image
-  tb2 cover 80pt: 中间封面 // Middle Cover
+  tb1 cover 80pt: 中间封面 // Middle Cover
 slide 12 previous-slide-ended [2. Chorus] image
   tb1 60pt: 第八行 // di ba hang
   tb2 60pt: 第九行 // di jiu hang
@@ -7457,7 +7457,7 @@ slide 4 empty-slide-marker [2. Song B] color@2
 slide 5 previous-slide-ended [2. Song B] image
   tb1 60pt: 五 // wu
 slide 6 cover [3. Song C] image
-  tb2 cover 80pt: C
+  tb1 cover 80pt: C
 slide 7 previous-slide-ended [3. Song C] image
   tb1 60pt: 一 | 二
   tb2 60pt: 三 | 四
@@ -7486,7 +7486,7 @@ slide 4 empty-slide-marker [2. Song B] color@2
 slide 5 previous-slide-ended [2. Song B] image
   tb1 60pt: 五 // wu
 slide 6 cover [3. Song C] image
-  tb2 cover 80pt: C
+  tb1 cover 80pt: C
 slide 7 previous-slide-ended [3. Song C] image
   tb1 60pt: 一 | 二
   tb2 60pt: 三 | 四
@@ -7516,7 +7516,7 @@ slide 4 empty-slide-marker [2. Song B] color@2
 slide 5 previous-slide-ended [2. Song B] image
   tb1 60pt: 五 // 
 slide 6 cover [3. Song C] image
-  tb2 cover 80pt: C
+  tb1 cover 80pt: C
 slide 7 previous-slide-ended [3. Song C] image
   tb1 60pt: 一 | 二
   tb2 60pt: 三 | 四
@@ -7544,7 +7544,7 @@ slide 4 empty-slide-marker [2. Song B] color@2
 slide 5 previous-slide-ended [2. Song B] image
   tb1 60pt: 五 // 
 slide 6 cover [3. Song C] image
-  tb2 cover 80pt: C
+  tb1 cover 80pt: C
 slide 7 previous-slide-ended [3. Song C] image
   tb1 60pt: 一 | 二
   tb2 60pt: 三 | 四

@@ -306,9 +306,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   end its slide; with the cursor inside a slide the next lyric line is drawn
   on the cover slide. `@author: x` above `---- Song` / `# Title` does this,
   through `QUIRK_SONG_START_CURSOR`; both need fixing for that case.
-- `QUIRK_COVER_AT_CURSOR_TEXTBOX`: a cover starts a slide but takes its
-  horizontal position from the textbox at the cursor, e.g. textbox 2 after
-  half a slide of lyrics.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 
