@@ -19,6 +19,7 @@ import {
 } from "../scripts/cli/workflow";
 import type { CliReport, WorkflowOptions } from "../scripts/cli/workflow";
 import { buildTextOverlapWarnings } from "../scripts/cli/text-overlap";
+import { buildVariantWorkflowOptions } from "../scripts/cli/batch";
 
 type Detector = NonNullable<WorkflowOptions["textOverflowDetector"]>;
 type DetectorArgs = Parameters<Detector>[0];
@@ -670,6 +671,92 @@ describe("generateWorkflow", () => {
     expect(await pptxFilesIn(opts.output)).toEqual([
       path.basename(report.outputs.pptx!),
     ]);
+  });
+
+  describe("file name", () => {
+    // No deck settings line, so --preset decides the preset. The live presets
+    // carry the web app's "(live)" file name suffix.
+    const PLAIN_HARBOR = text(
+      "---- Harbor",
+      "# Harbor",
+      "--- Verse",
+      "The harbor lights are shining",
+      "***",
+    );
+
+    it("is exactly --filename, without the preset's suffix", async () => {
+      const opts = await options(PLAIN_HARBOR, {
+        preset: "Default Live English",
+        filename: "20261129_pnw_live",
+      });
+      const report = await generateWorkflow(opts);
+      expect(report.ok).toBe(true);
+      expect(report.outputs.pptx).toBe(
+        path.join(opts.output, "20261129_pnw_live.pptx"),
+      );
+      expect(await pptxFilesIn(opts.output)).toEqual([
+        "20261129_pnw_live.pptx",
+      ]);
+    });
+
+    it("has no preset suffix when --filename is omitted", async () => {
+      const opts = await options(PLAIN_HARBOR, {
+        preset: "Default Live English",
+      });
+      const report = await generateWorkflow(opts);
+      expect(report.outputs.pptx).toBe(
+        path.join(opts.output, "Sample Presentation.pptx"),
+      );
+      expect(await pptxFilesIn(opts.output)).toEqual([
+        "Sample Presentation.pptx",
+      ]);
+    });
+
+    it("is --filename even when the deck settings line names a file", async () => {
+      const opts = await options(
+        text('{"file":{"filename":"from-the-file"}}', PLAIN_HARBOR),
+        { preset: "Default Live English", filename: "from-the-option" },
+      );
+      const report = await generateWorkflow(opts);
+      expect(report.outputs.pptx).toBe(
+        path.join(opts.output, "from-the-option.pptx"),
+      );
+    });
+
+    it("is --filename-<variant> for a batch variant, without the preset's suffix", async () => {
+      const opts = await options(PLAIN_HARBOR, { filename: "sunday" });
+      const report = await generateWorkflow(
+        buildVariantWorkflowOptions(opts, {
+          name: "live",
+          preset: "live-english",
+        }),
+      );
+      expect(report.outputs.pptx).toBe(
+        path.join(opts.output, "sunday-live.pptx"),
+      );
+      expect(await pptxFilesIn(opts.output)).toEqual(["sunday-live.pptx"]);
+    });
+
+    it("keeps batch variants apart when --filename is omitted", async () => {
+      const opts = await options(PLAIN_HARBOR);
+      const reports = [];
+      for (const variant of [
+        { name: "onsite", preset: "onsite-english" },
+        { name: "live", preset: "live-english" },
+      ]) {
+        reports.push(
+          await generateWorkflow(buildVariantWorkflowOptions(opts, variant)),
+        );
+      }
+      expect(reports.map((report) => report.outputs.pptx)).toEqual([
+        path.join(opts.output, "Sample Presentation-onsite.pptx"),
+        path.join(opts.output, "Sample Presentation-live.pptx"),
+      ]);
+      expect((await pptxFilesIn(opts.output)).sort()).toEqual([
+        "Sample Presentation-live.pptx",
+        "Sample Presentation-onsite.pptx",
+      ]);
+    });
   });
 
   it("writes no pptx when the input has an error", async () => {

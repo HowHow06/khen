@@ -37,9 +37,7 @@ export function buildVariantWorkflowOptions(
   return {
     ...workflowOptions,
     preset: variant.preset,
-    filename: workflowOptions.filename
-      ? `${workflowOptions.filename}-${variant.name}`
-      : undefined,
+    variantName: variant.name,
     report: undefined,
     previewGrid: suffixPath(workflowOptions.previewGrid, variant.name),
   };
