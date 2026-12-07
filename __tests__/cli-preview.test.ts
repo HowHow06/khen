@@ -1,4 +1,8 @@
-import { previewBadges } from "../scripts/cli/preview";
+import {
+  checkPreviewSlides,
+  parseSlideList,
+  previewBadges,
+} from "../scripts/cli/preview";
 
 const warning = (code: string, slideIndex: number) => ({
   type: "warning" as const,
@@ -42,5 +46,28 @@ describe("previewBadges", () => {
       acknowledged: [],
     });
     expect(badges.get(4)).toBe("WRAP");
+  });
+});
+
+describe("parseSlideList", () => {
+  it("reads single slides and ranges, sorted and without repeats", () => {
+    expect(parseSlideList("9,3,7-9")).toEqual([3, 7, 8, 9]);
+    expect(parseSlideList(" 2 , 4-5 ")).toEqual([2, 4, 5]);
+  });
+
+  it.each(["", "3,", "a", "0", "3-1", "1.5", "2-"])("rejects %p", (value) => {
+    expect(() => parseSlideList(value)).toThrow(/--preview-slides/);
+  });
+});
+
+describe("checkPreviewSlides", () => {
+  it("accepts slides that exist", () => {
+    expect(() => checkPreviewSlides([1, 26], 26)).not.toThrow();
+  });
+
+  it("names the slides the deck does not have", () => {
+    expect(() => checkPreviewSlides([3, 27, 30], 26)).toThrow(
+      "--preview-slides: the deck has 26 slides; there is no slide 27, 30.",
+    );
   });
 });

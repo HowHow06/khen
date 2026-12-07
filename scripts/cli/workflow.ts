@@ -16,7 +16,7 @@ import {
   validateInlineOverrides,
 } from "./inline-overrides";
 import { CLI_PRESETS, resolvePresetId } from "./presets";
-import { previewBadges } from "./preview";
+import { checkPreviewSlides, previewBadges } from "./preview";
 
 type Diagnostic = LyricDiagnostic & Record<string, unknown>;
 
@@ -41,6 +41,8 @@ export type WorkflowOptions = {
   filename?: string;
   preset?: string;
   previewGrid?: string;
+  /** Slides the preview image shows, enlarged, instead of the whole deck. */
+  previewSlides?: number[];
   report?: string;
   sectionPresets: string[];
   /** Also enforce the service-file conventions (see validateLyricsDocument). */
@@ -782,6 +784,9 @@ async function runAnalysis(prepared: PreparedWorkflow) {
   const previewConfig = runtime.buildPreviewConfigFromPres(pres);
   const lineMappings = runtime.getLineMappingsFromPlan(plan);
   const sections = buildSectionsReport(prepared, plan);
+  if (options.previewSlides) {
+    checkPreviewSlides(options.previewSlides, plan.slides.length);
+  }
 
   const MEASUREMENT_SLIDE_WIDTH = 800;
   const presetIdBySlideIdx = previewConfig.slides.map(
@@ -830,7 +835,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     report.outputs.previewGrid = await generatePreviewImage(
       previewConfig as Parameters<typeof generatePreviewImage>[0],
       options.previewGrid,
-      { badges: previewBadges(report) },
+      { badges: previewBadges(report), slides: options.previewSlides },
     );
   }
 

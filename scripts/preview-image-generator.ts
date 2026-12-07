@@ -139,7 +139,16 @@ const POINTS_TO_INCHES = 1 / 72;
 type PreviewImageOptions = {
   /** Text of the badge drawn on a slide, by 1-based slide number. */
   badges?: Map<number, string>;
+  /** Draw only these 1-based slides, enlarged, instead of the whole deck. */
+  slides?: number[];
 };
+
+const GRID_SLIDE_WIDTH = 480;
+const GRID_COLUMNS = 4;
+const ENLARGED_SLIDE_WIDTH = 960;
+const ENLARGED_COLUMNS = 2;
+const COLUMN_GAP = 20;
+const PAGE_PADDING = 40;
 
 function layoutToInches(layout: string): [number, number] {
   switch (layout) {
@@ -430,15 +439,25 @@ function generatePreviewHtml(
   options: PreviewImageOptions = {},
 ): string {
   const dimensions = layoutToInches(config.layout);
-  const slideWidth = 480; // Increased from 320 for better visibility
+  const chosen = options.slides ? new Set(options.slides) : null;
+  const slideWidth = chosen ? ENLARGED_SLIDE_WIDTH : GRID_SLIDE_WIDTH;
+  const columns = chosen
+    ? Math.min(ENLARGED_COLUMNS, chosen.size)
+    : GRID_COLUMNS;
+  const pageWidth =
+    columns * slideWidth + (columns - 1) * COLUMN_GAP + 2 * PAGE_PADDING;
 
-  // Group slides by section
+  // Group slides by section; enlarged slides share one group, so that they
+  // fill the columns, and carry their section name in their label.
   const slidesBySection: Record<
     string,
     Array<{ slide: InternalSlide; index: number }>
   > = {};
   config.slides.forEach((slide, index) => {
-    const sectionName = slide.sectionName || "Slides";
+    if (chosen && !chosen.has(index + 1)) return;
+    const sectionName = chosen
+      ? "Selected slides"
+      : slide.sectionName || "Slides";
     if (!slidesBySection[sectionName]) {
       slidesBySection[sectionName] = [];
     }
@@ -476,7 +495,7 @@ function generatePreviewHtml(
                 background-color: #18181b;
                 padding: 4px 10px;
                 border-radius: 6px;
-              ">Slide ${index}</span>
+              ">Slide ${index}${chosen && slide.sectionName ? ` · ${escapeHtml(removeNumbering(slide.sectionName.trim()))}` : ""}</span>
             </div>
           `;
         })
@@ -508,8 +527,8 @@ function generatePreviewHtml(
           </div>
           <div style="
             display: grid;
-            grid-template-columns: repeat(4, ${slideWidth}px);
-            gap: 20px;
+            grid-template-columns: repeat(${columns}, ${slideWidth}px);
+            gap: ${COLUMN_GAP}px;
           ">
             ${slidesHtml}
           </div>
@@ -531,8 +550,8 @@ function generatePreviewHtml(
         body {
           font-family: system-ui, -apple-system, sans-serif;
           background-color: #09090b;
-          padding: 40px;
-          width: 2100px;
+          padding: ${PAGE_PADDING}px;
+          width: ${pageWidth}px;
         }
       </style>
     </head>
@@ -549,7 +568,7 @@ function generatePreviewHtml(
           background-clip: text;
         ">Khen PPT Preview</h1>
         <p style="font-size: 14px; color: #71717a; margin: 0;">
-          ${config.slides.length} slides • Generated ${new Date().toLocaleDateString()}
+          ${chosen ? `Slides ${options.slides!.join(", ")} of ${config.slides.length}` : `${config.slides.length} slides`} • Generated ${new Date().toLocaleDateString()}
         </p>
       </div>
       ${sectionsHtml}
@@ -577,6 +596,11 @@ export async function generatePreviewImage(
 
   // Set content and wait for rendering
   await page.setContent(html, { waitUntil: "domcontentloaded" });
+  // The full-page screenshot is never narrower than the viewport (1280px).
+  await page.setViewportSize({
+    width: await page.evaluate(() => document.body.scrollWidth),
+    height: 720,
+  });
 
   await page.evaluate(async () => {
     await Promise.all(

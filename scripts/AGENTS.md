@@ -33,7 +33,7 @@ scripts/
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
   cli/assets.ts                Embeds background images from public/ into settings
-  cli/preview.ts               Preview grid badges (WRAP / NEAR EDGE)
+  cli/preview.ts               Preview grid badges (WRAP / NEAR EDGE); --preview-slides list parsing and check
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
   layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)
@@ -71,7 +71,9 @@ Then:
   returned plan, runs the overflow detector,
   turns its warnings into report diagnostics (`toReportDiagnostic`: file line
   numbers, and a suggestion for `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` when the
-  detector gave none) and optionally renders the preview grid. The detector
+  detector gave none) and optionally renders the preview grid (only the
+  `--preview-slides`, enlarged, when given; they are checked against the slide
+  count before the detector runs). The detector
   also returns `TEXT_OVERLAP` warnings (with their own suggestion). Both
   checks run in one page that embeds the fonts from `public/fonts` (without
   `local()` sources) and share the helpers in `browserHelpers`: the wrap check

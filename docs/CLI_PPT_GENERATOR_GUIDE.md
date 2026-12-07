@@ -176,6 +176,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--filename`, `-f`    | `generate`, `batch`                     | Base filename without extension.                                                                                          |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
+| `--preview-slides`    | `analyze`, `generate`, `batch`          | With `--preview-grid`: the PNG shows only these slides, 960px wide (twice the grid size), two per row. Format: `3,7-9`; numbers are the `slide` numbers of warnings. A slide the deck does not have stops the run (exit `1`) before text is measured. |
 | `--report`            | `check`, `analyze`, `generate`, `batch`, `override-schema` | Writes the full JSON report to this file. Parent directories are created.                               |
 | `--summary`           | `check`, `analyze`, `generate`          | Prints the short summary instead of the full report when `--report` is not set.                                           |
 | `--strict`            | `check`, `analyze`, `generate`, `batch` | Also enforces the [service-file conventions](#service-file-conventions---strict).                                         |
@@ -645,6 +646,18 @@ Use the preview grid when an agent needs visual feedback before creating the fin
 - Locate the slide number that needs lyric edits.
 
 When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and a badge: `WRAP` when text on the slide wraps (`TEXT_WRAP`), `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY` and no `TEXT_WRAP`). Accepted warnings are badged too. `TEXT_OVERLAP` gets no badge. The JSON report remains the source of truth for the exact line numbers.
+
+To look closely at a few slides, add `--preview-slides` with their numbers (the `slide` of a warning). The image at the `--preview-grid` path then holds only those slides, enlarged, each labelled with its number and section, and with the same badges:
+
+```bash
+npx tsx scripts/khen-ppt.ts analyze \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --preview-grid /tmp/khen/onsite-slides.png \
+  --preview-slides 2,19-20 \
+  --report /tmp/khen/onsite-report.json
+```
 
 No preview grid is written when the input has errors, because no slides are laid out.
 

@@ -587,6 +587,64 @@ async function runTextOverlapSmoke() {
   }
 }
 
+/** Number of green (live preset) slides crossed by the vertical line at x. */
+function countGreenSlidesAt(png: ReturnType<typeof decodePngRgb>, x: number) {
+  let runs = 0;
+  let inGreen = false;
+  for (let y = 0; y < png.height; y++) {
+    const pixel = png.getPixel(x, y);
+    const green = pixel.r < 10 && pixel.g > 240 && pixel.b < 10;
+    if (green && !inGreen) runs++;
+    inGreen = green;
+  }
+  return runs;
+}
+
+/**
+ * --preview-slides draws only the chosen slides, 960px wide, two to a row
+ * (one column for a single slide).
+ */
+async function runPreviewSlidesSmoke() {
+  const cases = [
+    { slides: "1,3-4", width: 2 * 960 + 20 + 80, perColumn: [2, 1] },
+    { slides: "2", width: 960 + 80, perColumn: [1] },
+  ];
+  for (const { slides, width, perColumn } of cases) {
+    const previewPath = path.join(outputDir, `preview-slides-${slides}.png`);
+    await runCli([
+      "analyze",
+      "--main",
+      "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+      "--preset",
+      "Default Live Chinese",
+      "--auto-pinyin",
+      "--preview-grid",
+      previewPath,
+      "--preview-slides",
+      slides,
+      "--report",
+      path.join(outputDir, `preview-slides-${slides}.json`),
+    ]);
+    const png = decodePngRgb(await readFile(previewPath));
+    assert(
+      png.width === width,
+      `--preview-slides ${slides}: expected an image ${width}px wide, got ${png.width}px.`,
+    );
+    // 10px inside the left edge of each column, left of the live lyric bar.
+    const counted = perColumn.map((_, column) =>
+      countGreenSlidesAt(png, 40 + column * (960 + 20) + 10),
+    );
+    assert(
+      JSON.stringify(counted) === JSON.stringify(perColumn),
+      `--preview-slides ${slides}: expected slides per column ${JSON.stringify(perColumn)}, got ${JSON.stringify(counted)}.`,
+    );
+    assert(
+      png.height > 540 * perColumn[0] && png.height < 640 * perColumn[0] + 300,
+      `--preview-slides ${slides}: unexpected image height ${png.height}px.`,
+    );
+  }
+}
+
 async function runBatchSmoke() {
   const reportPath = path.join(outputDir, "batch-report.json");
   const previewPath = path.join(outputDir, "batch-preview.png");
@@ -657,6 +715,7 @@ async function main() {
   await runMergedLineWrapSmoke();
   await runPinyinSpacingNearBoundarySmoke();
   await runHintingIndependentWidthSmoke();
+  await runPreviewSlidesSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

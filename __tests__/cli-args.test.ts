@@ -67,3 +67,44 @@ describe("khen-ppt CLI args", () => {
     expect(parsed.detail).toBe(true);
   });
 });
+
+describe("--preview-slides", () => {
+  it("parses the slide list", () => {
+    const parsed = parseCliArgs([
+      "analyze",
+      "--main",
+      "lyrics.txt",
+      "--preview-grid",
+      "zoom.png",
+      "--preview-slides",
+      "3,7-9",
+    ]);
+    expect(parsed.previewSlides).toEqual([3, 7, 8, 9]);
+  });
+
+  it("is undefined when not given", () => {
+    expect(parseCliArgs(["analyze", "--main", "a.txt"]).previewSlides).toBe(
+      undefined,
+    );
+  });
+
+  it("needs --preview-grid for the image path", () => {
+    expect(() =>
+      parseCliArgs(["analyze", "--main", "a.txt", "--preview-slides", "3"]),
+    ).toThrow("--preview-slides needs --preview-grid <path>");
+  });
+
+  it("rejects a malformed list", () => {
+    expect(() =>
+      parseCliArgs([
+        "analyze",
+        "--main",
+        "a.txt",
+        "--preview-grid",
+        "z.png",
+        "--preview-slides",
+        "3-x",
+      ]),
+    ).toThrow(/--preview-slides/);
+  });
+});
