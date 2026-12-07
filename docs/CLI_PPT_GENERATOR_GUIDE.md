@@ -15,8 +15,6 @@ node /path/to/khen/bin/khen-ppt.mjs <command> [options]
 
 Use `--silent` with `npm run` when you parse stdout: without it npm prints its own banner before the JSON.
 
-`scripts/generate-ppt-from-lyrics.ts` is the legacy CLI. It is kept in the tree but superseded by `scripts/khen-ppt.ts`; do not use it for new automation.
-
 Maintainers changing the CLI code should read [scripts/AGENTS.md](../scripts/AGENTS.md).
 
 ## Prerequisites

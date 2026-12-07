@@ -36,8 +36,6 @@ scripts/
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
   layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)
-  generate-ppt-from-lyrics.ts  Legacy CLI, superseded by khen-ppt.ts. Do not extend it.
-  presets/, samples/           JSON settings and sample lyrics used by the legacy CLI
 __tests__/fixtures/lyrics/     Service files used by golden and contract tests
 __tests__/fixtures/cli/        Older CLI fixtures (mixed-input, wrap-error, live-input)
 __tests__/fixtures/layout-edge-cases/  Pagination corner cases for layout-compare.ts
