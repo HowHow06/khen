@@ -138,13 +138,13 @@ export function songSettingsFix({
     json = own;
   } else {
     const { general: ownGeneral, ...ownCategories } = own;
-    // The song was drawn on the deck's background; keep it. A preset change
-    // keeps only a background the deck line sets itself.
+    // A song line starts from its preset's background; keep a background
+    // the deck line sets itself. Without one, the preset's is the deck's.
     const keepBackground = {
-      ...(carryDeckSettings || deck.general?.mainBackgroundImage !== undefined
+      ...(deck.general?.mainBackgroundImage !== undefined
         ? { useMainBackgroundImage: true }
         : {}),
-      ...(carryDeckSettings || deck.general?.mainBackgroundColor !== undefined
+      ...(deck.general?.mainBackgroundColor !== undefined
         ? { useMainBackgroundColor: true }
         : {}),
     };

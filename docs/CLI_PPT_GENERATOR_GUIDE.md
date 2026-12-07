@@ -761,7 +761,7 @@ When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyri
 
 Apply `fix` as written. Its instructions are:
 
-- `Make the line directly below "---- Name" (line N) this settings line, replacing the settings line there if there is one: {...}.` The song's settings line. It keeps what the song line had and, for a song that used the deck's settings, what the deck line sets (sizes, colours) and the deck's background (`"useMainBackgroundImage":true,"useMainBackgroundColor":true`), so only the suggested size changes.
+- `Make the line directly below "---- Name" (line N) this settings line, replacing the settings line there if there is one: {...}.` The song's settings line. It keeps what the song line had and, for a song that used the deck's settings, what the deck line sets (sizes, colours), with `"useMainBackgroundColor":true` / `"useMainBackgroundImage":true` when the deck line sets `mainBackgroundColor` / `mainBackgroundImage`, so only the suggested size changes.
 - `If the first line of the file is not a settings line, add this as its first line: {...}.` or `Replace the first line of the file with: {...}.` Per-song settings must be on in the deck line for a song line to apply.
 - `Replace the slide override line directly above "lyric line" (line N) with: {...}.`
 

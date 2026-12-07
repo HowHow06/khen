@@ -408,7 +408,7 @@ describe("fontSuggestions fix", () => {
     const [main, secondary] = report.fontSuggestions;
     expect(main.fix).toBe(secondary.fix);
     expect(main.fix).toContain(
-      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset","useMainBackgroundImage":true,"useMainBackgroundColor":true},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
     );
     const fixed = await analyze(applySuggestions(SONG, report), {
       autoPinyin: true,
@@ -640,6 +640,28 @@ describe("applyFixText", () => {
 });
 
 describe("deck background", () => {
+  it("is not named on a new song line when the deck line sets none", async () => {
+    const report = await analyze(
+      text(
+        '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"liveChinesePreset"}}',
+        SONG,
+      ),
+      {
+        preset: "live-chinese",
+        autoPinyin: true,
+        textOverflowDetector: sizeLimitDetector({
+          "qing chen de guang zhao liang da di wo xin xiang ni": 17,
+        }),
+      },
+    );
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({
+        fitSize: 17,
+        fix: 'Make the line directly below "---- 晨光之歌" (line 2) this settings line, replacing the settings line there if there is one: {"general":{"useMainSectionSettings":false,"presetChosen":"liveChinesePreset"},"content":{"secondary":{"text":{"fontSize":17}}}}.',
+      }),
+    ]);
+  });
+
   const DECK_WITH_BACKGROUND =
     '{"general":{"presetChosen":"onsiteChinesePreset","mainBackgroundColor":"#203040","lineCountPerTextbox":1},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}';
 
