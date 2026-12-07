@@ -290,8 +290,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   the override's size, so that slide and the ones after it are mis-paginated. Font, size and colour overrides are safe. Fix: start a slide
   for the override, lay out its whole slide with its counts, and re-align the
   cursor to the song's slide size when it ends.
-- `QUIRK_OVERRIDE_ENDS_AT_ANY_LINE`: a metadata line or marker inside an
-  override's slide ends the override for the rest of that slide.
 - `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
   is. After a metadata line between lines of one textbox (or after a slide
   size change), the next lines are drawn at the same textbox position, on top

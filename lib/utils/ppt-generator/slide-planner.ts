@@ -399,9 +399,9 @@ class SlidePlanner {
   // Slide overrides
   //
   // Lifecycle: an override line puts the override in "waiting"; the next
-  // cover or lyric line starts it ("styling"), and it styles the lines that
-  // follow on the same slide; it ends at the next line that is not on that
-  // slide, and at a song line. Only waitWithSlideOverride,
+  // cover or lyric line starts it ("styling"), and it styles the cover and
+  // lyric lines that follow on the same slide; it ends at the next cover or
+  // lyric line that starts a slide, and at a song line. Only waitWithSlideOverride,
   // advanceSlideOverride and startSong change it.
   // --------------------------------------------------------------------------
 
@@ -437,14 +437,8 @@ class SlidePlanner {
     }
 
     if (current?.state === "styling") {
-      if (isContent && this.slotOnSlide(song.config) !== 0) {
-        return "rest-of-slide";
-      }
-      // QUIRK_OVERRIDE_ENDS_AT_ANY_LINE: any line that is not a cover or
-      // lyric line ends the override, even inside its slide (a metadata
-      // line), so the rest of that slide has the song's styling. Fix: keep
-      // "styling" through such lines and end it only at a song header or at
-      // a cover or lyric line at a slide start.
+      if (!isContent) return "none";
+      if (this.slotOnSlide(song.config) !== 0) return "rest-of-slide";
       this.slideOverride = null;
     }
     return "none";

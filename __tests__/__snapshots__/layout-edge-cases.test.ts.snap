@@ -7062,6 +7062,72 @@ sections: 1. Song@0, 1.1 Verse@1, 2. Song Two@14
 lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 slide_override@4 normal@4 skipped@4 skipped@4 normal@5 normal@6 normal@7 normal@8 slide_override@8 normal@8 skipped@8 normal@9 normal@10 normal@11 slide_override@11 normal@12 normal@13 normal@14 section@14 cover@15 normal@16 slide_override@16 normal@17"
 `;
 
+exports[`layout edge cases override-metadata-inside.txt 1`] = `
+"onsiteChinesePreset
+slide 1 cover [1. Song] image
+  tb1 cover 80pt: 歌 // Song
+slide 2 previous-slide-ended [1.1 Verse] image
+  tb1 60pt: 一 // yi
+slide 3 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 二 // er
+  tb2 30pt: 三 // san
+slide 4 previous-slide-ended [1.1 Verse] image
+  tb1 60pt: 四 // si
+  tb2 60pt: 五 // wu
+slide 5 previous-slide-ended [1.1 Verse] color
+  tb1 60pt:  // 
+sections: 1. Song@0, 1.1 Verse@1
+lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 normal@3 normal@4 normal@4 normal@5
+
+liveChinesePreset
+slide 1 cover [1. Song] image
+  tb1 cover 34pt: 歌 // Song
+slide 2 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 一 // yi
+slide 3 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 二 // er
+slide 4 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 三 // san
+slide 5 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 四 // si
+slide 6 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 五 // wu
+slide 7 previous-slide-ended [1.1 Verse] color
+  tb1 30pt:  // 
+sections: 1. Song@0, 1.1 Verse@1
+lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 normal@4 normal@5 normal@6 normal@7
+
+onsiteEnglishPreset
+slide 1 cover [1. Song] image
+  tb1 cover 72pt: 歌
+slide 2 previous-slide-ended [1.1 Verse] image
+  tb1 44pt: 一
+slide 3 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 二
+  tb1 30pt: 三 | 四
+  tb1 30pt: 五 | 
+sections: 1. Song@0, 1.1 Verse@1
+lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 normal@3 skipped@3 normal@3 skipped@3
+
+liveEnglishPreset
+slide 1 cover [1. Song] image
+  tb1 cover 32pt: 歌
+slide 2 previous-slide-ended [1.1 Verse] image
+  tb1 26pt: 一
+slide 3 previous-slide-ended [1.1 Verse] image
+  tb1 30pt: 二
+slide 4 previous-slide-ended [1.1 Verse] image
+  tb1 26pt: 三
+slide 5 previous-slide-ended [1.1 Verse] image
+  tb1 26pt: 四
+slide 6 previous-slide-ended [1.1 Verse] image
+  tb1 26pt: 五
+slide 7 previous-slide-ended [1.1 Verse] color
+  tb1 26pt: 
+sections: 1. Song@0, 1.1 Verse@1
+lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 normal@4 normal@5 normal@6 normal@7"
+`;
+
 exports[`layout edge cases override-mid-slide.txt 1`] = `
 "onsiteChinesePreset
 slide 1 cover [1. Song] image

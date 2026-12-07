@@ -336,7 +336,7 @@ describe("planSlides", () => {
       expect(fontSizes(result)[2]).toEqual([30]);
     });
 
-    it("QUIRK_OVERRIDE_ENDS_AT_ANY_LINE: a metadata line inside the override's slide ends it", () => {
+    it("a metadata line inside the override's slide does not end it", () => {
       const base = combineWithDefaultSettings(onsiteChinesePreset).content.main
         .text?.fontSize;
       const result = plan(
@@ -348,12 +348,14 @@ describe("planSlides", () => {
           "一",
           "@author: x",
           "二",
+          "三",
         ].join("\n"),
       );
       expect(slides(result).map((slide) => slide.boxes.map((box) => box[1]))).toEqual([
         ["一", "二"],
+        ["三"],
       ]);
-      expect(fontSizes(result)).toEqual([[52, base]]);
+      expect(fontSizes(result)).toEqual([[52, 52], [base]]);
     });
 
     it("QUIRK_OVERRIDE_LINE_COUNTS: an override that changes the line count mis-paginates", () => {
