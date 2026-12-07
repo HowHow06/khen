@@ -15,10 +15,4 @@ export const PRESET_CONTENT_BOUNDS: Record<string, { widthPercent: number }> = {
   liveEnglishPreset: { widthPercent: 88 },
 };
 
-/**
- * Fraction of the content-box width at which a TEXT_NEAR_BOUNDARY warning is
- * emitted.  0.9 means "warn when the single-line text fills more than 90% of
- * the visible content area", giving roughly a 4–5% slide-width margin before
- * the hard edge.
- */
 export const CONTENT_BOUNDS_WARNING_THRESHOLD = 0.97;
