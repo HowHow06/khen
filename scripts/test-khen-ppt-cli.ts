@@ -21,6 +21,7 @@ type CliReport = {
   overflowSlideIndices?: number[];
   warnings?: Array<Record<string, any>>;
   errors?: Array<Record<string, any>>;
+  info?: Array<Record<string, any>>;
   sections?: Array<Record<string, any>>;
 };
 
@@ -257,6 +258,105 @@ function hasTextWrapWarning(
   });
 }
 
+const OVERFLOW_CODES = ["TEXT_WRAP", "TEXT_NEAR_BOUNDARY"];
+
+/**
+ * What every rendered report must satisfy: each slide flagged in
+ * overflowSlideIndices has a warning naming a line on it, and a line wraps
+ * at most once per file, slide and code.
+ */
+function assertOverflowWarningsComplete(report: CliReport, name: string) {
+  const overflow = [
+    ...(report.warnings ?? []),
+    ...((report as { acknowledged?: Array<Record<string, any>> })
+      .acknowledged ?? []),
+  ].filter((warning) => OVERFLOW_CODES.includes(warning.code));
+  const unexplained = (report.overflowSlideIndices ?? []).filter(
+    (slideIndex) =>
+      !overflow.some(
+        (warning) =>
+          warning.slideIndex === slideIndex &&
+          typeof warning.lineNumber === "number",
+      ),
+  );
+  assert(
+    unexplained.length === 0,
+    `${name}: slides ${unexplained.join(", ")} are in overflowSlideIndices but no TEXT_WRAP or TEXT_NEAR_BOUNDARY warning names a line on them.`,
+  );
+  const keys = overflow.map(
+    (warning) =>
+      `${warning.code}:${warning.contentType}:${warning.lineNumber}:${warning.slideIndex}`,
+  );
+  const duplicates = keys.filter((key, index) => keys.indexOf(key) !== index);
+  assert(
+    duplicates.length === 0,
+    `${name}: repeated overflow warnings for ${[...new Set(duplicates)].join(", ")}.`,
+  );
+}
+
+/**
+ * The second lyric line of a slide is mapped as "skipped" (merged onto the
+ * first line's slide). When it wraps, the warning must still name it.
+ */
+async function runMergedLineWrapSmoke() {
+  const reportPath = path.join(outputDir, "wrap-merged-line-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/wrap-merged-line.txt",
+    "--preset",
+    "Default Onsite Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assertOverflowWarningsComplete(report, "wrap-merged-line");
+  assert(
+    hasTextWrapWarning(report, {
+      lineNumber: 7,
+      contentType: "main",
+      slideIndex: 2,
+      text: "Our hearts will cry these bones will sing",
+    }),
+    `Expected TEXT_WRAP for line 7 on slide 2, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
+/**
+ * Auto pinyin separates phrases with three spaces, and the slide shows all
+ * three. The single-line width must count them: this pinyin line fills the
+ * live lyric bar from edge to edge, although with the spaces collapsed it
+ * would measure under the threshold.
+ */
+async function runPinyinSpacingNearBoundarySmoke() {
+  const reportPath = path.join(outputDir, "near-boundary-pinyin-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+    "--preset",
+    "Default Live Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assertOverflowWarningsComplete(report, "near-boundary-pinyin-spacing");
+  const flagged = (report.warnings ?? []).filter(
+    (warning) => warning.code === "TEXT_NEAR_BOUNDARY",
+  );
+  assert(
+    flagged.length === 1 &&
+      flagged[0].lineNumber === 4 &&
+      flagged[0].contentType === "secondary" &&
+      flagged[0].slideIndex === 2,
+    `Expected one TEXT_NEAR_BOUNDARY, for the pinyin of line 4 on slide 2, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
 async function runAnalyzeSmoke() {
   const previewPath = path.join(outputDir, "preview.png");
   const reportPath = path.join(outputDir, "analyze-report.json");
@@ -282,6 +382,7 @@ async function runAnalyzeSmoke() {
 
   const report = await readJson<CliReport>(reportPath);
   assert((report.errors ?? []).length === 0, "Analyze report has errors.");
+  assertOverflowWarningsComplete(report, "wrap-error");
   assert(
     report.outputs?.previewGrid === previewPath,
     "Analyze report did not record the preview grid path.",
@@ -319,6 +420,146 @@ async function runAnalyzeSmoke() {
       (report.overflowSlideIndices ?? []).some((slideIndex) => slideIndex > 2),
     "Expected overflowSlideIndices to include slide 2 and a later wrapped slide.",
   );
+}
+
+const textOverlapWarnings = (report: CliReport) =>
+  (report.warnings ?? []).filter((warning) => warning.code === "TEXT_OVERLAP");
+
+type ExpectedOverlap = {
+  lineNumber: number;
+  slideIndex: number;
+  contentType: "main" | "secondary";
+  lineType: "cover" | "normal";
+};
+
+/**
+ * Rendered TEXT_OVERLAP cases. Each fixture is analyzed with the onsite
+ * Chinese preset; the warnings must be exactly the expected ones.
+ */
+const TEXT_OVERLAP_CASES: Array<{
+  name: string;
+  args: string[];
+  expected: ExpectedOverlap[];
+}> = [
+  {
+    // A 19-character title at 80pt on a 10in slide wraps under any font.
+    name: "cover-overlap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 2, slideIndex: 1, contentType: "main", lineType: "cover" },
+    ],
+  },
+  {
+    name: "cover-no-overlap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-no-overlap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [],
+  },
+  {
+    // Split at a phrase boundary, but two lines at the preset's sizes still
+    // reach the secondary title.
+    name: "cover-overlap-split",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap-split.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 3, slideIndex: 1, contentType: "main", lineType: "cover" },
+    ],
+  },
+  {
+    // The same split title with the cover override the suggestion gives.
+    name: "cover-overlap-split-override",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/cover-overlap-split-override.txt",
+      "--auto-pinyin",
+    ],
+    expected: [],
+  },
+  {
+    // A long translation wraps up into the short main line: the secondary
+    // file's line is the one to change.
+    name: "overlap-secondary-wraps",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/overlap-secondary-wraps.txt",
+      "--secondary",
+      "__tests__/fixtures/cli/overlap-secondary-wraps_secondary.txt",
+    ],
+    expected: [
+      {
+        lineNumber: 5,
+        slideIndex: 2,
+        contentType: "secondary",
+        lineType: "normal",
+      },
+    ],
+  },
+  {
+    // Line 5 wraps into its own pinyin; on slide 3, line 8 wraps into its own
+    // pinyin and the pinyin of line 7 above it: one warning per wrapping line.
+    name: "overlap-content-wrap",
+    args: [
+      "--main",
+      "__tests__/fixtures/cli/overlap-content-wrap.txt",
+      "--auto-pinyin",
+    ],
+    expected: [
+      { lineNumber: 5, slideIndex: 2, contentType: "main", lineType: "normal" },
+      { lineNumber: 8, slideIndex: 3, contentType: "main", lineType: "normal" },
+    ],
+  },
+];
+
+async function runTextOverlapSmoke() {
+  for (const { name, args, expected } of TEXT_OVERLAP_CASES) {
+    const reportPath = path.join(outputDir, `${name}-report.json`);
+    await runCli([
+      "analyze",
+      ...args,
+      "--preset",
+      "Default Onsite Chinese",
+      "--report",
+      reportPath,
+      "--json",
+    ]);
+    const report = await readJson<CliReport>(reportPath);
+    assertOverflowWarningsComplete(report, name);
+    const actual = textOverlapWarnings(report).map(
+      ({ lineNumber, slideIndex, contentType, lineType }) => ({
+        lineNumber,
+        slideIndex,
+        contentType,
+        lineType,
+      }),
+    );
+    assert(
+      JSON.stringify(actual) === JSON.stringify(expected),
+      `${name}: expected TEXT_OVERLAP warnings\n${JSON.stringify(expected)}\nbut got\n${JSON.stringify(textOverlapWarnings(report), null, 2)}`,
+    );
+    assert(
+      textOverlapWarnings(report).every(
+        (warning) => typeof warning.suggestion === "string",
+      ),
+      `${name}: every TEXT_OVERLAP warning needs a suggestion.`,
+    );
+    const measurementProblems = (report.info ?? []).filter((item) =>
+      ["TEXT_FONT_MISSING", "TEXT_OVERLAP_SKIPPED"].includes(item.code),
+    );
+    assert(
+      measurementProblems.length === 0,
+      `${name}: the text measurement reported a problem:\n${JSON.stringify(measurementProblems, null, 2)}`,
+    );
+  }
 }
 
 async function runBatchSmoke() {
@@ -387,6 +628,9 @@ async function runBatchSmoke() {
 async function main() {
   await mkdir(outputDir, { recursive: true });
   await runAnalyzeSmoke();
+  await runTextOverlapSmoke();
+  await runMergedLineWrapSmoke();
+  await runPinyinSpacingNearBoundarySmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

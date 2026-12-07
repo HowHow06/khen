@@ -1,0 +1,7 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 测试
+# 测试 ## Test
+--- Verse
+神的爱
+永不改变
+***

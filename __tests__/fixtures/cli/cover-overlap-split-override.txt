@@ -1,0 +1,8 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 谁能使我与神的爱隔绝
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"cover":{"main":{"coverTitlePositionY":33,"coverTitleFontSize":75},"secondary":{"coverTitlePositionY":68}}}
+# 谁能使我\n与神的爱隔绝 ## Who Can Separate Us
+--- Verse
+神的爱
+永不改变
+***

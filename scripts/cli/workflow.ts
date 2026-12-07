@@ -24,6 +24,8 @@ type TextOverflowDetector = (args: {
   mainLines: string[];
   secondaryLines: string[];
   contentWidthPxBySlideIdx?: Array<number | null>;
+  /** The preset each slide (0-based) is laid out with. */
+  presetIdBySlideIdx?: Array<string | null>;
 }) => Promise<{
   warnings: Array<Record<string, any>>;
   overflowSlideIndices: number[];
@@ -521,9 +523,9 @@ function buildSectionsReport(
 
 const OVERFLOW_SUGGESTIONS: Record<string, string> = {
   TEXT_WRAP:
-    "Shorten the line or split it into two lines. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
   TEXT_NEAR_BOUNDARY:
-    "Shorten the line or split it into two lines. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
 };
 
 /**
@@ -702,10 +704,13 @@ async function runAnalysis(prepared: PreparedWorkflow) {
   const sections = buildSectionsReport(prepared, slideCount, lineMappings);
 
   const MEASUREMENT_SLIDE_WIDTH = 800;
+  const presetIdBySlideIdx = previewConfig.slides.map(
+    (_, slideIdx) =>
+      sections.find((section) => section.slideIndices.includes(slideIdx + 1))
+        ?.preset ?? null,
+  );
   const contentWidthPxBySlideIdx = previewConfig.slides.map((_, slideIdx) => {
-    const presetId = sections.find((section) =>
-      section.slideIndices.includes(slideIdx + 1),
-    )?.preset;
+    const presetId = presetIdBySlideIdx[slideIdx];
     const bounds = presetId ? PRESET_CONTENT_BOUNDS[presetId] : undefined;
     return bounds
       ? (bounds.widthPercent / 100) * MEASUREMENT_SLIDE_WIDTH
@@ -721,6 +726,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     mainLines,
     secondaryLines,
     contentWidthPxBySlideIdx,
+    presetIdBySlideIdx,
   });
 
   const report = buildReport(

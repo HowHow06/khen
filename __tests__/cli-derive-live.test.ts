@@ -89,6 +89,42 @@ describe("deriveLiveLyrics", () => {
     ]);
   });
 
+  it("drops content styling from deck and song lines: onsite font sizes do not fit the live layout", () => {
+    expect(
+      derive([
+        '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"},"content":{"secondary":{"text":{"fontSize":30}}}}',
+        "---- Song",
+        '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"},"content":{"main":{"text":{"fontSize":40}}}}',
+        "Amazing grace",
+      ]),
+    ).toEqual([
+      '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"liveChinesePreset"}}',
+      "---- Song",
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"liveEnglishPreset"}}',
+      "Amazing grace",
+    ]);
+  });
+
+  it("keeps only the preset of a slide override: slide sizes were tuned for the onsite layout", () => {
+    expect(
+      derive([
+        "---- Song",
+        "--- Chorus",
+        '{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":50}}}}}',
+        "主祢真伟大",
+        "How awesome You are",
+        '{"$scope":"slide","preset":"onsiteEnglishPreset","content":{"main":{"text":{"fontSize":42}}}}',
+        "So we say",
+      ]),
+    ).toEqual([
+      "---- Song",
+      "--- Chorus",
+      "主祢真伟大 How awesome You are",
+      '{"$scope":"slide","preset":"liveEnglishPreset"}',
+      "So we say",
+    ]);
+  });
+
   it("drops onsite-only metadata and @khen-allow, and keeps all other metadata", () => {
     // An acknowledgement belongs to the onsite layout it was reviewed for.
     expect(

@@ -14,46 +14,59 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 
 /**
- * Load font CSS files and embed fonts as base64 data URLs
+ * Load font CSS files and embed fonts as base64 data URLs. `missing` lists
+ * the font files that could not be read; their `url()` is left as it is.
  */
-async function loadFontCSS(): Promise<string> {
+export async function loadBundledFontCSS(): Promise<{
+  css: string;
+  missing: string[];
+}> {
   const cssFiles = ["microsoft-yahei.css", "ebrima.css"];
   const fontCSSParts: string[] = [];
+  const missing: string[] = [];
 
   for (const cssFile of cssFiles) {
+    const cssPath = path.join(PROJECT_ROOT, "public", "css", cssFile);
+    let cssContent: string;
     try {
-      const cssPath = path.join(PROJECT_ROOT, "public", "css", cssFile);
-      let cssContent = await fs.readFile(cssPath, "utf-8");
+      cssContent = await fs.readFile(cssPath, "utf-8");
+    } catch {
+      missing.push(path.join("public", "css", cssFile));
+      continue;
+    }
 
-      // Find all font URLs and replace with base64 data URLs
-      const urlMatches = cssContent.matchAll(/url\("([^"]+)"\)/g);
-      for (const match of urlMatches) {
-        const urlPath = match[1];
-        if (urlPath.startsWith("/fonts/")) {
-          const fontPath = path.join(PROJECT_ROOT, "public", urlPath);
-          try {
-            const fontData = await fs.readFile(fontPath);
-            const base64 = fontData.toString("base64");
-            const mimeType = urlPath.endsWith(".woff2")
-              ? "font/woff2"
-              : "font/woff";
-            cssContent = cssContent.replace(
-              `url("${urlPath}")`,
-              `url("data:${mimeType};base64,${base64}")`,
-            );
-          } catch {
-            // Font file not found, keep original URL (will use local font)
-          }
+    // Find all font URLs and replace with base64 data URLs
+    const urlMatches = cssContent.matchAll(/url\("([^"]+)"\)/g);
+    for (const match of urlMatches) {
+      const urlPath = match[1];
+      if (urlPath.startsWith("/fonts/")) {
+        const fontPath = path.join(PROJECT_ROOT, "public", urlPath);
+        try {
+          const fontData = await fs.readFile(fontPath);
+          const base64 = fontData.toString("base64");
+          const mimeType = urlPath.endsWith(".woff2")
+            ? "font/woff2"
+            : "font/woff";
+          cssContent = cssContent.replace(
+            `url("${urlPath}")`,
+            `url("data:${mimeType};base64,${base64}")`,
+          );
+        } catch {
+          // Font file not found, keep original URL (will use local font)
+          missing.push(path.join("public", urlPath));
         }
       }
-
-      fontCSSParts.push(cssContent);
-    } catch {
-      // CSS file not found, skip
     }
+
+    fontCSSParts.push(cssContent);
   }
 
-  return fontCSSParts.join("\n");
+  return { css: fontCSSParts.join("\n"), missing };
+}
+
+/** The embedded font CSS for the preview grid; missing files fall back to installed fonts. */
+async function loadFontCSS(): Promise<string> {
+  return (await loadBundledFontCSS()).css;
 }
 
 // Types from the preview system
