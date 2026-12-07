@@ -4,7 +4,7 @@
  * Onsite slides show two short lines each; live slides show one longer line,
  * so adjacent lyric lines are joined when the result stays short. Settings
  * written for onsite presets are translated to their live equivalents, and
- * onsite-only content (cover tuning, `@khen-onsite-*` notes) is dropped. So
+ * onsite-only content (cover tuning, content styling, `@khen-onsite-*` notes) is dropped. So
  * is `@khen-allow`: an acknowledgement belongs to the layout it was reviewed
  * for, and the live layout has not been reviewed.
  *
@@ -106,10 +106,13 @@ function transformJsonLine(line: ParsedLine): string | null {
   if (line.jsonRole === "slide") {
     return transformSlideOverride(line.json as Record<string, unknown>);
   }
-  const transformed = transformOverrideJson(line.json) as Record<
+  // Content styling (font sizes, colours, ...) was tuned for the onsite
+  // layout; the live preset's own styling applies instead.
+  const { content: _onsiteContent, ...rest } = line.json as Record<
     string,
     unknown
   >;
+  const transformed = transformOverrideJson(rest) as Record<string, unknown>;
   return Object.keys(transformed).length > 0
     ? JSON.stringify(transformed)
     : null;

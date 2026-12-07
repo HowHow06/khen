@@ -89,6 +89,22 @@ describe("deriveLiveLyrics", () => {
     ]);
   });
 
+  it("drops content styling from deck and song lines: onsite font sizes do not fit the live layout", () => {
+    expect(
+      derive([
+        '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"},"content":{"secondary":{"text":{"fontSize":30}}}}',
+        "---- Song",
+        '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"},"content":{"main":{"text":{"fontSize":40}}}}',
+        "Amazing grace",
+      ]),
+    ).toEqual([
+      '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"liveChinesePreset"}}',
+      "---- Song",
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"liveEnglishPreset"}}',
+      "Amazing grace",
+    ]);
+  });
+
   it("keeps only the preset of a slide override: slide sizes were tuned for the onsite layout", () => {
     expect(
       derive([
