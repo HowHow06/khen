@@ -555,10 +555,9 @@ class SlidePlanner {
     this.displayNumber.section = kind === "section" ? this.displayNumber.section + 1 : 0;
 
     if (startsWithNumbering(name)) {
-      // QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER: a numbered name sets the
-      // song number, even on a section line ("--- 3. Verse" makes the next
-      // automatic numbers 3.x and 4.). Fix: set it only when kind is "song".
-      this.displayNumber.song = extractNumber(name);
+      if (kind === "song") {
+        this.displayNumber.song = extractNumber(name);
+      }
       return name;
     }
     if (!this.settings.general.sectionsAutoNumbering) {

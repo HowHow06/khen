@@ -472,7 +472,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER: '--- 3. Verse' sets the song number used by automatic numbering", () => {
+    it("a numbered section name ('--- 3. Verse') is kept as it is and does not change the song number", () => {
       const result = plan(
         onsiteChinesePreset,
         "---- A\n--- 3. Verse\n--- Chorus\n---- B\n--- Verse",
@@ -480,9 +480,9 @@ describe("planSlides", () => {
       expect(result.sections.map((section) => section.title)).toEqual([
         "1. A",
         "3. Verse",
-        "3.2 Chorus",
-        "4. B",
-        "4.1 Verse",
+        "1.2 Chorus",
+        "2. B",
+        "2.1 Verse",
       ]);
     });
 

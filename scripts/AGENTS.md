@@ -314,8 +314,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
 - `QUIRK_COVER_AT_CURSOR_TEXTBOX`: a cover starts a slide but takes its
   horizontal position from the textbox at the cursor, e.g. textbox 2 after
   half a slide of lyrics.
-- `QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER`: a numbered section name
-  (`--- 3. Verse`) sets the song number used by automatic numbering.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 

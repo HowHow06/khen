@@ -1443,15 +1443,15 @@ exports[`layout edge cases adversarial/20-numbered-sections.txt 1`] = `
 slide 1 first-slide [3. Verse] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
-slide 2 previous-slide-ended [3.2 Chorus] image
+slide 2 previous-slide-ended [1.2 Chorus] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
-slide 3 previous-slide-ended [4.1 Bridge] image
+slide 3 previous-slide-ended [2.1 Bridge] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
 slide 4 previous-slide-ended [7.1 Tag] image
   tb1 60pt: 行1 // xing 1
-sections: 1. Song@0, 3. Verse@0, 3.2 Chorus@1, 4. Next@2, 4.1 Bridge@2, 7. Seven@3, 7.1 Tag@3, 8. Eight@4
+sections: 1. Song@0, 3. Verse@0, 1.2 Chorus@1, 2. Next@2, 2.1 Bridge@2, 7. Seven@3, 7.1 Tag@3, 8. Eight@4
 lines: section@0 subsection@0 normal@1 normal@1 subsection@1 normal@2 normal@2 section@2 subsection@2 normal@3 normal@3 section@3 subsection@3 normal@4 section@4
 
 liveChinesePreset
@@ -1459,29 +1459,29 @@ slide 1 first-slide [3. Verse] image
   tb1 30pt: 行1 // xing 1
 slide 2 previous-slide-ended [3. Verse] image
   tb1 30pt: 行2 // xing 2
-slide 3 previous-slide-ended [3.2 Chorus] image
+slide 3 previous-slide-ended [1.2 Chorus] image
   tb1 30pt: 行1 // xing 1
-slide 4 previous-slide-ended [3.2 Chorus] image
+slide 4 previous-slide-ended [1.2 Chorus] image
   tb1 30pt: 行2 // xing 2
-slide 5 previous-slide-ended [4.1 Bridge] image
+slide 5 previous-slide-ended [2.1 Bridge] image
   tb1 30pt: 行1 // xing 1
-slide 6 previous-slide-ended [4.1 Bridge] image
+slide 6 previous-slide-ended [2.1 Bridge] image
   tb1 30pt: 行2 // xing 2
 slide 7 previous-slide-ended [7.1 Tag] image
   tb1 30pt: 行1 // xing 1
-sections: 1. Song@0, 3. Verse@0, 3.2 Chorus@2, 4. Next@4, 4.1 Bridge@4, 7. Seven@6, 7.1 Tag@6, 8. Eight@7
+sections: 1. Song@0, 3. Verse@0, 1.2 Chorus@2, 2. Next@4, 2.1 Bridge@4, 7. Seven@6, 7.1 Tag@6, 8. Eight@7
 lines: section@0 subsection@0 normal@1 normal@2 subsection@2 normal@3 normal@4 section@4 subsection@4 normal@5 normal@6 section@6 subsection@6 normal@7 section@7
 
 onsiteEnglishPreset
 slide 1 first-slide [3. Verse] image
   tb1 44pt: 行1 | 行2
-slide 2 previous-slide-ended [3.2 Chorus] image
+slide 2 previous-slide-ended [1.2 Chorus] image
   tb1 44pt: 行1 | 行2
-slide 3 previous-slide-ended [4.1 Bridge] image
+slide 3 previous-slide-ended [2.1 Bridge] image
   tb1 44pt: 行1 | 行2
 slide 4 previous-slide-ended [7.1 Tag] image
   tb1 44pt: 行1
-sections: 1. Song@0, 3. Verse@0, 3.2 Chorus@1, 4. Next@2, 4.1 Bridge@2, 7. Seven@3, 7.1 Tag@3, 8. Eight@4
+sections: 1. Song@0, 3. Verse@0, 1.2 Chorus@1, 2. Next@2, 2.1 Bridge@2, 7. Seven@3, 7.1 Tag@3, 8. Eight@4
 lines: section@0 subsection@0 normal@1 skipped@1 subsection@1 normal@2 skipped@2 section@2 subsection@2 normal@3 skipped@3 section@3 subsection@3 normal@4 section@4
 
 liveEnglishPreset
@@ -1489,17 +1489,17 @@ slide 1 first-slide [3. Verse] image
   tb1 26pt: 行1
 slide 2 previous-slide-ended [3. Verse] image
   tb1 26pt: 行2
-slide 3 previous-slide-ended [3.2 Chorus] image
+slide 3 previous-slide-ended [1.2 Chorus] image
   tb1 26pt: 行1
-slide 4 previous-slide-ended [3.2 Chorus] image
+slide 4 previous-slide-ended [1.2 Chorus] image
   tb1 26pt: 行2
-slide 5 previous-slide-ended [4.1 Bridge] image
+slide 5 previous-slide-ended [2.1 Bridge] image
   tb1 26pt: 行1
-slide 6 previous-slide-ended [4.1 Bridge] image
+slide 6 previous-slide-ended [2.1 Bridge] image
   tb1 26pt: 行2
 slide 7 previous-slide-ended [7.1 Tag] image
   tb1 26pt: 行1
-sections: 1. Song@0, 3. Verse@0, 3.2 Chorus@2, 4. Next@4, 4.1 Bridge@4, 7. Seven@6, 7.1 Tag@6, 8. Eight@7
+sections: 1. Song@0, 3. Verse@0, 1.2 Chorus@2, 2. Next@4, 2.1 Bridge@4, 7. Seven@6, 7.1 Tag@6, 8. Eight@7
 lines: section@0 subsection@0 normal@1 normal@2 subsection@2 normal@3 normal@4 section@4 subsection@4 normal@5 normal@6 section@6 subsection@6 normal@7 section@7"
 `;
 
@@ -6261,14 +6261,14 @@ slide 12 previous-slide-ended [2. Chorus] image
   tb2 60pt: 第九行 // di jiu hang
 slide 13 previous-slide-ended [2. Chorus] image
   tb1 60pt: 第十行 // di shi hang
-slide 14 cover [3. Second Song] image
+slide 14 cover [2. Second Song] image
   tb1 cover 80pt: 第二首 // Second
-slide 15 previous-slide-ended [3. Second Song] image
+slide 15 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第一行 // di yi hang
-slide 16 previous-slide-ended [3. Second Song] image
+slide 16 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第二行 // di er hang
   tb2 60pt:  // 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 3. Second Song@13
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
 lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 normal@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 normal@9 normal@10 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
 
 liveChinesePreset
@@ -6305,15 +6305,15 @@ slide 17 previous-slide-ended [2. Chorus] image
   tb1 30pt: 第九行 // di jiu hang
 slide 18 previous-slide-ended [2. Chorus] image
   tb1 30pt: 第十行 // di shi hang
-slide 19 cover [3. Second Song] image
+slide 19 cover [2. Second Song] image
   tb1 cover 34pt: 第二首 // Second
-slide 20 previous-slide-ended [3. Second Song] image
+slide 20 previous-slide-ended [2. Second Song] image
   tb1 30pt: 第一行 // di yi hang
-slide 21 previous-slide-ended [3. Second Song] image
+slide 21 previous-slide-ended [2. Second Song] image
   tb1 30pt: 第二行 // di er hang
-slide 22 previous-slide-ended [3. Second Song] color
+slide 22 previous-slide-ended [2. Second Song] color
   tb1 30pt:  // 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 3. Second Song@18
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@18
 lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22
 
 onsiteEnglishPreset
@@ -6339,13 +6339,13 @@ slide 11 cover [2. Chorus] image
 slide 12 previous-slide-ended [2. Chorus] image
   tb1 44pt: 第八行
   tb1 44pt: 第九行 | 第十行
-slide 13 cover [3. Second Song] image
+slide 13 cover [2. Second Song] image
   tb1 cover 72pt: 第二首
-slide 14 previous-slide-ended [3. Second Song] image
+slide 14 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第一行
-slide 15 previous-slide-ended [3. Second Song] image
+slide 15 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 3. Second Song@12
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@12
 lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 skipped@10 cover@11 normal@12 metadata@12 normal@12 skipped@12 section@12 cover@13 normal@14 fill_slide@14 normal@15 skipped@15
 
 liveEnglishPreset
@@ -6382,15 +6382,15 @@ slide 17 previous-slide-ended [2. Chorus] image
   tb1 26pt: 第九行
 slide 18 previous-slide-ended [2. Chorus] image
   tb1 26pt: 第十行
-slide 19 cover [3. Second Song] image
+slide 19 cover [2. Second Song] image
   tb1 cover 32pt: 第二首
-slide 20 previous-slide-ended [3. Second Song] image
+slide 20 previous-slide-ended [2. Second Song] image
   tb1 26pt: 第一行
-slide 21 previous-slide-ended [3. Second Song] image
+slide 21 previous-slide-ended [2. Second Song] image
   tb1 26pt: 第二行
-slide 22 previous-slide-ended [3. Second Song] color
+slide 22 previous-slide-ended [2. Second Song] color
   tb1 26pt: 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 3. Second Song@18
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@18
 lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22"
 `;
 
@@ -6423,14 +6423,14 @@ slide 12 previous-slide-ended [2. Chorus] image
   tb2 60pt: 第九行 // di jiu hang
 slide 13 previous-slide-ended [2. Chorus] image
   tb1 60pt: 第十行 // di shi hang
-slide 14 cover [3. Second Song] image
+slide 14 cover [2. Second Song] image
   tb1 cover 80pt: 第二首 // Second
-slide 15 previous-slide-ended [3. Second Song] image
+slide 15 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第一行 // di yi hang
-slide 16 previous-slide-ended [3. Second Song] image
+slide 16 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第二行 // di er hang
   tb2 60pt:  // 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 3. Second Song@13
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
 lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 normal@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 normal@9 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
 
 liveChinesePreset
@@ -6465,15 +6465,15 @@ slide 16 previous-slide-ended [2. Chorus] image
   tb1 30pt: 第九行 // di jiu hang
 slide 17 previous-slide-ended [2. Chorus] image
   tb1 30pt: 第十行 // di shi hang
-slide 18 cover [3. Second Song] image
+slide 18 cover [2. Second Song] image
   tb1 cover 34pt: 第二首 // Second
-slide 19 previous-slide-ended [3. Second Song] image
+slide 19 previous-slide-ended [2. Second Song] image
   tb1 30pt: 第一行 // di yi hang
-slide 20 previous-slide-ended [3. Second Song] image
+slide 20 previous-slide-ended [2. Second Song] image
   tb1 30pt: 第二行 // di er hang
-slide 21 previous-slide-ended [3. Second Song] color
+slide 21 previous-slide-ended [2. Second Song] color
   tb1 30pt:  // 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 3. Second Song@17
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@17
 lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21
 
 onsiteEnglishPreset
@@ -6499,13 +6499,13 @@ slide 11 cover [2. Chorus] image
 slide 12 previous-slide-ended [2. Chorus] image
   tb1 44pt: 第八行
   tb1 44pt: 第九行 | 第十行
-slide 13 cover [3. Second Song] image
+slide 13 cover [2. Second Song] image
   tb1 cover 72pt: 第二首
-slide 14 previous-slide-ended [3. Second Song] image
+slide 14 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第一行
-slide 15 previous-slide-ended [3. Second Song] image
+slide 15 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 3. Second Song@12
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@12
 lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 cover@11 normal@12 metadata@12 normal@12 skipped@12 section@12 cover@13 normal@14 fill_slide@14 normal@15 skipped@15
 
 liveEnglishPreset
@@ -6540,15 +6540,15 @@ slide 16 previous-slide-ended [2. Chorus] image
   tb1 26pt: 第九行
 slide 17 previous-slide-ended [2. Chorus] image
   tb1 26pt: 第十行
-slide 18 cover [3. Second Song] image
+slide 18 cover [2. Second Song] image
   tb1 cover 32pt: 第二首
-slide 19 previous-slide-ended [3. Second Song] image
+slide 19 previous-slide-ended [2. Second Song] image
   tb1 26pt: 第一行
-slide 20 previous-slide-ended [3. Second Song] image
+slide 20 previous-slide-ended [2. Second Song] image
   tb1 26pt: 第二行
-slide 21 previous-slide-ended [3. Second Song] color
+slide 21 previous-slide-ended [2. Second Song] color
   tb1 26pt: 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 3. Second Song@17
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@17
 lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21"
 `;
 
