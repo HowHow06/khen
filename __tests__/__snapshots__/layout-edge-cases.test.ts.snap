@@ -6632,19 +6632,20 @@ exports[`layout edge cases no-songs.txt 1`] = `
 "onsiteChinesePreset
 slide 1 first-slide [] image
   tb1 60pt: before any section // 
-  tb2 60pt: 一 // yi
 slide 2 previous-slide-ended [0.1 Verse] image
-  tb1 60pt: 二 // er
-  tb2 60pt: 三 // san
-slide 3 cover [0.2 Chorus] image
+  tb1 60pt: 一 // yi
+  tb2 60pt: 二 // er
+slide 3 previous-slide-ended [0.1 Verse] image
+  tb1 60pt: 三 // san
+slide 4 cover [0.2 Chorus] image
   tb1 cover 80pt: 封面 // Cover
-slide 4 previous-slide-ended [0.2 Chorus] image
+slide 5 previous-slide-ended [0.2 Chorus] image
   tb1 60pt: 四 // si
-slide 5 previous-slide-ended [3. Numbered] image
+slide 6 previous-slide-ended [3. Numbered] image
   tb1 60pt: 五 // wu
   tb2 60pt:  // 
-sections: 0.1 Verse@1, 0.2 Chorus@2, 3. Numbered@4
-lines: normal@1 subsection@1 normal@1 normal@2 normal@2 subsection@2 cover@3 normal@4 subsection@4 normal@5 normal@5
+sections: 0.1 Verse@1, 0.2 Chorus@3, 3. Numbered@5
+lines: normal@1 subsection@1 normal@2 normal@2 normal@3 subsection@3 cover@4 normal@5 subsection@5 normal@6 normal@6
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -6669,16 +6670,18 @@ lines: normal@1 subsection@1 normal@2 normal@3 normal@4 subsection@4 cover@5 nor
 onsiteEnglishPreset
 slide 1 first-slide [] image
   tb1 44pt: before any section
+slide 2 previous-slide-ended [0.1 Verse] image
   tb1 44pt: 一 | 二
+slide 3 previous-slide-ended [0.1 Verse] image
   tb1 44pt: 三
-slide 2 cover [0.2 Chorus] image
+slide 4 cover [0.2 Chorus] image
   tb1 cover 72pt: 封面
-slide 3 previous-slide-ended [0.2 Chorus] image
+slide 5 previous-slide-ended [0.2 Chorus] image
   tb1 44pt: 四
-slide 4 previous-slide-ended [3. Numbered] image
+slide 6 previous-slide-ended [3. Numbered] image
   tb1 44pt: 五 | 
-sections: 0.1 Verse@1, 0.2 Chorus@1, 3. Numbered@3
-lines: normal@1 subsection@1 normal@1 skipped@1 normal@1 subsection@1 cover@2 normal@3 subsection@3 normal@4 skipped@4
+sections: 0.1 Verse@1, 0.2 Chorus@3, 3. Numbered@5
+lines: normal@1 subsection@1 normal@2 skipped@2 normal@3 subsection@3 cover@4 normal@5 subsection@5 normal@6 skipped@6
 
 liveEnglishPreset
 slide 1 first-slide [] image

@@ -531,15 +531,8 @@ class SlidePlanner {
 
   private startSection(index: number, line: PlannerLine, layout: LineSettings["layout"]) {
     const title = this.numberSection("section", line.text);
-    const isFirstSectionOfDeck = this.addSection("section", index, title);
-    // A section starts a new slide. QUIRK_FIRST_SECTION_KEEPS_SLIDE: not when
-    // it is the deck's first section (no song before it), so lyric lines
-    // above it share a slide with the lyric lines below it. Fix: move always.
-    // (For a `----` line above which there are lines, see
-    // QUIRK_SONG_START_CURSOR.)
-    if (!isFirstSectionOfDeck) {
-      this.moveToNextSlideStart(layout);
-    }
+    this.addSection("section", index, title);
+    this.moveToNextSlideStart(layout);
   }
 
   /** Applies automatic numbering ("2. Song", "2.1 Verse") and returns the title. */

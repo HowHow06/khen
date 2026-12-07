@@ -214,6 +214,22 @@ describe("planSlides", () => {
     ]);
   });
 
+  it("starts a slide at the deck's first section too", () => {
+    const result = plan(
+      onsiteChinesePreset,
+      "前奏\n--- Verse\n一",
+      "qian zou\n--- Verse\nyi",
+    );
+    expect(slides(result)).toEqual([
+      { reason: "first-slide", section: "", boxes: [[1, "前奏", "qian zou"]] },
+      {
+        reason: "previous-slide-ended",
+        section: "0.1 Verse",
+        boxes: [[1, "一", "yi"]],
+      },
+    ]);
+  });
+
   it("metadata lines take no slot", () => {
     const result = plan(
       onsiteChinesePreset,

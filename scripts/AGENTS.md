@@ -300,8 +300,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   a slide with its first lines; with per-song settings a song whose slide size
   differs from the one before (or that follows an unnamed song) can put its
   first lyric line on the previous song's last slide.
-- `QUIRK_FIRST_SECTION_KEEPS_SLIDE`: a `---` line that is the deck's first
-  section does not start a slide (lines above it share one with lines below).
 - `QUIRK_COVER_IN_FIRST_SECTION`: a cover in the deck's first section does not
   end its slide; with the cursor inside a slide the next lyric line is drawn
   on the cover slide. `@author: x` above `---- Song` / `# Title` does this,
