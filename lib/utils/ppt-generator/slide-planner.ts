@@ -17,12 +17,12 @@
  * To add a marker: give it a kind in `lib/lyrics/syntax.ts`, map it in
  * `layoutKindOf` below, and handle it in `SlidePlanner.planLine`.
  *
- * The behaviours marked QUIRK_* reproduce the old generator's output exactly,
- * including where it is surprising. Each comment says what happens, which
- * places are involved and what a fix would have to change (also listed in
+ * The behaviours marked QUIRK_* are surprising but kept on purpose: the first
+ * two are accepted by the owner, the last one is not fixed yet. Each comment
+ * says what happens and what a change would involve (also listed in
  * scripts/AGENTS.md, "Known Limitations"). The plans of
- * __tests__/fixtures/layout-edge-cases are snapshotted, so a fix shows up as
- * a snapshot diff there.
+ * __tests__/fixtures/layout-edge-cases are snapshotted, so a change shows up
+ * as a snapshot diff there.
  */
 import { PPT_GENERATION_SETTINGS_META, SECTION_PREFIX } from "@/lib/constant";
 import {
@@ -274,12 +274,12 @@ class SlidePlanner {
   }
 
   plan(): SlidePlan {
-    // QUIRK_FINAL_NEWLINE: a blank line is planned as an empty lyric line
-    // (layoutKindOf), so the empty last line a final newline leaves takes a
-    // slot: an extra empty slide when it falls on a slide start, otherwise an
-    // empty line in the current textbox or the next one. Fix: leave a blank
-    // last line out of `this.lines` in the constructor; it then also stays
-    // out of runs and line mappings.
+    // QUIRK_FINAL_NEWLINE (accepted behaviour): a blank line is planned as an
+    // empty lyric line (layoutKindOf), so the empty last line a final newline
+    // leaves takes a slot: an extra empty slide when it falls on a slide
+    // start, otherwise an empty line in the current textbox or the next one.
+    // To change it, leave a blank last line out of `this.lines` in the
+    // constructor; it then also stays out of runs and line mappings.
     for (let index = 0; index < this.lines.length; ) {
       index += this.planLine(index);
     }
@@ -332,11 +332,12 @@ class SlidePlanner {
         if (override) {
           this.waitWithSlideOverride(override);
         }
-        // QUIRK_OVERRIDE_MID_SLIDE: an override between two lines of a slide
-        // ends that slide, so the override starts with a fresh slide. Fix:
-        // drop this move, and make advanceSlideOverride start a waiting
-        // override only at a lyric line at slot 0 (or a cover), so that it
-        // styles the slide after the current one.
+        // QUIRK_OVERRIDE_MID_SLIDE (accepted behaviour): an override between
+        // two lines of a slide ends that slide, so the override starts with a
+        // fresh slide. To change it, drop this move, and make
+        // advanceSlideOverride start a waiting override only at a lyric line
+        // at slot 0 (or a cover), so that it styles the slide after the
+        // current one.
         if (this.slotOnSlide(layout) !== 0) {
           this.moveToNextSlideStart(layout);
         }

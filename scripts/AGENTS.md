@@ -164,9 +164,8 @@ file in `__tests__/fixtures/layout-edge-cases/`, whose plans
 `__tests__/layout-edge-cases.test.ts` snapshots). The writer needs no change
 unless the marker draws something new.
 
-The planner reproduces the old generator's output exactly, including the
-surprising cases. Each is marked `QUIRK_*` in `slide-planner.ts` with the fix
-it would need; see Known Limitations. Read consumers (preview, CLI report,
+The few surprising behaviours the planner keeps are marked `QUIRK_*` in
+`slide-planner.ts`; see Known Limitations. Read consumers (preview, CLI report,
 overflow check) should take layout facts from the plan, not from pptxgenjs.
 `buildPreviewConfigFromPres` is the one place that reads pptxgenjs internals,
 to describe the drawn deck for the preview and the overflow check.
@@ -270,20 +269,21 @@ pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
 ## Known Limitations
 
-Layout quirks, kept so the output does not change. Each has a `QUIRK_*`
-comment in `lib/utils/ppt-generator/slide-planner.ts` that names every place
-a fix must change; the plans of `__tests__/fixtures/layout-edge-cases/` are
-snapshotted, so a fix shows there as a snapshot diff. In short:
+Layout quirks. Each has a `QUIRK_*` comment in
+`lib/utils/ppt-generator/slide-planner.ts` that names every place a change
+must touch; the plans of `__tests__/fixtures/layout-edge-cases/` are
+snapshotted, so a change shows there as a snapshot diff. In short:
 
-- `QUIRK_FINAL_NEWLINE`: a blank line is drawn as an empty lyric line, so the
-  empty last line a final newline leaves takes a slot: an extra empty slide
-  when it falls on a slide start, otherwise an empty line on the last slide.
-  The golden snapshots include it; `--strict` does not report it. Fix: leave a
-  blank last line out of the planner's lines.
-- `QUIRK_OVERRIDE_MID_SLIDE`: a slide override between two lines of a slide
-  ends that slide, so the override starts with a fresh slide. Fix: drop the
-  move at the override line and let a waiting override start only at a slide
-  start.
+- `QUIRK_FINAL_NEWLINE` (accepted behaviour): a blank line is drawn as an
+  empty lyric line, so the empty last line a final newline leaves takes a
+  slot: an extra empty slide when it falls on a slide start, otherwise an
+  empty line on the last slide. The golden snapshots include it; `--strict`
+  does not report it. To change it: leave a blank last line out of the
+  planner's lines.
+- `QUIRK_OVERRIDE_MID_SLIDE` (accepted behaviour): a slide override between
+  two lines of a slide ends that slide, so the override starts with a fresh
+  slide. To change it: drop the move at the override line and let a waiting
+  override start only at a slide start.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 

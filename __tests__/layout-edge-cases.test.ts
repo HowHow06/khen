@@ -3,9 +3,7 @@
  *
  * Pins the slide plan of every file in __tests__/fixtures/layout-edge-cases
  * (pagination corners and the layout quirks listed in scripts/AGENTS.md) for
- * the four default presets. The snapshots were generated from code that
- * scripts/layout-compare.ts showed to give the same output as the generator
- * before the slide planner, so a snapshot diff here is a layout change.
+ * the four default presets. A snapshot diff here is a layout change.
  *
  * Update only for an intended layout change: `npm test -- __tests__/layout-edge-cases.test.ts -u`.
  */

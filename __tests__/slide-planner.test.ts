@@ -2,8 +2,7 @@
  * @jest-environment node
  *
  * The slide planner, one behaviour at a time. Expected plans are written by
- * hand from the generator's known output (cross-checked against the code
- * before the planner with scripts/layout-compare.ts).
+ * hand.
  *
  * Preset layouts used here:
  * - onsite Chinese: 2 textboxes x 1 line, secondary text on
@@ -336,7 +335,7 @@ describe("planSlides", () => {
       expect(lines(result)[3]).toBe("slide_override@1");
     });
 
-    it("QUIRK_OVERRIDE_MID_SLIDE: an override between two lines of a slide starts a new slide", () => {
+    it("QUIRK_OVERRIDE_MID_SLIDE (accepted): an override between two lines of a slide starts a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
         [
@@ -461,8 +460,8 @@ describe("planSlides", () => {
     });
   });
 
-  describe("other preserved quirks", () => {
-    it("QUIRK_FINAL_NEWLINE: the empty last line takes a slot: a new empty slide at a slide start", () => {
+  describe("other layout cases", () => {
+    it("QUIRK_FINAL_NEWLINE (accepted): the empty last line takes a slot: a new empty slide at a slide start", () => {
       const result = plan(liveChinesePreset, "---- Song\n一\n");
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
         [[1, "一", ""]],
