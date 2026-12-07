@@ -458,7 +458,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_SONG_START_CURSOR: lines above the first song share a slide with the song's first lines", () => {
+    it("a song starts on a new slide after lines above the first song", () => {
       const result = plan(
         onsiteChinesePreset,
         "前奏\n---- Song\n一",
@@ -468,19 +468,18 @@ describe("planSlides", () => {
         {
           reason: "first-slide",
           section: "",
-          boxes: [
-            [1, "前奏", "qian zou"],
-            [2, "一", "yi"],
-          ],
+          boxes: [[1, "前奏", "qian zou"]],
+        },
+        {
+          reason: "previous-slide-ended",
+          section: "1. Song",
+          boxes: [[1, "一", "yi"]],
         },
       ]);
       expect(result.sections[0].slidesBefore).toBe(1);
     });
 
-    it("QUIRK_SONG_START_CURSOR with QUIRK_COVER_IN_FIRST_SECTION: a line above the first song puts its first lyric line on the cover slide", () => {
-      // The header is line 1 and the deck's first section, so the cursor is
-      // at slot 1: the cover does not move the cursor, and 一 joins the cover
-      // slide.
+    it("a metadata line above the first song does not put a lyric line on the cover slide", () => {
       const result = plan(
         onsiteChinesePreset,
         "@author: x\n---- Song\n# 歌 ## S\n一\n二",
@@ -490,15 +489,15 @@ describe("planSlides", () => {
         {
           reason: "cover",
           section: "1. Song",
-          boxes: [
-            [1, "歌", "S"],
-            [2, "一", "yi"],
-          ],
+          boxes: [[1, "歌", "S"]],
         },
         {
           reason: "previous-slide-ended",
           section: "1. Song",
-          boxes: [[1, "二", "er"]],
+          boxes: [
+            [1, "一", "yi"],
+            [2, "二", "er"],
+          ],
         },
       ]);
     });
@@ -565,9 +564,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_SONG_START_CURSOR: after a song with a different slide size, the first lyric line can join the previous song's last slide", () => {
-      // Song A has 2 slots per slide, song B 3. The cursor after B's header
-      // is 2 (a slide start for A), which is slot 2 of 3 for B.
+    it("a song with a different slide size starts on a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
         [
@@ -598,14 +595,9 @@ describe("planSlides", () => {
             [2, "二"],
           ],
         ],
-        [
-          "1. A",
-          [
-            [1, "三"],
-            [1, "四|五|六"],
-            [1, "七"],
-          ],
-        ],
+        ["1. A", [[1, "三"]]],
+        ["2. B", [[1, "四|五|六"]]],
+        ["2. B", [[1, "七"]]],
       ]);
     });
   });

@@ -285,19 +285,13 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   move at the override line and let a waiting override start only at a slide
   start.
 - `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
-  is. After a slide size change, the next lines can be drawn at the same
-  textbox position, on top of the ones before, and the slide may never fill,
-  so later lines pile onto it.
-- `QUIRK_SONG_START_CURSOR`: a song is meant to start on a new slide, but the
-  cursor after a song line counts the lines since the last named song plus
-  one slide of the previous song's size. So lines above the first song share
-  a slide with its first lines; with per-song settings a song whose slide size
-  differs from the one before (or that follows an unnamed song) can put its
-  first lyric line on the previous song's last slide.
+  is. When a cover in the deck's first section cut a run short (below), the
+  next lines are drawn at the same textbox position, on top of the ones
+  before, and the slide may never fill, so later lines pile onto it.
 - `QUIRK_COVER_IN_FIRST_SECTION`: a cover in the deck's first section does not
-  end its slide; with the cursor inside a slide the next lyric line is drawn
-  on the cover slide. `@author: x` above `---- Song` / `# Title` does this,
-  through `QUIRK_SONG_START_CURSOR`; both need fixing for that case.
+  end its slide; with the cursor inside a slide (lyric lines above the cover
+  and no `---- ` line before it) the next lyric line is drawn on the cover
+  slide.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 

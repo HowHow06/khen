@@ -248,13 +248,8 @@ class SlidePlanner {
     songs: [],
   };
 
-  /** Line slots used, counted from `cursorCountsFrom`; see "Cursor" below. */
+  /** Line slots used; see "Cursor" below. */
   private cursor = 0;
-  /**
-   * The line the cursor counts from: the header of the latest song that
-   * follows a named song, and 0 before that. Used only by `cursorAfterSongHeader`.
-   */
-  private cursorCountsFrom = 0;
   private songCount = 0;
   private currentSectionName: string | undefined;
   /** Numbers used for automatic section numbering: `songNumber.sectionNumber`. */
@@ -303,7 +298,7 @@ class SlidePlanner {
 
     switch (kind) {
       case "song":
-        this.startSong(index, line, layout);
+        this.startSong(index, line);
         return 1;
 
       case "section":
@@ -476,54 +471,16 @@ class SlidePlanner {
   // Songs and sections
   // --------------------------------------------------------------------------
 
-  /** `layout`: the counts this header line is read with, i.e. the previous song's. */
-  private startSong(index: number, line: PlannerLine, layout: LineSettings["layout"]) {
+  private startSong(index: number, line: PlannerLine) {
     this.songCount++;
     // A slide override belongs to the song it is in.
     this.slideOverride = null;
     const title = this.numberSection("song", line.text);
-    if (this.currentSong.sectionName !== "") {
-      this.cursorCountsFrom = index;
-    }
     this.finishSong(index - 1);
     this.currentSong = { sectionName: title, startLineIndex: index, endLineIndex: -1 };
-    const isFirstSectionOfDeck = this.addSection("song", index, title);
-    this.cursor = this.cursorAfterSongHeader(index, layout, isFirstSectionOfDeck);
-  }
-
-  /**
-   * QUIRK_SONG_START_CURSOR: where the cursor is after a song header. The
-   * intent is "the song starts on a new slide"; what the old generator did is
-   * this sum, which is a slide start only in the normal case:
-   *
-   *   (header line − cursorCountsFrom) + (deck's first section ? 0 : one slide
-   *   of the previous song's size)
-   *
-   * Examples with onsite Chinese (2 slots per slide):
-   * - A second song after a named song: (i − i) + 2 = 2, slot 0: new slide.
-   * - "@author: x" then "---- Song" (the first song, on line 1): 1 + 0 = 1,
-   *   slot 1. Since a cover in the first section does not move the cursor
-   *   (QUIRK_COVER_IN_FIRST_SECTION), the song's first lyric line is drawn
-   *   on the cover slide. Without a cover, the
-   *   first lyric line joins the slide of the lines above the song.
-   * - Per-song settings, song A at 2 slots then song B at 3: 0 + 2 = 2, slot
-   *   2 of 3, so B's first lyric line joins A's last slide.
-   * - After an unnamed song (`---- ` with automatic numbering off) the
-   *   unnamed song's lines are counted too.
-   *
-   * Fix: return 0 (slot 0 makes the next lyric line start a slide); this also
-   * removes `cursorCountsFrom`. Lines above the first song then still share a
-   * slide with a cover in the first section unless QUIRK_COVER_IN_FIRST_SECTION
-   * is fixed too.
-   */
-  private cursorAfterSongHeader(
-    index: number,
-    previousLayout: LineSettings["layout"],
-    isFirstSectionOfDeck: boolean,
-  ): number {
-    const linesCounted = index - this.cursorCountsFrom;
-    const oneSlide = isFirstSectionOfDeck ? 0 : previousLayout.totalLineCountPerSlide;
-    return linesCounted + oneSlide;
+    this.addSection("song", index, title);
+    // The song's first lyric line starts a slide, in the song's slide size.
+    this.cursor = 0;
   }
 
   /** Records the song being read, when it has a name, as ending at `lastLineIndex`. */
@@ -559,8 +516,8 @@ class SlidePlanner {
     return `${this.displayNumber.song}.${this.displayNumber.section} ${name}`;
   }
 
-  /** Adds a section and the line's entry; returns true when it is the deck's first section. */
-  private addSection(kind: "song" | "section", index: number, title: string): boolean {
+  /** Adds a section and the line's entry. */
+  private addSection(kind: "song" | "section", index: number, title: string) {
     this.currentSectionName = title;
     this.result.sections.push({
       kind,
@@ -568,7 +525,6 @@ class SlidePlanner {
       slidesBefore: this.result.slides.length,
     });
     this.addLine(index, kind === "song" ? "section" : "subsection");
-    return this.result.sections.length === 1;
   }
 
   // --------------------------------------------------------------------------
@@ -616,13 +572,14 @@ class SlidePlanner {
       this.startSlide("previous-slide-ended", settings.resolved, isEmpty);
     }
     // QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a run is placed at the cursor even
-    // when the cursor is inside a textbox, which happens after the slide size
-    // changed at a song line (QUIRK_SONG_START_CURSOR). It is then drawn at the same textbox position as the run before, on top of
-    // it, and it can end past the slide's last slot, after which
-    // `cursor % linesPerSlide` is not 0 again and later runs are drawn on this
-    // slide too. Fix, both here: move the cursor to the next textbox start
-    // before placing a run, and start a new slide when the run does not fit
-    // on the current one.
+    // when the cursor is inside a textbox, which happens when a cover in the
+    // deck's first section cut the run before it short
+    // (QUIRK_COVER_IN_FIRST_SECTION). It is then drawn at the same textbox
+    // position as the run before, on top of it, and it can end past the
+    // slide's last slot, after which `cursor % linesPerSlide` is not 0 again
+    // and later runs are drawn on this slide too. Fix: move the cursor to the
+    // next textbox start before placing a run, or fix
+    // QUIRK_COVER_IN_FIRST_SECTION.
     this.addTextbox(run, slot, settings, false);
     const lastIndex = run[run.length - 1];
     for (let lineIndex = index; lineIndex <= lastIndex; lineIndex++) {
@@ -696,17 +653,8 @@ class SlidePlanner {
   // `cursor` counts line slots. Invariant: `cursor % linesPerSlide` is the
   // slot on the current slide (0: the next lyric line starts a slide), for the
   // `linesPerSlide` the current slide was started with. `linesPerSlide`
-  // changes in two places:
-  // - at a song header, to the new song's size. The cursor is not re-aligned
-  //   there (cursorAfterSongHeader, QUIRK_SONG_START_CURSOR): it is read
-  //   modulo the new size, so the absolute value matters, including the extra
-  //   slide moveToNextSlideStart adds at a slide start.
-  // - where a slide override's slide starts and ends; the cursor is set to 0
-  //   there (see "Slide overrides").
-  //
-  // A representation as explicit (slide, textbox, line) positions would need
-  // this absolute count anyway to reproduce QUIRK_SONG_START_CURSOR, so the
-  // cursor stays a count until it is fixed.
+  // changes only at a song header and where a slide override's slide starts
+  // and ends, and the cursor is set to 0 at each of them.
   // --------------------------------------------------------------------------
 
   /** Position of the cursor on the current slide, 0 at a slide start. */
@@ -716,9 +664,8 @@ class SlidePlanner {
 
   /**
    * Moves the cursor to the start of the next slide, so the next lyric line
-   * starts a slide. Already at a slide start it still moves a whole slide
-   * (cursor += linesPerSlide): no visible change while the slide size stays
-   * the same, but it shifts the slot read with a different size later.
+   * starts a slide. Already at a slide start it still moves a whole slide,
+   * which changes nothing visible.
    */
   private moveToNextSlideStart(layout: LineSettings["layout"]) {
     this.cursor += layout.totalLineCountPerSlide - this.slotOnSlide(layout);
