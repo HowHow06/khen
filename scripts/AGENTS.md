@@ -284,14 +284,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   ends that slide, so the override starts with a fresh slide. Fix: drop the
   move at the override line and let a waiting override start only at a slide
   start.
-- `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
-  is. When a cover in the deck's first section cut a run short (below), the
-  next lines are drawn at the same textbox position, on top of the ones
-  before, and the slide may never fill, so later lines pile onto it.
-- `QUIRK_COVER_IN_FIRST_SECTION`: a cover in the deck's first section does not
-  end its slide; with the cursor inside a slide (lyric lines above the cover
-  and no `---- ` line before it) the next lyric line is drawn on the cover
-  slide.
 - `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
   at the slide before the empty slide.
 

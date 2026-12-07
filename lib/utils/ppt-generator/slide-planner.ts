@@ -89,7 +89,7 @@ export type NewSlideReason =
   | "first-slide"
   /** The cursor was at a slide start: the previous slide is full or a marker ended it. */
   | "previous-slide-ended"
-  /** A `# Title` line always starts a slide (which can still receive lyric lines, see QUIRK_COVER_IN_FIRST_SECTION). */
+  /** A `# Title` line: a slide of its own. */
   | "cover"
   /** A `***` line: a slide with nothing on it. */
   | "empty-slide-marker";
@@ -99,7 +99,7 @@ export type PlannedSlide = {
   /** Title of the PPTX section the slide is added to: the latest section, or "" before any. */
   sectionTitle: string;
   background: SlideBackground;
-  /** In drawing order. Two textboxes can share a number, see QUIRK_RUN_STARTS_INSIDE_TEXTBOX. */
+  /** In drawing order. */
   textboxes: PlannedTextbox[];
 };
 
@@ -532,18 +532,10 @@ class SlidePlanner {
   // --------------------------------------------------------------------------
 
   private placeCover(index: number, settings: LineSettings) {
-    const isInFirstSectionOfDeck = this.result.sections.length <= 1;
     this.startSlide("cover", settings.resolved, this.lines[index].text === "");
     this.addTextbox([index], 0, settings, true);
     this.addLine(index, "cover");
-
-    // QUIRK_COVER_IN_FIRST_SECTION: a cover ends its slide, except in the
-    // deck's first section (at most one section so far), where the cursor
-    // stays put. With the cursor inside a slide, the next lyric line is then
-    // drawn on the cover slide. Fix: move always.
-    if (!isInFirstSectionOfDeck) {
-      this.moveToNextSlideStart(settings.layout);
-    }
+    this.moveToNextSlideStart(settings.layout);
   }
 
   /**
@@ -571,15 +563,6 @@ class SlidePlanner {
     } else if (slot === 0) {
       this.startSlide("previous-slide-ended", settings.resolved, isEmpty);
     }
-    // QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a run is placed at the cursor even
-    // when the cursor is inside a textbox, which happens when a cover in the
-    // deck's first section cut the run before it short
-    // (QUIRK_COVER_IN_FIRST_SECTION). It is then drawn at the same textbox
-    // position as the run before, on top of it, and it can end past the
-    // slide's last slot, after which `cursor % linesPerSlide` is not 0 again
-    // and later runs are drawn on this slide too. Fix: move the cursor to the
-    // next textbox start before placing a run, or fix
-    // QUIRK_COVER_IN_FIRST_SECTION.
     this.addTextbox(run, slot, settings, false);
     const lastIndex = run[run.length - 1];
     for (let lineIndex = index; lineIndex <= lastIndex; lineIndex++) {

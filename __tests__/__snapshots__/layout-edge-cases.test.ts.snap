@@ -210,11 +210,11 @@ slide 4 previous-slide-ended [] image
   tb1 60pt: 行5 // xing 5
 slide 5 cover [] image
   tb1 cover 80pt: 第二 // Second
-  tb2 60pt: 行1 // xing 1
 slide 6 previous-slide-ended [] image
-  tb1 60pt: 行2 // xing 2
+  tb1 60pt: 行1 // xing 1
+  tb2 60pt: 行2 // xing 2
 sections: 
-lines: cover@1 normal@2 normal@2 normal@3 normal@3 normal@4 cover@5 normal@5 normal@6
+lines: cover@1 normal@2 normal@2 normal@3 normal@3 normal@4 cover@5 normal@6 normal@6
 
 liveChinesePreset
 slide 1 cover [] image
@@ -249,9 +249,10 @@ slide 4 previous-slide-ended [] image
   tb1 44pt: 行5
 slide 5 cover [] image
   tb1 cover 72pt: 第二
+slide 6 previous-slide-ended [] image
   tb1 44pt: 行1 | 行2
 sections: 
-lines: cover@1 normal@2 skipped@2 normal@3 skipped@3 normal@4 cover@5 normal@5 skipped@5
+lines: cover@1 normal@2 skipped@2 normal@3 skipped@3 normal@4 cover@5 normal@6 skipped@6
 
 liveEnglishPreset
 slide 1 cover [] image
@@ -282,20 +283,22 @@ slide 1 first-slide [] image
   tb1 60pt: 前1 // qian 1
 slide 2 cover [] image
   tb1 cover 80pt: 封面 // Cover
-  tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [] image
-  tb1 60pt: 行2 // xing 2
-  tb2 60pt: 行3 // xing 3
-slide 4 previous-slide-ended [1. Song] image
   tb1 60pt: 行1 // xing 1
-slide 5 cover [1. Song] image
+  tb2 60pt: 行2 // xing 2
+slide 4 previous-slide-ended [] image
+  tb1 60pt: 行3 // xing 3
+slide 5 previous-slide-ended [1. Song] image
+  tb1 60pt: 行1 // xing 1
+slide 6 cover [1. Song] image
   tb1 cover 80pt: 歌 // S
-  tb2 60pt: 行1 // xing 1
-slide 6 previous-slide-ended [1. Song] image
-  tb1 60pt: 行2 // xing 2
-  tb2 60pt: 行3 // xing 3
-sections: 1. Song@3
-lines: normal@1 cover@2 normal@2 normal@3 normal@3 section@3 normal@4 cover@5 normal@5 normal@6 normal@6
+slide 7 previous-slide-ended [1. Song] image
+  tb1 60pt: 行1 // xing 1
+  tb2 60pt: 行2 // xing 2
+slide 8 previous-slide-ended [1. Song] image
+  tb1 60pt: 行3 // xing 3
+sections: 1. Song@4
+lines: normal@1 cover@2 normal@3 normal@3 normal@4 section@4 normal@5 cover@6 normal@7 normal@7 normal@8
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -326,16 +329,20 @@ slide 1 first-slide [] image
   tb1 44pt: 前1
 slide 2 cover [] image
   tb1 cover 72pt: 封面
+slide 3 previous-slide-ended [] image
   tb1 44pt: 行1 | 行2
+slide 4 previous-slide-ended [] image
   tb1 44pt: 行3
-slide 3 previous-slide-ended [1. Song] image
+slide 5 previous-slide-ended [1. Song] image
   tb1 44pt: 行1
-slide 4 cover [1. Song] image
+slide 6 cover [1. Song] image
   tb1 cover 72pt: 歌
+slide 7 previous-slide-ended [1. Song] image
   tb1 44pt: 行1 | 行2
+slide 8 previous-slide-ended [1. Song] image
   tb1 44pt: 行3
-sections: 1. Song@2
-lines: normal@1 cover@2 normal@2 skipped@2 normal@2 section@2 normal@3 cover@4 normal@4 skipped@4 normal@4
+sections: 1. Song@4
+lines: normal@1 cover@2 normal@3 skipped@3 normal@4 section@4 normal@5 cover@6 normal@7 skipped@7 normal@8
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -665,23 +672,23 @@ slide 2 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
 slide 3 cover [1. Song] image
   tb1 cover 80pt: 歌 // S
-  tb2 60pt:  // 
 slide 4 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
-  tb2 60pt: 行1 // xing 1
-slide 5 previous-slide-ended [1. Song] image
-  tb1 60pt: 行2 // xing 2
   tb2 60pt:  // 
+slide 5 previous-slide-ended [1. Song] image
+  tb1 60pt: 行1 // xing 1
+  tb2 60pt: 行2 // xing 2
 slide 6 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
   tb2 60pt:  // 
-slide 7 previous-slide-ended [1. Song] image
-  tb1 60pt: 行1 // xing 1
-  tb2 60pt:  // 
+slide 7 previous-slide-ended [1. Song] color
+  tb1 60pt:  // 
+  tb2 60pt: 行1 // xing 1
 slide 8 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
+  tb2 60pt:  // 
 sections: 1. Song@1
-lines: normal@1 normal@1 section@1 normal@2 cover@3 normal@3 normal@4 normal@4 normal@5 normal@5 normal@6 normal@6 normal@7 normal@7 normal@8
+lines: normal@1 normal@1 section@1 normal@2 cover@3 normal@4 normal@4 normal@5 normal@5 normal@6 normal@6 normal@7 normal@7 normal@8 normal@8
 
 liveChinesePreset
 slide 1 first-slide [] color
@@ -722,13 +729,18 @@ slide 2 previous-slide-ended [1. Song] color
   tb1 44pt: 
 slide 3 cover [1. Song] image
   tb1 cover 72pt: 歌
+slide 4 previous-slide-ended [1. Song] color
   tb1 44pt:  | 
+slide 5 previous-slide-ended [1. Song] image
   tb1 44pt: 行1 | 行2
+slide 6 previous-slide-ended [1. Song] color
   tb1 44pt:  | 
+slide 7 previous-slide-ended [1. Song] color
   tb1 44pt:  | 行1
+slide 8 previous-slide-ended [1. Song] color
   tb1 44pt:  | 
 sections: 1. Song@1
-lines: normal@1 skipped@1 section@1 normal@2 cover@3 normal@3 skipped@3 normal@3 skipped@3 normal@3 skipped@3 normal@3 skipped@3 normal@3 skipped@3
+lines: normal@1 skipped@1 section@1 normal@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 skipped@7 normal@8 skipped@8
 
 liveEnglishPreset
 slide 1 first-slide [] color
@@ -1373,19 +1385,20 @@ slide 2 previous-slide-ended [] image
   tb1 60pt: #Title // 
 slide 3 cover [] image
   tb1 cover 80pt: # // 
-  tb2 60pt: ##Sub // 
-slide 4 previous-slide-ended [1. Song] image
+slide 4 previous-slide-ended [] image
+  tb1 60pt: ##Sub // 
+slide 5 previous-slide-ended [1. Song] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
-slide 5 previous-slide-ended [1. Song] image
+slide 6 previous-slide-ended [1. Song] image
   tb1 60pt: ---- Indented // 
   tb2 60pt: # Cover // 
-slide 6 empty-slide-marker [1. Song] color
-slide 7 previous-slide-ended [1. Song] image
+slide 7 empty-slide-marker [1. Song] color
+slide 8 previous-slide-ended [1. Song] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
-sections: 1. Song@3
-lines: normal@1 normal@1 normal@2 cover@3 normal@3 section@3 normal@4 normal@4 normal@5 normal@5 empty_slide@5 fill_slide@6 normal@7 normal@7
+sections: 1. Song@4
+lines: normal@1 normal@1 normal@2 cover@3 normal@4 section@4 normal@5 normal@5 normal@6 normal@6 empty_slide@6 fill_slide@7 normal@8 normal@8
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -1421,16 +1434,17 @@ slide 2 previous-slide-ended [] image
   tb1 44pt: #Title
 slide 3 cover [] image
   tb1 cover 72pt: #
+slide 4 previous-slide-ended [] image
   tb1 44pt: ##Sub
-slide 4 previous-slide-ended [1. Song] image
-  tb1 44pt: 行1 | 行2
 slide 5 previous-slide-ended [1. Song] image
-  tb1 44pt: ---- Indented | # Cover
-slide 6 empty-slide-marker [1. Song] color
-slide 7 previous-slide-ended [1. Song] image
   tb1 44pt: 行1 | 行2
-sections: 1. Song@3
-lines: normal@1 skipped@1 normal@2 cover@3 normal@3 section@3 normal@4 skipped@4 normal@5 skipped@5 empty_slide@5 fill_slide@6 normal@7 skipped@7
+slide 6 previous-slide-ended [1. Song] image
+  tb1 44pt: ---- Indented | # Cover
+slide 7 empty-slide-marker [1. Song] color
+slide 8 previous-slide-ended [1. Song] image
+  tb1 44pt: 行1 | 行2
+sections: 1. Song@4
+lines: normal@1 skipped@1 normal@2 cover@3 normal@4 section@4 normal@5 skipped@5 normal@6 skipped@6 empty_slide@6 fill_slide@7 normal@8 skipped@8
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -1630,14 +1644,15 @@ slide 2 previous-slide-ended [1. Song   ] color
   tb1 60pt:  // 
 slide 3 cover [1. Song   ] image
   tb1 cover 80pt: 歌 //   S
-  tb2 60pt: 行3 // xing 3
 slide 4 previous-slide-ended [1. Song   ] image
-  tb1 60pt: 行4 // xing 4
-  tb2 60pt:  // 
-slide 5 previous-slide-ended [1.1 Verse  ] image
+  tb1 60pt: 行3 // xing 3
+  tb2 60pt: 行4 // xing 4
+slide 5 previous-slide-ended [1. Song   ] color
+  tb1 60pt:  // 
+slide 6 previous-slide-ended [1.1 Verse  ] image
   tb1 60pt: 行5 // xing 5
-sections: 1. Song   @1, 1.1 Verse  @4
-lines: normal@1 normal@1 section@1 normal@2 cover@3 normal@3 normal@4 normal@4 subsection@4 normal@5
+sections: 1. Song   @1, 1.1 Verse  @5
+lines: normal@1 normal@1 section@1 normal@2 cover@3 normal@4 normal@4 normal@5 subsection@5 normal@6
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -1666,12 +1681,14 @@ slide 2 previous-slide-ended [1. Song   ] color
   tb1 44pt: 
 slide 3 cover [1. Song   ] image
   tb1 cover 72pt: 歌
+slide 4 previous-slide-ended [1. Song   ] image
   tb1 44pt: 行3 | 行4
+slide 5 previous-slide-ended [1. Song   ] color
   tb1 44pt: 
-slide 4 previous-slide-ended [1.1 Verse  ] image
+slide 6 previous-slide-ended [1.1 Verse  ] image
   tb1 44pt: 行5
-sections: 1. Song   @1, 1.1 Verse  @3
-lines: normal@1 skipped@1 section@1 normal@2 cover@3 normal@3 skipped@3 normal@3 subsection@3 normal@4
+sections: 1. Song   @1, 1.1 Verse  @5
+lines: normal@1 skipped@1 section@1 normal@2 cover@3 normal@4 skipped@4 normal@5 subsection@5 normal@6
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -5503,16 +5520,17 @@ slide 1 first-slide [0.1 Prelude] image
   tb1 60pt: 行1 // xing 1
 slide 2 cover [0.1 Prelude] image
   tb1 cover 80pt: 封面 // Cover
-  tb2 60pt: 行1 // xing 1
-slide 3 previous-slide-ended [0.2 Next] image
+slide 3 previous-slide-ended [0.1 Prelude] image
   tb1 60pt: 行1 // xing 1
-slide 4 cover [0.2 Next] image
+slide 4 previous-slide-ended [0.2 Next] image
+  tb1 60pt: 行1 // xing 1
+slide 5 cover [0.2 Next] image
   tb1 cover 80pt: c2 // c2
-slide 5 previous-slide-ended [0.2 Next] image
+slide 6 previous-slide-ended [0.2 Next] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
-sections: 0.1 Prelude@0, 0.2 Next@2
-lines: subsection@0 normal@1 cover@2 normal@2 subsection@2 normal@3 cover@4 normal@5 normal@5
+sections: 0.1 Prelude@0, 0.2 Next@3
+lines: subsection@0 normal@1 cover@2 normal@3 subsection@3 normal@4 cover@5 normal@6 normal@6
 
 liveChinesePreset
 slide 1 first-slide [0.1 Prelude] image
@@ -5537,15 +5555,16 @@ slide 1 first-slide [0.1 Prelude] image
   tb1 44pt: 行1
 slide 2 cover [0.1 Prelude] image
   tb1 cover 72pt: 封面
+slide 3 previous-slide-ended [0.1 Prelude] image
   tb1 44pt: 行1
-slide 3 previous-slide-ended [0.2 Next] image
+slide 4 previous-slide-ended [0.2 Next] image
   tb1 44pt: 行1
-slide 4 cover [0.2 Next] image
+slide 5 cover [0.2 Next] image
   tb1 cover 72pt: c2
-slide 5 previous-slide-ended [0.2 Next] image
+slide 6 previous-slide-ended [0.2 Next] image
   tb1 44pt: 行1 | 行2
-sections: 0.1 Prelude@0, 0.2 Next@2
-lines: subsection@0 normal@1 cover@2 normal@2 subsection@2 normal@3 cover@4 normal@5 skipped@5
+sections: 0.1 Prelude@0, 0.2 Next@3
+lines: subsection@0 normal@1 cover@2 normal@3 subsection@3 normal@4 cover@5 normal@6 skipped@6
 
 liveEnglishPreset
 slide 1 first-slide [0.1 Prelude] image
@@ -5761,55 +5780,62 @@ slide 1 first-slide [] image
   tb1 60pt: 行1 // xing 1
 slide 2 cover [] image
   tb1 cover 80pt: C // C
+slide 3 previous-slide-ended [] image
   tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 // xing 4
-slide 3 previous-slide-ended [1. S] image
+slide 4 previous-slide-ended [1. S] image
   tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 // xing 4
-sections: 1. S@2
-lines: normal@1 cover@2 normal@2 skipped@2 skipped@2 normal@2 section@2 normal@3 skipped@3 skipped@3 normal@3
+sections: 1. S@3
+lines: normal@1 cover@2 normal@3 skipped@3 skipped@3 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@4
 
 liveChinesePreset
 slide 1 first-slide [] image
   tb1 30pt: 行1 // xing 1
 slide 2 cover [] image
   tb1 cover 34pt: C // C
+slide 3 previous-slide-ended [] image
   tb1 30pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
+slide 4 previous-slide-ended [] image
   tb1 30pt: 行4 // xing 4
-slide 3 previous-slide-ended [1. S] image
+slide 5 previous-slide-ended [1. S] image
   tb1 30pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
-slide 4 previous-slide-ended [1. S] image
+slide 6 previous-slide-ended [1. S] image
   tb1 30pt: 行4 // xing 4
-sections: 1. S@2
-lines: normal@1 cover@2 normal@2 skipped@2 skipped@2 normal@2 section@2 normal@3 skipped@3 skipped@3 normal@4
+sections: 1. S@4
+lines: normal@1 cover@2 normal@3 skipped@3 skipped@3 normal@4 section@4 normal@5 skipped@5 skipped@5 normal@6
 
 onsiteEnglishPreset
 slide 1 first-slide [] image
   tb1 44pt: 行1
 slide 2 cover [] image
   tb1 cover 72pt: C
+slide 3 previous-slide-ended [] image
   tb1 44pt: 行1 | 行2 | 行3
+slide 4 previous-slide-ended [] image
   tb1 44pt: 行4
-slide 3 previous-slide-ended [1. S] image
+slide 5 previous-slide-ended [1. S] image
   tb1 44pt: 行1 | 行2 | 行3
-slide 4 previous-slide-ended [1. S] image
+slide 6 previous-slide-ended [1. S] image
   tb1 44pt: 行4
-sections: 1. S@2
-lines: normal@1 cover@2 normal@2 skipped@2 skipped@2 normal@2 section@2 normal@3 skipped@3 skipped@3 normal@4
+sections: 1. S@4
+lines: normal@1 cover@2 normal@3 skipped@3 skipped@3 normal@4 section@4 normal@5 skipped@5 skipped@5 normal@6
 
 liveEnglishPreset
 slide 1 first-slide [] image
   tb1 26pt: 行1
 slide 2 cover [] image
   tb1 cover 32pt: C
+slide 3 previous-slide-ended [] image
   tb1 26pt: 行1 | 行2 | 行3
+slide 4 previous-slide-ended [] image
   tb1 26pt: 行4
-slide 3 previous-slide-ended [1. S] image
+slide 5 previous-slide-ended [1. S] image
   tb1 26pt: 行1 | 行2 | 行3
-slide 4 previous-slide-ended [1. S] image
+slide 6 previous-slide-ended [1. S] image
   tb1 26pt: 行4
-sections: 1. S@2
-lines: normal@1 cover@2 normal@2 skipped@2 skipped@2 normal@2 section@2 normal@3 skipped@3 skipped@3 normal@4"
+sections: 1. S@4
+lines: normal@1 cover@2 normal@3 skipped@3 skipped@3 normal@4 section@4 normal@5 skipped@5 skipped@5 normal@6"
 `;
 
 exports[`layout edge cases adversarial/44-trailing-newlines.txt 1`] = `
@@ -5883,12 +5909,13 @@ slide 1 first-slide [] image
   tb1 60pt: ---- Song // 
 slide 2 cover [] image
   tb1 cover 80pt: 歌 // S
-  tb2 60pt: 行1 // xing 1
 slide 3 previous-slide-ended [] image
-  tb1 60pt: 行2 // xing 2
-  tb2 60pt: 行3 // xing 3
+  tb1 60pt: 行1 // xing 1
+  tb2 60pt: 行2 // xing 2
+slide 4 previous-slide-ended [] image
+  tb1 60pt: 行3 // xing 3
 sections: 
-lines: normal@1 cover@2 normal@2 normal@3 normal@3
+lines: normal@1 cover@2 normal@3 normal@3 normal@4
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -5909,10 +5936,12 @@ slide 1 first-slide [] image
   tb1 44pt: ---- Song
 slide 2 cover [] image
   tb1 cover 72pt: 歌
+slide 3 previous-slide-ended [] image
   tb1 44pt: 行1 | 行2
+slide 4 previous-slide-ended [] image
   tb1 44pt: 行3
 sections: 
-lines: normal@1 cover@2 normal@2 skipped@2 normal@2
+lines: normal@1 cover@2 normal@3 skipped@3 normal@4
 
 liveEnglishPreset
 slide 1 first-slide [] image

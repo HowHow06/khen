@@ -230,6 +230,29 @@ describe("planSlides", () => {
     ]);
   });
 
+  it("ends the cover's slide in the deck's first section too", () => {
+    const result = plan(
+      onsiteChinesePreset,
+      "一\n# 歌 ## S\n二",
+      "yi\n# Ge ## S\ner",
+    );
+    expect(slides(result).map((slide) => [slide.reason, slide.boxes])).toEqual([
+      ["first-slide", [[1, "一", "yi"]]],
+      ["cover", [[1, "歌", "S"]]],
+      ["previous-slide-ended", [[1, "二", "er"]]],
+    ]);
+  });
+
+  it("does not draw a run on top of one a cover cut short", () => {
+    const result = plan(onsiteEnglishPreset, "a\n# T ## T\nb\nc\nd");
+    expect(slides(result).map((slide) => slide.boxes)).toEqual([
+      [[1, "a", null]],
+      [[1, "T", null]],
+      [[1, "b|c", null]],
+      [[1, "d", null]],
+    ]);
+  });
+
   it("metadata lines take no slot", () => {
     const result = plan(
       onsiteChinesePreset,
