@@ -255,7 +255,7 @@ export const onsiteEnglishPreset: PptSettingsStateType = {
   [SETTING_CATEGORY.COVER]: {
     [CONTENT_TYPE.MAIN]: {
       coverTitlePositionY: 44,
-      coverTitleFont: "Segoe Print",
+      coverTitleFont: "Candara",
       coverTitleFontSize: 72,
       coverTitleFontColor: "#FFFFFF",
     },
@@ -370,7 +370,7 @@ export const liveEnglishPreset: PptSettingsStateType = {
   [SETTING_CATEGORY.COVER]: {
     [CONTENT_TYPE.MAIN]: {
       coverTitlePositionY: 87,
-      coverTitleFont: "Segoe Print",
+      coverTitleFont: "Candara",
       coverTitleFontSize: 32,
       coverTitleFontColor: "#FFFFFF",
     },

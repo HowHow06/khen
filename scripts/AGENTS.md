@@ -322,8 +322,8 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
 Other limitations:
 
 - Text measurement (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, `TEXT_OVERLAP`) uses
-  the Microsoft YaHei and Ebrima files in `public/fonts`. `Segoe Print` (the
-  onsite English cover font) and any other font are not bundled and are
+  the Microsoft YaHei and Ebrima files in `public/fonts`. `Candara` (the
+  English cover font) and any other font are not bundled and are
   measured with a fallback installed on the machine, so English covers can
   give different results on different machines; this is why an unused
   `@khen-allow` is `info`, not a warning.
