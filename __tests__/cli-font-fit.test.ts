@@ -408,7 +408,7 @@ describe("fontSuggestions fix", () => {
     const [main, secondary] = report.fontSuggestions;
     expect(main.fix).toBe(secondary.fix);
     expect(main.fix).toContain(
-      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset","useMainBackgroundImage":true,"useMainBackgroundColor":true},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
     );
     const fixed = await analyze(applySuggestions(SONG, report), {
       autoPinyin: true,
@@ -531,5 +531,166 @@ describe("stillWarningTargets", () => {
       ],
     });
     expect([...open].sort()).toEqual(["1|main", "2|main"]);
+  });
+});
+
+/** The background each slide is drawn with: its own, or its master's. */
+function slideBackgrounds(args: DetectorArgs): string[] {
+  const config = args.previewConfig as any;
+  return config.slides.map((slide: any) => {
+    const master = slide.masterName
+      ? config.masterSlides[slide.masterName]
+      : undefined;
+    const image = slide.backgroundImage ?? master?.backgroundImage;
+    return JSON.stringify({
+      color: slide.backgroundColor ?? master?.backgroundColor ?? null,
+      image: image ? JSON.stringify(image).slice(0, 80) : null,
+    });
+  });
+}
+
+describe("fix anchors", () => {
+  const AWESOME = "How awesome You are our mighty King";
+
+  it("names which of two identical lyric lines a slide override sits above", async () => {
+    const content = text(
+      '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}',
+      "---- 主祢真伟大 How Awesome You Are",
+      "# 主祢真伟大 ## How Awesome You Are",
+      "--- Chorus",
+      '{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":40}}}}}',
+      "主祢真伟大",
+      AWESOME,
+      '{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":38}}}}}',
+      "主祢真伟大",
+      AWESOME,
+      "***",
+    );
+    const detector = sizeLimitDetector({ [AWESOME]: 36 });
+    const report = await analyze(content, { textOverflowDetector: detector });
+    expect(report.fontSuggestions.map((entry) => entry.fitSize)).toEqual([
+      36, 36,
+    ]);
+    expect(report.fontSuggestions[0].fix).toContain(
+      'Replace the slide override line directly above the 1st line "主祢真伟大" (line 5) with: ',
+    );
+    expect(report.fontSuggestions[1].fix).toContain(
+      'Replace the slide override line directly above the 2nd line "主祢真伟大" (line 8) with: ',
+    );
+    const fixed = await analyze(applySuggestions(content, report), {
+      textOverflowDetector: detector,
+    });
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.warnings).toEqual([]);
+  });
+
+  it("names which of two songs with the same title it means", async () => {
+    const song = (line: string) =>
+      text(
+        "---- 同名 Same",
+        "# 同名 ## Same",
+        "--- Verse",
+        line,
+        "前我失丧",
+        "***",
+      );
+    const first = "奇异恩典何等甘甜我罪已得赦免";
+    const second = "奇异恩典何等甘甜我罪已得赦免主恩";
+    const content = text(song(first), song(second));
+    const detector = sizeLimitDetector({ [first]: 56, [second]: 52 });
+    const report = await analyze(content, { textOverflowDetector: detector });
+    expect(report.fontSuggestions.map((entry) => entry.fitSize)).toEqual([
+      56, 52,
+    ]);
+    expect(report.fontSuggestions[1].fix).toContain(
+      'Make the line directly below the 2nd line "---- 同名 Same" (line 7) this settings line',
+    );
+    const fixed = await analyze(applySuggestions(content, report), {
+      textOverflowDetector: detector,
+    });
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.warnings).toEqual([]);
+  });
+
+  it("keeps CRLF line endings when a fix is applied", async () => {
+    const detector = sizeLimitDetector({ [LONG]: 54 });
+    const crlf = SONG.split("\n").join("\r\n") + "\r\n";
+    const report = await analyze(crlf, { textOverflowDetector: detector });
+    const fixedText = applySuggestions(crlf, report);
+    expect(
+      fixedText
+        .split("\n")
+        .slice(0, -1)
+        .every((line) => line.endsWith("\r")),
+    ).toBe(true);
+    const fixed = await analyze(fixedText, { textOverflowDetector: detector });
+    expect(fixed.warnings).toEqual([]);
+  });
+});
+
+describe("applyFixText", () => {
+  it("refuses an anchor that names no occurrence when the text is not unique", () => {
+    expect(() =>
+      applyFixText(
+        text("---- A", "# A", "---- A", "# A"),
+        'Make the line directly below "---- A" (line 1) this settings line, replacing the settings line there if there is one: {"general":{}}.',
+      ),
+    ).toThrow(/ambiguous/);
+  });
+});
+
+describe("deck background", () => {
+  const DECK_WITH_BACKGROUND =
+    '{"general":{"presetChosen":"onsiteChinesePreset","mainBackgroundColor":"#203040","lineCountPerTextbox":1},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}';
+
+  it("a new song line keeps every slide's background", async () => {
+    const content = text(DECK_WITH_BACKGROUND, SONG);
+    const calls: DetectorArgs[] = [];
+    const detector = sizeLimitDetector({ [LONG]: 38 }, calls);
+    const report = await analyze(content, {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({ fitSize: 38 }),
+    ]);
+    // The deck line only gets per-song settings turned on; its sizes stay.
+    expect(report.fontSuggestions[0].fix).toContain(
+      'Replace the first line of the file with: {"general":{"presetChosen":"onsiteChinesePreset","mainBackgroundColor":"#203040","lineCountPerTextbox":1,"useDifferentSettingForEachSection":true},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}.',
+    );
+    const before = slideBackgrounds(calls[0]);
+    calls.length = 0;
+    const fixed = await analyze(applySuggestions(content, report), {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+    expect(slideBackgrounds(calls[0])).toEqual(before);
+  });
+
+  it("the English preset fix keeps a background the deck line sets", async () => {
+    const english = text(
+      "---- Harbor",
+      "# Harbor",
+      "--- Verse",
+      "The harbor lights are shining",
+      "***",
+    );
+    const content = text(DECK_WITH_BACKGROUND, english);
+    const calls: DetectorArgs[] = [];
+    const report = await analyze(content, {
+      textOverflowDetector: sizeLimitDetector({}, calls),
+    });
+    const fix = report.warnings.find(
+      (warning) => warning.code === "ENGLISH_SONG_CHINESE_PRESET",
+    )!.suggestion!;
+    expect(fix).toContain('"useMainBackgroundColor":true');
+    const before = slideBackgrounds(calls[0]);
+    calls.length = 0;
+    const fixed = await analyze(applyFixText(content, fix), {
+      textOverflowDetector: sizeLimitDetector({}, calls),
+    });
+    expect(fixed.sections[0].preset).toBe("onsiteEnglishPreset");
+    expect(slideBackgrounds(calls[0])).toEqual(before);
   });
 });

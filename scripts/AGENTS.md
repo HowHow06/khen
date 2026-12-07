@@ -102,8 +102,11 @@ Then:
 - `cli/settings-fix.ts` builds a settings-line change both as edits and as
   the instruction text an agent applies (`fix`), for `fontSuggestions` and
   `ENGLISH_SONG_CHINESE_PRESET` alike, so the agent is told exactly what was
-  measured. Change the wording there and in `__tests__/helpers/apply-fix.ts`,
-  which applies a fix text word for word in tests.
+  measured. An instruction names a line by its text, and by which occurrence
+  in the file when the text is not unique (fixes change only settings lines,
+  so the count holds while they are applied). Change the wording there and in
+  `__tests__/helpers/apply-fix.ts`, which applies a fix text word for word in
+  tests and throws on an anchor that is not unique.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
   A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
   earlier run wrote to the same path is left untouched.

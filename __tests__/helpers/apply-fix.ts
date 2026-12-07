@@ -2,19 +2,39 @@
  * Applies the `fix` text of ENGLISH_SONG_CHINESE_PRESET or of a
  * fontSuggestions entry to a lyrics text, word for word, the way an agent
  * that reads it would. Each instruction ends with the JSON line it names.
- * Throws when the text has no instruction this helper knows, so a test
- * notices when the wording changes.
+ * Throws when the text has no instruction this helper knows, or names a
+ * line that is not unique without saying which, so a test notices when the
+ * wording changes. Keeps the file's line endings.
  */
+/** `the 2nd line "text"` or `"text"` in an instruction. */
+const ANCHOR = String.raw`(?:the (\d+)(?:st|nd|rd|th) line )?"(.+?)"`;
+
+/** The index of the line an anchor names; throws when it names no single line. */
+function resolve(lines: string[], match: RegExpMatchArray): number {
+  const [, occurrence, text] = match;
+  const indices = lines.flatMap((line, index) =>
+    line.trim() === text ? [index] : [],
+  );
+  if (occurrence === undefined && indices.length !== 1) {
+    throw new Error(
+      `The anchor "${text}" is ambiguous or missing: ${indices.length} lines have it.`,
+    );
+  }
+  const index = indices[occurrence === undefined ? 0 : Number(occurrence) - 1];
+  if (index === undefined) throw new Error(`No line ${occurrence} "${text}"`);
+  return index;
+}
+
 const INSTRUCTIONS: Array<{
   pattern: RegExp;
   apply: (lines: string[], json: string, match: RegExpMatchArray) => string[];
 }> = [
   {
-    pattern:
-      /Make the line directly below "(.+?)"(?: \(line \d+\))? this settings line, replacing the settings line there if there is one: $/,
+    pattern: new RegExp(
+      String.raw`Make the line directly below ${ANCHOR}(?: \(line \d+\))? this settings line, replacing the settings line there if there is one: $`,
+    ),
     apply: (lines, json, match) => {
-      const header = lines.indexOf(match[1]);
-      if (header === -1) throw new Error(`No line "${match[1]}"`);
+      const header = resolve(lines, match);
       const result = [...lines];
       if (result[header + 1]?.trim().startsWith("{")) {
         result[header + 1] = json;
@@ -35,12 +55,13 @@ const INSTRUCTIONS: Array<{
     apply: (lines, json) => [json, ...lines.slice(1)],
   },
   {
-    pattern:
-      /Replace the slide override line directly above "(.+?)"(?: \(line \d+\))? with: $/,
+    pattern: new RegExp(
+      String.raw`Replace the slide override line directly above ${ANCHOR}(?: \(line \d+\))? with: $`,
+    ),
     apply: (lines, json, match) => {
-      const below = lines.indexOf(match[1]);
+      const below = resolve(lines, match);
       if (below < 1 || !lines[below - 1].includes('"$scope":"slide"')) {
-        throw new Error(`No slide override above "${match[1]}"`);
+        throw new Error(`No slide override above "${match[2]}"`);
       }
       const result = [...lines];
       result[below - 1] = json;
@@ -66,7 +87,8 @@ function jsonEnd(text: string, start: number): number {
 }
 
 export function applyFixText(lyrics: string, fix: string): string {
-  let lines = lyrics.split("\n");
+  const lineEnding = lyrics.includes("\r\n") ? "\r\n" : "\n";
+  let lines = lyrics.split(/\r?\n/);
   let applied = 0;
   let rest = fix;
   for (let start = rest.indexOf("{"); start !== -1; start = rest.indexOf("{")) {
@@ -89,5 +111,5 @@ export function applyFixText(lyrics: string, fix: string): string {
     applied++;
   }
   if (applied === 0) throw new Error(`No instruction in: ${fix}`);
-  return lines.join("\n");
+  return lines.join(lineEnding);
 }

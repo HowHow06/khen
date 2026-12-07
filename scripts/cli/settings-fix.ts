@@ -48,6 +48,25 @@ function mergeUnder(target: Json, source: Json): Json {
   return result;
 }
 
+function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffixes: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
+  return `${n}${tens >= 11 && tens <= 13 ? "th" : (suffixes[n % 10] ?? "th")}`;
+}
+
+/**
+ * How an instruction names a line: by its text, and when that text is on
+ * several lines of the file, also by which of them it is. Fixes change only
+ * settings lines, so the count stays right while fixes are applied.
+ */
+function anchor(document: LyricsDocument, line: ParsedLine): string {
+  const text = line.raw.trim();
+  const same = document.lines.filter((item) => item.raw.trim() === text);
+  return same.length === 1
+    ? `"${text}"`
+    : `the ${ordinal(same.indexOf(line) + 1)} line "${text}"`;
+}
+
 function deckLine(document: LyricsDocument): ParsedLine | undefined {
   return document.lines.find(
     (line) =>
@@ -112,21 +131,33 @@ export function songSettingsFix({
   );
   const own = structuredClone((song.override ?? {}) as Json);
 
+  // A copy: the change below must not reach the parsed deck settings.
+  const deck = structuredClone((document.globalOverride ?? {}) as Json);
   let json: Json;
   if (usesOwnSettings) {
     json = own;
   } else {
     const { general: ownGeneral, ...ownCategories } = own;
+    // The song was drawn on the deck's background; keep it. A preset change
+    // keeps only a background the deck line sets itself.
+    const keepBackground = {
+      ...(carryDeckSettings || deck.general?.mainBackgroundImage !== undefined
+        ? { useMainBackgroundImage: true }
+        : {}),
+      ...(carryDeckSettings || deck.general?.mainBackgroundColor !== undefined
+        ? { useMainBackgroundColor: true }
+        : {}),
+    };
     json = {
       general: {
         ...ownGeneral,
         useMainSectionSettings: false,
         ...(preset ? { presetChosen: preset } : {}),
+        ...keepBackground,
       },
       ...ownCategories,
     };
     if (carryDeckSettings) {
-      const deck = (document.globalOverride ?? {}) as Json;
       const deckGeneral = Object.fromEntries(
         Object.entries(deck.general ?? {}).filter(
           ([key]) => SONG_GENERAL_KEYS.has(key) && key !== "presetChosen",
@@ -144,7 +175,7 @@ export function songSettingsFix({
   change(json);
 
   const text = JSON.stringify(json);
-  const deck = usesOwnSettings
+  const deckChange = usesOwnSettings
     ? { edits: [], instructions: [] }
     : deckFix(document);
   return {
@@ -152,11 +183,11 @@ export function songSettingsFix({
       ownLine
         ? { kind: "replace", index: ownLine.index, text }
         : { kind: "insertBelow", index: header.index, text },
-      ...deck.edits,
+      ...deckChange.edits,
     ],
     instructions: [
-      `Make the line directly below "${header.raw.trim()}" (line ${header.lineNumber}) this settings line, replacing the settings line there if there is one: ${text}.`,
-      ...deck.instructions,
+      `Make the line directly below ${anchor(document, header)} (line ${header.lineNumber}) this settings line, replacing the settings line there if there is one: ${text}.`,
+      ...deckChange.instructions,
     ],
   };
 }
@@ -180,7 +211,7 @@ export function slideOverrideFix({
   return {
     edits: [{ kind: "replace", index: line.index, text }],
     instructions: [
-      `Replace the slide override line directly above "${next?.raw.trim() ?? ""}" (line ${line.lineNumber}) with: ${text}.`,
+      `Replace the slide override line directly above ${next ? anchor(document, next) : '""'} (line ${line.lineNumber}) with: ${text}.`,
     ],
   };
 }
