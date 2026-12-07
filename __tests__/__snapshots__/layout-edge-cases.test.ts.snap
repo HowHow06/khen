@@ -503,52 +503,48 @@ exports[`layout edge cases adversarial/08-meta-inside-textbox.txt 1`] = `
 slide 1 cover [1. Song] image
   tb1 cover 80pt: 歌 // S
 slide 2 previous-slide-ended [1. Song] image
-  tb1 60pt: 行1 // xing 1
-  tb1 60pt: 行2 | 行3 // xing 2 | xing 3
+  tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 | 行5 | 行6 // xing 4 | xing 5 | xing 6
 slide 3 previous-slide-ended [1. Song] image
   tb1 60pt: 行7 // xing 7
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 metadata@2 normal@2 skipped@2 metadata@2 metadata@2 normal@2 skipped@2 skipped@2 normal@3 metadata@3
+lines: section@0 cover@1 normal@2 metadata@2 skipped@2 skipped@2 metadata@2 metadata@2 normal@2 skipped@2 skipped@2 normal@3 metadata@3
 
 liveChinesePreset
 slide 1 cover [1. Song] image
   tb1 cover 34pt: 歌 // S
 slide 2 previous-slide-ended [1. Song] image
-  tb1 30pt: 行1 // xing 1
-  tb1 30pt: 行2 | 行3 // xing 2 | xing 3
+  tb1 30pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
 slide 3 previous-slide-ended [1. Song] image
   tb1 30pt: 行4 | 行5 | 行6 // xing 4 | xing 5 | xing 6
 slide 4 previous-slide-ended [1. Song] image
   tb1 30pt: 行7 // xing 7
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 metadata@2 normal@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4
+lines: section@0 cover@1 normal@2 metadata@2 skipped@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4
 
 onsiteEnglishPreset
 slide 1 cover [1. Song] image
   tb1 cover 72pt: 歌
 slide 2 previous-slide-ended [1. Song] image
-  tb1 44pt: 行1
-  tb1 44pt: 行2 | 行3
+  tb1 44pt: 行1 | 行2 | 行3
 slide 3 previous-slide-ended [1. Song] image
   tb1 44pt: 行4 | 行5 | 行6
 slide 4 previous-slide-ended [1. Song] image
   tb1 44pt: 行7
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 metadata@2 normal@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4
+lines: section@0 cover@1 normal@2 metadata@2 skipped@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4
 
 liveEnglishPreset
 slide 1 cover [1. Song] image
   tb1 cover 32pt: 歌
 slide 2 previous-slide-ended [1. Song] image
-  tb1 26pt: 行1
-  tb1 26pt: 行2 | 行3
+  tb1 26pt: 行1 | 行2 | 行3
 slide 3 previous-slide-ended [1. Song] image
   tb1 26pt: 行4 | 行5 | 行6
 slide 4 previous-slide-ended [1. Song] image
   tb1 26pt: 行7
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 metadata@2 normal@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4"
+lines: section@0 cover@1 normal@2 metadata@2 skipped@2 skipped@2 metadata@2 metadata@2 normal@3 skipped@3 skipped@3 normal@4 metadata@4"
 `;
 
 exports[`layout edge cases adversarial/09-khen-note-inside.txt 1`] = `
@@ -6342,16 +6338,17 @@ slide 10 previous-slide-ended [2. Chorus] color
 slide 11 cover [2. Chorus] image
   tb1 cover 72pt: 中间封面
 slide 12 previous-slide-ended [2. Chorus] image
-  tb1 44pt: 第八行
-  tb1 44pt: 第九行 | 第十行
-slide 13 cover [2. Second Song] image
+  tb1 44pt: 第八行 | 第九行
+slide 13 previous-slide-ended [2. Chorus] image
+  tb1 44pt: 第十行
+slide 14 cover [2. Second Song] image
   tb1 cover 72pt: 第二首
-slide 14 previous-slide-ended [2. Second Song] image
-  tb1 44pt: 第一行
 slide 15 previous-slide-ended [2. Second Song] image
+  tb1 44pt: 第一行
+slide 16 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@12
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 skipped@10 cover@11 normal@12 metadata@12 normal@12 skipped@12 section@12 cover@13 normal@14 fill_slide@14 normal@15 skipped@15
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 skipped@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
 
 liveEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6502,16 +6499,17 @@ slide 10 previous-slide-ended [2. Chorus] image
 slide 11 cover [2. Chorus] image
   tb1 cover 72pt: 中间封面
 slide 12 previous-slide-ended [2. Chorus] image
-  tb1 44pt: 第八行
-  tb1 44pt: 第九行 | 第十行
-slide 13 cover [2. Second Song] image
+  tb1 44pt: 第八行 | 第九行
+slide 13 previous-slide-ended [2. Chorus] image
+  tb1 44pt: 第十行
+slide 14 cover [2. Second Song] image
   tb1 cover 72pt: 第二首
-slide 14 previous-slide-ended [2. Second Song] image
-  tb1 44pt: 第一行
 slide 15 previous-slide-ended [2. Second Song] image
+  tb1 44pt: 第一行
+slide 16 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
-sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@12
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 cover@11 normal@12 metadata@12 normal@12 skipped@12 section@12 cover@13 normal@14 fill_slide@14 normal@15 skipped@15
+sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
 
 liveEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6599,12 +6597,15 @@ onsiteEnglishPreset
 slide 1 cover [1. Song] image
   tb1 cover 72pt: Song
 slide 2 previous-slide-ended [1.1 Verse] image
-  tb1 44pt: line one
-  tb1 44pt: line two | line three
-  tb1 44pt: line four | {"stray":"json"}
-  tb1 44pt: line five | 
+  tb1 44pt: line one | line two
+slide 3 previous-slide-ended [1.1 Verse] image
+  tb1 44pt: line three | line four
+slide 4 previous-slide-ended [1.1 Verse] image
+  tb1 44pt: {"stray":"json"} | line five
+slide 5 previous-slide-ended [1.1 Verse] color
+  tb1 44pt: 
 sections: 1. Song@0, 1.1 Verse@1
-lines: section@0 cover@1 subsection@1 normal@2 metadata@2 normal@2 skipped@2 normal@2 skipped@2 normal@2 skipped@2
+lines: section@0 cover@1 subsection@1 normal@2 metadata@2 skipped@2 normal@3 skipped@3 normal@4 skipped@4 normal@5
 
 liveEnglishPreset
 slide 1 cover [1. Song] image
@@ -7103,11 +7104,13 @@ slide 1 cover [1. Song] image
 slide 2 previous-slide-ended [1.1 Verse] image
   tb1 44pt: 一
 slide 3 previous-slide-ended [1.1 Verse] image
-  tb1 30pt: 二
-  tb1 30pt: 三 | 四
-  tb1 30pt: 五 | 
+  tb1 30pt: 二 | 三
+slide 4 previous-slide-ended [1.1 Verse] image
+  tb1 44pt: 四 | 五
+slide 5 previous-slide-ended [1.1 Verse] color
+  tb1 44pt: 
 sections: 1. Song@0, 1.1 Verse@1
-lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 normal@3 skipped@3 normal@3 skipped@3
+lines: section@0 cover@1 subsection@1 normal@2 slide_override@2 normal@3 metadata@3 skipped@3 normal@4 skipped@4 normal@5
 
 liveEnglishPreset
 slide 1 cover [1. Song] image

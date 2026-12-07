@@ -291,9 +291,9 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   for the override, lay out its whole slide with its counts, and re-align the
   cursor to the song's slide size when it ends.
 - `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
-  is. After a metadata line between lines of one textbox (or after a slide
-  size change), the next lines are drawn at the same textbox position, on top
-  of the ones before, and the slide may never fill, so later lines pile onto it.
+  is. After a slide size change, the next lines can be drawn at the same
+  textbox position, on top of the ones before, and the slide may never fill,
+  so later lines pile onto it.
 - `QUIRK_SONG_START_CURSOR`: a song is meant to start on a new slide, but the
   cursor after a song line counts the lines since the last named song plus
   one slide of the previous song's size. So lines above the first song share

@@ -601,17 +601,20 @@ class SlidePlanner {
 
   /**
    * Places the lyric line at `index` and the lyric lines after it, up to one
-   * textbox worth, in one textbox. Returns the number of lines placed.
+   * textbox worth, in one textbox. Metadata lines between them take no slot.
+   * Returns the number of lines used.
    */
   private placeLyricRun(index: number, settings: LineSettings): number {
     const { layout } = settings;
     const run = [index];
-    while (
-      run.length < layout.linePerTextbox &&
-      index + run.length < this.lines.length &&
-      layoutKindOf(this.lines[index + run.length]) === "lyric"
-    ) {
-      run.push(index + run.length);
+    for (let next = index + 1; next < this.lines.length; next++) {
+      if (run.length === layout.linePerTextbox) break;
+      const kind = layoutKindOf(this.lines[next]);
+      if (kind === "lyric") {
+        run.push(next);
+      } else if (kind !== "metadata") {
+        break;
+      }
     }
 
     const slot = this.slotOnSlide(layout);
@@ -622,20 +625,24 @@ class SlidePlanner {
       this.startSlide("previous-slide-ended", settings.resolved, isEmpty);
     }
     // QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a run is placed at the cursor even
-    // when the cursor is inside a textbox: after a shorter run was cut off by
-    // a metadata line, or after the slide size changed (QUIRK_SONG_START_CURSOR,
-    // QUIRK_OVERRIDE_LINE_COUNTS). It is then drawn at the same textbox
-    // position as the run before, on top of it, and it can end past the
-    // slide's last slot, after which `cursor % linesPerSlide` is not 0 again
-    // and later runs are drawn on this slide too. Fix, both here: move the
-    // cursor to the next textbox start before placing a run, and start a new
-    // slide when the run does not fit on the current one.
+    // when the cursor is inside a textbox, which happens after the slide size
+    // changed (QUIRK_SONG_START_CURSOR, QUIRK_OVERRIDE_LINE_COUNTS). It is
+    // then drawn at the same textbox position as the run before, on top of
+    // it, and it can end past the slide's last slot, after which
+    // `cursor % linesPerSlide` is not 0 again and later runs are drawn on this
+    // slide too. Fix, both here: move the cursor to the next textbox start
+    // before placing a run, and start a new slide when the run does not fit
+    // on the current one.
     this.addTextbox(run, slot, settings, false);
-    this.addLine(run[0], "normal");
-    run.slice(1).forEach((lineIndex) => this.addLine(lineIndex, "skipped"));
+    const lastIndex = run[run.length - 1];
+    for (let lineIndex = index; lineIndex <= lastIndex; lineIndex++) {
+      const role =
+        lineIndex === index ? "normal" : run.includes(lineIndex) ? "skipped" : "metadata";
+      this.addLine(lineIndex, role);
+    }
 
     this.cursor += run.length;
-    return run.length;
+    return lastIndex - index + 1;
   }
 
   private startSlide(reason: NewSlideReason, settings: ResolvedSettings, isEmpty: boolean) {

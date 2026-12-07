@@ -489,19 +489,38 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a metadata line inside a textbox splits it into runs drawn on top of each other", () => {
+    it("a metadata line inside a textbox takes no slot: the textbox continues after it", () => {
       const result = plan(
         onsiteEnglishPreset,
         "---- Song\na\n@author: x\nb\nc\nd",
       );
-      // The run "b|c" starts at slot 1 of 2 and ends at slot 3, which is
-      // slot 1 again: the slide never fills, so "d" is drawn there too.
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
-        [
-          [1, "a", null],
-          [1, "b|c", null],
-          [1, "d", null],
-        ],
+        [[1, "a|b", null]],
+        [[1, "c|d", null]],
+      ]);
+      expect(result.slides[0].textboxes[0].lineIndices).toEqual([1, 3]);
+      expect(lines(result)).toEqual([
+        "section@0",
+        "normal@1",
+        "metadata@1",
+        "skipped@1",
+        "normal@2",
+        "skipped@2",
+      ]);
+    });
+
+    it("a metadata line after a full textbox is not taken into the run", () => {
+      const result = plan(onsiteEnglishPreset, "---- Song\na\nb\n@author: x\nc");
+      expect(slides(result).map((slide) => slide.boxes)).toEqual([
+        [[1, "a|b", null]],
+        [[1, "c", null]],
+      ]);
+      expect(lines(result)).toEqual([
+        "section@0",
+        "normal@1",
+        "skipped@1",
+        "metadata@1",
+        "normal@2",
       ]);
     });
 
