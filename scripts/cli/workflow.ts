@@ -557,9 +557,9 @@ function buildSectionsReport(
 
 const OVERFLOW_SUGGESTIONS: Record<string, string> = {
   TEXT_WRAP:
-    "Shorten the line or split it into two lines. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
   TEXT_NEAR_BOUNDARY:
-    "Shorten the line or split it into two lines. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
 };
 
 /**

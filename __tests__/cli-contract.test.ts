@@ -453,11 +453,11 @@ describe("overflow warnings", () => {
     ).toEqual([
       {
         code: "TEXT_WRAP",
-        fix: "Shorten the line or split it into two lines. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+        fix: "Lower the font size or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
       },
       {
         code: "TEXT_NEAR_BOUNDARY",
-        fix: "Shorten the line or split it into two lines. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+        fix: "Lower the font size or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
       },
     ]);
   });
