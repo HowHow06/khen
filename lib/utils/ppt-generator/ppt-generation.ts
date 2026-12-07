@@ -9,11 +9,11 @@ import {
   SECTION_PREFIX,
   SETTING_FIELD_TYPE,
 } from "@/lib/constant";
-import { removeLinesNotRendered } from "@/lib/lyrics/parse";
+import { removeLinesNotRendered, splitLyricLines } from "@/lib/lyrics/parse";
+import { classifyLyricLine } from "@/lib/lyrics/syntax";
 import { FieldTypeToTypeScriptType, PptSettingsStateType } from "@/lib/types";
 import jszip from "jszip";
 import pptxgenjs from "pptxgenjs";
-import { createSlidesFromLyricsRefactored } from "./create-slides-from-lyrics-v2";
 import { LineToSlideMapper } from "./line-to-slide-mapper";
 import { mergeOverwritesFromLyrics } from "./settings-diff";
 import {
@@ -22,6 +22,8 @@ import {
   getSectionImageSlideMasterTitle,
   parsePptFilename,
 } from "./settings-utils";
+import { planSlides, SlidePlan } from "./slide-planner";
+import { writeSlidePlan } from "./slide-writer";
 
 const getPptBackgroundProp = async ({
   backgroundColor,
@@ -97,6 +99,30 @@ function createPresentationInstance({
 }
 
 /**
+ * Plans the slides for the given lines and draws them into `pres`. The lines
+ * are the rendered lines (settings and `@khen-*` lines already removed).
+ */
+function addSlidesFromLyrics({
+  pres,
+  primaryLinesArray,
+  secondaryLinesArray,
+  settingValues,
+}: {
+  pres: pptxgenjs;
+  primaryLinesArray: string[];
+  secondaryLinesArray: string[];
+  settingValues: PptSettingsStateType;
+}): SlidePlan {
+  const plan = planSlides({
+    lines: primaryLinesArray.map((raw) => ({ ...classifyLyricLine(raw), raw })),
+    secondaryLines: secondaryLinesArray,
+    settings: settingValues,
+  });
+  writeSlidePlan(pres, plan);
+  return plan;
+}
+
+/**
  * A function to encapsulate the process of
  * 1. Get background prop for the presentation
  * 2. Create a new Presentation instance
@@ -122,8 +148,8 @@ export const createPptInstance = async ({
     section,
   } = settingValues;
 
-  const primaryLinesArray = primaryLyric.split("\n");
-  const secondaryLinesArray = secondaryLyric.split("\n");
+  const primaryLinesArray = splitLyricLines(primaryLyric);
+  const secondaryLinesArray = splitLyricLines(secondaryLyric);
 
   const mainBackgroundColorToUse =
     mainBackgroundColor ??
@@ -185,18 +211,19 @@ export const createPptInstance = async ({
     sectionsBackgroundProp: sectionsBackgroundProp,
   });
 
-  // 3. Create Slides in the Presentation
-  const { sectionsInfo } = createSlidesFromLyricsRefactored({
+  // 3. Plan the slides and draw them in the Presentation
+  const plan = addSlidesFromLyrics({
     pres,
     primaryLinesArray,
     secondaryLinesArray,
     settingValues,
-    lineMapper,
   });
+  lineMapper?.recordPlan(plan);
 
   return {
     pres,
-    sectionsInfo,
+    plan,
+    sectionsInfo: plan.songs,
     mainBackgroundProp,
     sectionsBackgroundProp,
     primaryLinesArray,
@@ -274,7 +301,7 @@ export const generatePpt = async ({
         (line, index) => index >= startLineIndex && index <= endLineIndex,
       );
 
-      createSlidesFromLyricsRefactored({
+      addSlidesFromLyrics({
         pres: tempPres,
         primaryLinesArray: tempPrimaryLinesArray,
         secondaryLinesArray: tempSecondaryLinesArray,

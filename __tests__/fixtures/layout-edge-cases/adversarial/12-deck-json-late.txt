@@ -1,0 +1,12 @@
+行1
+行2
+{"general":{"textboxCountPerContentPerSlide":3}}
+行1
+行2
+行3
+行4
+---- Song
+行1
+行2
+行3
+行4

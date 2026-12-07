@@ -1,0 +1,24 @@
+{"general":{"useDifferentSettingForEachSection":true,"textboxCountPerContentPerSlide":1}}
+前1
+前2
+前3
+前4
+前5
+**
+前1
+---- A
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":3}}
+行1
+行2
+行3
+行4
+---- B
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":2,"lineCountPerTextbox":3}}
+# B ## B
+行1
+行2
+行3
+行4
+***
+行1
+行2

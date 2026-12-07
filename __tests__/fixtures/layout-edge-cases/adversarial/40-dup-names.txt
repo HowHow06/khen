@@ -1,0 +1,12 @@
+{"general":{"sectionsAutoNumbering":false}}
+---- Same
+--- V
+行1
+行2
+---- Same
+--- V
+行1
+行2
+行3
+--- V
+行1

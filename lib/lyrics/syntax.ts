@@ -142,6 +142,18 @@ export function classifyLyricLine(line: string): ClassifiedLine {
 }
 
 /**
+ * The secondary text drawn on a cover slide, from the secondary line paired
+ * with the cover: what follows `## `, or the line without a leading `# `.
+ * The secondary line does not have to be a cover line itself.
+ */
+export function getSecondaryCoverTitle(secondaryLine: string): string {
+  const separatorIndex = secondaryLine.indexOf(SECONDARY_TITLE_SEPARATOR);
+  return separatorIndex !== -1
+    ? secondaryLine.substring(separatorIndex + SECONDARY_TITLE_SEPARATOR.length)
+    : secondaryLine.replace(COVER_PREFIX, "");
+}
+
+/**
  * A slide override is a JSON object with `"$scope":"slide"`. A line that is
  * not valid JSON but was clearly meant as one still counts, so that it is
  * reported as invalid JSON instead of being shown on a slide.

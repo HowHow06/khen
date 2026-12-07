@@ -1,0 +1,23 @@
+---- Song
+# 歌 ## Song
+--- Verse
+第一行
+{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}
+第二行
+第三行
+@note: metadata inside the override's slide
+第四行
+{"$scope":"slide","preset":"onsiteEnglishPreset"}
+So we say
+Merry Christmas
+第五行
+{"$scope":"slide","content":{"main":{"textbox":{"textbox2":{"textboxFontSize":50}}}}}
+--- Chorus
+第六行
+第七行
+{"$scope":"slide","content":{"main":{"text":{"fontSize":20}}}}
+---- Next Song
+# 下一首 ## Next
+第一行
+{"$scope":"slide", broken json}
+第二行

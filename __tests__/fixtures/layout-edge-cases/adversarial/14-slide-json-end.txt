@@ -1,0 +1,5 @@
+---- Song
+行1
+行2
+行3
+{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}

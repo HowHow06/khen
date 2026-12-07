@@ -1,0 +1,13 @@
+---- S
+行1
+{"$scope":"slide","content":{"main":{"text":{"fontSize":10}}}}
+{"$scope":"slide","content":{"main":{"text":{"fontSize":50}}}}
+行1
+行2
+行3
+行4
+{"$scope":"slide","content":{"main":{"text":{"fontSize":10}}}}
+行1
+{"$scope":"slide","content":{"main":{"text":{"fontSize":60}}}}
+行1
+行2

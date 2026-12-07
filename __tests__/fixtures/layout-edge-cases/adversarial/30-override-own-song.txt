@@ -1,0 +1,19 @@
+{"general":{"useDifferentSettingForEachSection":true}}
+---- A
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":3,"lineCountPerTextbox":1}}
+行1
+行2
+{"$scope":"slide","general":{"lineCountPerTextbox":2}}
+行1
+行2
+行3
+行4
+行5
+---- B
+行1
+行2
+{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}
+行1
+行2
+行3
+行4

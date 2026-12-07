@@ -1,0 +1,28 @@
+---- 1. 第一首 First Song
+# 第一首 ## First Song
+--- Verse
+第一行
+第二行
+第三行
+**
+**
+第四行
+***
+第五行
+第六行
+***
+***
+--- 2. Chorus
+副歌一行 \n 换行
+
+第七行
+# 中间封面 ## Middle Cover
+第八行
+@author: someone
+第九行
+第十行
+---- Second Song
+# 第二首 ## Second
+第一行
+**
+第二行

@@ -1,0 +1,14 @@
+{"general":{"lineCountPerTextbox":3}}
+---- Song
+# 歌 ## S
+行1
+@author: x
+行2
+行3
+@a: b
+@c: d
+行4
+行5
+行6
+行7
+@e: f

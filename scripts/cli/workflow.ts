@@ -9,6 +9,7 @@ import type {
 } from "../../lib/lyrics/parse";
 import type { PptSettingsStateType } from "../../lib/types";
 import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
+import type { SlidePlan } from "../../lib/utils/ppt-generator/slide-planner";
 import { hydrateCliImageSettings } from "./assets";
 import {
   buildInlineOverrideSchema,
@@ -117,7 +118,7 @@ async function loadRuntimeModules() {
   const { buildPreviewConfigFromPres } =
     await import("../../lib/utils/ppt-generator/ppt-preview");
   const { getPinyin } = await import("../../lib/utils/pinyin");
-  const { LineToSlideMapper } =
+  const { getLineMappingsFromPlan } =
     await import("../../lib/utils/ppt-generator/line-to-slide-mapper");
   const { mergeOverwritesWithSettings } =
     await import("../../lib/utils/ppt-generator/settings-diff");
@@ -133,7 +134,7 @@ async function loadRuntimeModules() {
     createPptInstance,
     buildPreviewConfigFromPres,
     getPinyin,
-    LineToSlideMapper,
+    getLineMappingsFromPlan,
     mergeOverwritesWithSettings,
     combineWithDefaultSettings,
     parsePptFilename,
@@ -484,12 +485,10 @@ function describeSong(
 
 function buildSectionsReport(
   prepared: PreparedWorkflow,
-  slideCount: number,
-  lineMappings: LineToSlideMapping[],
+  plan: SlidePlan,
 ): CliReport["sections"] {
-  const songMappings = lineMappings.filter(
-    (mapping) => mapping.lineType === "section",
-  );
+  const slideCount = plan.slides.length;
+  const songStarts = plan.sections.filter((section) => section.kind === "song");
   const { songs } = prepared.mainDocument;
 
   if (songs.length === 0) {
@@ -503,12 +502,14 @@ function buildSectionsReport(
     ];
   }
 
+  // A song's slides run from the first slide added after its header to the
+  // last slide before the next song's header.
   return songs.map((song, index) => {
-    const mapping = songMappings[index];
-    const nextSong = songMappings[index + 1];
-    const startSlide = Math.max(1, (mapping?.slideIndex ?? 0) + 1);
+    const start = songStarts[index];
+    const nextSong = songStarts[index + 1];
+    const startSlide = Math.max(1, (start?.slidesBefore ?? 0) + 1);
     const endSlide = nextSong
-      ? Math.max(startSlide, nextSong.slideIndex)
+      ? Math.max(startSlide, nextSong.slidesBefore)
       : slideCount;
 
     return {
@@ -574,7 +575,7 @@ function toReportDiagnostic(
 function buildReport(
   prepared: PreparedWorkflow,
   rendered: {
-    slideCount: number;
+    plan: SlidePlan;
     lineMappings: LineToSlideMapping[];
     overflowSlideIndices: number[];
   } | null,
@@ -621,13 +622,13 @@ function buildReport(
       ).length,
       songCount: mainDocument.songs.length,
       subsectionCount: countKind("section"),
-      slideCount: rendered?.slideCount ?? 0,
+      slideCount: rendered?.plan.slides.length ?? 0,
       hasCover: countKind("cover") > 0,
     },
     outputs: {},
     overflowSlideIndices: rendered?.overflowSlideIndices ?? [],
     sections: rendered
-      ? buildSectionsReport(prepared, rendered.slideCount, lineMappings)
+      ? buildSectionsReport(prepared, rendered.plan)
       : mainDocument.songs.map((song) => ({
           ...describeSong(prepared, song),
           slideIndices: [],
@@ -687,21 +688,18 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     };
   }
 
-  const lineMapper = new runtime.LineToSlideMapper();
   const mainLines = prepared.mainRenderedLines.map((line) => line.raw);
   const secondaryLines = prepared.secondaryRenderedLines.map(
     (line) => line.raw,
   );
-  const { pres } = await runtime.createPptInstance({
+  const { pres, plan } = await runtime.createPptInstance({
     settingValues: prepared.settings,
     primaryLyric: mainLines.join("\n"),
     secondaryLyric: secondaryLines.join("\n"),
-    lineMapper,
   });
   const previewConfig = runtime.buildPreviewConfigFromPres(pres);
-  const lineMappings = lineMapper.getAllMappings();
-  const slideCount = previewConfig.slides.length;
-  const sections = buildSectionsReport(prepared, slideCount, lineMappings);
+  const lineMappings = runtime.getLineMappingsFromPlan(plan);
+  const sections = buildSectionsReport(prepared, plan);
 
   const MEASUREMENT_SLIDE_WIDTH = 800;
   const presetIdBySlideIdx = previewConfig.slides.map(
@@ -732,7 +730,7 @@ async function runAnalysis(prepared: PreparedWorkflow) {
   const report = buildReport(
     prepared,
     {
-      slideCount,
+      plan,
       lineMappings,
       overflowSlideIndices: overflowResult.overflowSlideIndices,
     },

@@ -1,0 +1,11 @@
+{"general":{"sectionsAutoNumbering":false}}
+--- Pre
+行1
+---- 2. Two
+--- 5. Five
+--- Six
+行1
+行2
+---- Three
+--- A
+行1

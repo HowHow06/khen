@@ -1,0 +1,25 @@
+{"general":{"useDifferentSettingForEachSection":true}}
+---- Song A
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":2,"lineCountPerTextbox":1}}
+# A ## A
+一
+二
+三
+---- Song B
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":3,"lineCountPerTextbox":1,"useMainBackgroundColor":false,"sectionBackgroundColor":"#112233"}}
+一
+二
+三
+四
+***
+五
+---- Song C
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":1,"lineCountPerTextbox":2,"ignoreSubcontent":true}}
+# C ## C
+一
+二
+三
+---- Song D
+一
+二
+***

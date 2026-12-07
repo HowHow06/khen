@@ -115,18 +115,18 @@ The settings system is a complex, type-safe configuration architecture:
 **Process:**
 1. User inputs primary lyrics (required) and optional secondary lyrics
 2. User configures settings across multiple categories
-3. On generate, `create-slides-from-lyrics-v2.ts` processes lyrics:
-   - Classifies lines (cover, section headers, normal content, metadata)
-   - Builds configuration from settings using `PptConfigurationBuilder`
-   - Creates slides using pptxgenjs with configured styles
-   - Maps lines to slides via `LineToSlideMapper`
+3. On generate, `createPptInstance` (`ppt-generation.ts`) runs three steps:
+   - **Parse**: `lib/lyrics` classifies every line (`parseLyrics`); settings and `@khen-*` lines are removed
+   - **Plan**: `planSlides` (`slide-planner.ts`) decides, as plain data, which slides there are and which lines go in which textbox with which resolved settings (`PptConfigurationBuilder`)
+   - **Write**: `writeSlidePlan` (`slide-writer.ts`) draws the plan with pptxgenjs
+   - The preview, the CLI report and `LineToSlideMapper` read line-to-slide mappings from the plan
 4. Generated PPTX file is downloaded
 
 **Key Files:**
-- `lib/utils/ppt-generator/create-slides-from-lyrics-v2.ts` - Main generation logic
-- `lib/utils/ppt-generator/ppt-configuration-builder.ts` - Transforms settings into pptxgenjs configs
-- `lib/utils/ppt-generator/line-to-slide-mapper.ts` - Tracks line-to-slide relationships
-- `lib/utils/ppt-generator/processing-context.ts` - Maintains state during generation
+- `lib/utils/ppt-generator/slide-planner.ts` - Pagination: the slide plan (pure, unit-tested in `__tests__/slide-planner.test.ts`)
+- `lib/utils/ppt-generator/slide-writer.ts` - Draws a slide plan; text options per textbox
+- `lib/utils/ppt-generator/ppt-configuration-builder.ts` - Transforms settings into the resolved settings a slide is drawn with
+- `lib/utils/ppt-generator/line-to-slide-mapper.ts` - Line-to-slide mappings, filled from the plan
 
 ### Lyrics Processing
 
@@ -179,7 +179,7 @@ The system supports Chinese characters with automatic pinyin generation (using `
 
 **Related Files:**
 - `lib/utils/ppt-generator/lyric-validation.ts` - Lyric syntax detection and validation
-- `lib/utils/ppt-generator/create-slides-from-lyrics-v2.ts` - Main processing logic
+- `lib/utils/ppt-generator/slide-planner.ts` - How each kind of line affects pagination
 - `docs/PPT_GENERATOR_USER_GUIDE.md` - Full user documentation
 
 ## Working with Settings

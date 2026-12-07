@@ -1,0 +1,10 @@
+before any section
+--- Verse
+一
+二
+三
+--- Chorus
+# 封面 ## Cover
+四
+--- 3. Numbered
+五

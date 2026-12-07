@@ -1,0 +1,14 @@
+{"general":{"lineCountPerTextbox":2,"textboxCountPerContentPerSlide":2}}
+---- Song
+行1
+**
+行1
+行2
+行3
+**
+行1
+行2
+行3
+行4
+行5
+**

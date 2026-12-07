@@ -1,0 +1,14 @@
+---- Song
+{"general":{"textboxCountPerContentPerSlide":3}}
+{"general":{"textboxCountPerContentPerSlide":1}}
+行1
+行2
+行3
+行4
+行5
+---- Two
+@khen-note: n
+{"general":{"textboxCountPerContentPerSlide":1}}
+行1
+行2
+行3

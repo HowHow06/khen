@@ -1,0 +1,36 @@
+{"general":{"useDifferentSettingForEachSection":true}}
+前1
+前2
+前3
+---- A
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":1,"lineCountPerTextbox":2}}
+# A ## A
+行1
+行2
+行3
+行4
+行5
+---- B
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":3,"lineCountPerTextbox":1}}
+行1
+行2
+行3
+行4
+# B ## B
+行1
+行2
+---- C
+{"general":{"useMainSectionSettings":false,"textboxCountPerContentPerSlide":2,"lineCountPerTextbox":2}}
+# C ## C
+行1
+行2
+行3
+行4
+行5
+行6
+行7
+---- D
+行1
+行2
+行3
+***
