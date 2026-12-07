@@ -28,6 +28,7 @@ scripts/
                                glyph ink rectangles for TEXT_OVERLAP
   cli/font-fit.ts              fontSuggestions: which setting sizes a warned line, writing a size
                                into the lyrics text, the one-point-per-round search
+  cli/settings-fix.ts          Song / deck / slide override settings line changes, as edits and as `fix` text
   cli/text-overlap.ts          TEXT_OVERLAP: which glyphs of two text boxes overlap (tolerance),
                                and the warning with its line number and suggestion
   cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*,
@@ -61,8 +62,9 @@ layout. It is shared by all three report commands:
    matches is an error), load the `--preset`, merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
-   A song whose lyric lines have no CJK character but whose preset is
-   `onsiteChinesePreset` or `liveChinesePreset` is `ENGLISH_SONG_CHINESE_PRESET`.
+   A song whose lyric lines have letters but no CJK character and whose
+   preset is `onsiteChinesePreset` or `liveChinesePreset` is
+   `ENGLISH_SONG_CHINESE_PRESET` (not for a song with `SONG_SETTINGS_IGNORED`).
 
 Then:
 
@@ -91,10 +93,17 @@ Then:
   `text.fontSize` or the textbox's `textboxFontSize`, read from the plan's
   textbox styles), and `searchFitSizes` lowers every group one point per
   round. Each round `applyFontSizes` writes the sizes into a copy of the main
-  text the way the docs tell an agent to, and that copy goes through
-  `prepareLyrics`, layout and the wrap check again (`wrapOnly`, no overlap
-  stage) in the same measuring page (`openTextMeasurer`). Measuring the real
-  layout, not scaling, is what makes `fitSize` agree with a re-run.
+  text and that copy goes through `prepareLyrics`, `layOut` and `measure`
+  (`wrapOnly`, no overlap stage) in the same measuring page
+  (`openTextMeasurer`). A group clears when its warnings are gone and its
+  song has no warning the original run did not have (`stillWarningTargets`).
+  Measuring the real layout, not scaling, is what makes `fitSize` agree with
+  a re-run. A failure here becomes the info `FONT_SUGGESTIONS_SKIPPED`.
+- `cli/settings-fix.ts` builds a settings-line change both as edits and as
+  the instruction text an agent applies (`fix`), for `fontSuggestions` and
+  `ENGLISH_SONG_CHINESE_PRESET` alike, so the agent is told exactly what was
+  measured. Change the wording there and in `__tests__/helpers/apply-fix.ts`,
+  which applies a fix text word for word in tests.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
   A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
   earlier run wrote to the same path is left untouched.

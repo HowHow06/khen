@@ -13,16 +13,21 @@ import type { SlidePlan } from "../../lib/utils/ppt-generator/slide-planner";
 import { hydrateCliImageSettings } from "./assets";
 import {
   applyFontSizes,
+  FONT_FIT_CODES,
   findFontTargets,
   searchFitSizes,
-  toFontSuggestion,
+  songOfWarning,
+  stillWarningTargets,
+  toFontSuggestions,
+  warningKey,
 } from "./font-fit";
-import type { FontSuggestion } from "./font-fit";
+import type { FontFixContext, FontSuggestion } from "./font-fit";
 import {
   buildInlineOverrideSchema,
   validateInlineOverrides,
 } from "./inline-overrides";
 import { CLI_PRESETS, resolvePresetId } from "./presets";
+import { songSettingsFix } from "./settings-fix";
 import { checkPreviewSlides, previewBadges } from "./preview";
 
 type Diagnostic = LyricDiagnostic & Record<string, unknown>;
@@ -205,8 +210,14 @@ function secondaryTextFor(
 function resolveSectionPresets(
   values: string[],
   document: LyricsDocument,
-): { presetBySong: Map<number, string>; diagnostics: Diagnostic[] } {
+): {
+  presetBySong: Map<number, string>;
+  /** The option that set each song's preset, as given. */
+  optionBySong: Map<number, string>;
+  diagnostics: Diagnostic[];
+} {
   const presetBySong = new Map<number, string>();
+  const optionBySong = new Map<number, string>();
   const diagnostics: Diagnostic[] = [];
   const songList = document.songs
     .map((song) => `${song.number}=${song.name}`)
@@ -247,9 +258,10 @@ function resolveSectionPresets(
       continue;
     }
     presetBySong.set(matches[0].number, presetId);
+    optionBySong.set(matches[0].number, value);
   }
 
-  return { presetBySong, diagnostics };
+  return { presetBySong, optionBySong, diagnostics };
 }
 
 /** The `general` settings of one song, after every override is applied. */
@@ -327,68 +339,63 @@ const ENGLISH_PRESET_FOR_CHINESE: Record<string, string> = {
 const CJK_CHARACTER =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
-/**
- * ENGLISH_SONG_CHINESE_PRESET: a song without any CJK character in its lyric
- * lines that is laid out with a Chinese preset (pinyin slot, Chinese sizes).
- */
-function findEnglishSongsOnChinesePresets(
-  document: LyricsDocument,
-  presetBySong: Map<number, string | null>,
-): Diagnostic[] {
-  const deckLine = document.lines.find(
-    (line) =>
-      line.jsonRole === "global" && line.json === document.globalOverride,
-  );
-  const deckSettings = (document.globalOverride ?? {}) as Record<string, any>;
-  const deckReminder = !deckLine
-    ? `Add ${JSON.stringify({ general: { useDifferentSettingForEachSection: true } })} as the first line of the file, or the song line is ignored.`
-    : deckSettings.general?.useDifferentSettingForEachSection === true
-      ? "The first line of the file already enables per-song settings; keep it."
-      : `Line ${deckLine.lineNumber} must become ${JSON.stringify({
-          ...deckSettings,
-          general: {
-            ...deckSettings.general,
-            useDifferentSettingForEachSection: true,
-          },
-        })}, or the song line is ignored.`;
+const LETTER = /\p{L}/u;
 
+/**
+ * ENGLISH_SONG_CHINESE_PRESET: a song whose lyric lines have letters but no
+ * CJK character, laid out with a Chinese preset (pinyin slot, Chinese sizes).
+ */
+function findEnglishSongsOnChinesePresets({
+  document,
+  presetBySong,
+  songsWithOwnSettings,
+  sectionPresetOptions,
+  skipSongs,
+}: {
+  document: LyricsDocument;
+  presetBySong: Map<number, string | null>;
+  songsWithOwnSettings: Set<number>;
+  /** `--section-preset` values, by the song they set. */
+  sectionPresetOptions: Map<number, string>;
+  skipSongs: Set<number>;
+}): Diagnostic[] {
   return document.songs.flatMap((song): Diagnostic[] => {
     const preset = presetBySong.get(song.number);
     const englishPreset = preset
       ? ENGLISH_PRESET_FOR_CHINESE[preset]
       : undefined;
-    const songLines = document.lines.slice(song.startIndex, song.endIndex + 1);
-    const lyricLines = songLines.filter((line) => line.kind === "lyric");
+    const lyricLines = document.lines
+      .slice(song.startIndex, song.endIndex + 1)
+      .filter((line) => line.kind === "lyric");
     if (
       !englishPreset ||
-      lyricLines.length === 0 ||
+      skipSongs.has(song.number) ||
+      !lyricLines.some((line) => LETTER.test(line.raw)) ||
       lyricLines.some((line) => CJK_CHARACTER.test(line.raw))
     ) {
       return [];
     }
 
-    const songSettingsLine = songLines.find(
-      (line) => line.jsonRole === "song" && !line.isDuplicateOverride,
-    );
-    const ownSettings = (song.override ?? {}) as Record<string, any>;
-    const songLine = JSON.stringify({
-      ...ownSettings,
-      general: {
-        ...ownSettings.general,
-        useMainSectionSettings: false,
-        presetChosen: englishPreset,
-      },
-    });
-    const songFix = songSettingsLine
-      ? `Replace line ${songSettingsLine.lineNumber} with: ${songLine}`
-      : `Add this line directly below line ${song.headerLineNumber}: ${songLine}`;
+    const option = sectionPresetOptions.get(song.number);
+    const fix = option
+      ? `The Chinese preset comes from the option --section-preset "${option}"; give this song an English preset there instead, e.g. --section-preset ${song.number}=${englishPreset}.`
+      : songSettingsFix({
+          document,
+          song,
+          preset,
+          usesOwnSettings: songsWithOwnSettings.has(song.number),
+          carryDeckSettings: false,
+          change: (json) => {
+            json.general.presetChosen = englishPreset;
+          },
+        }).instructions.join(" ");
 
     return [
       {
         type: "warning",
         code: "ENGLISH_SONG_CHINESE_PRESET",
         message: `Line ${song.headerLineNumber}: song ${song.number} (${song.name}) has no Chinese in its lyrics but is laid out with ${preset}.`,
-        suggestion: `${songFix}. ${deckReminder} If the song is meant to use the Chinese preset, add \`@khen-allow: ENGLISH_SONG_CHINESE_PRESET -- reason\` below its title line.`,
+        suggestion: `${fix} If the song is meant to use the Chinese preset, add \`@khen-allow: ENGLISH_SONG_CHINESE_PRESET -- reason\` below its title line.`,
         lineNumber: song.headerLineNumber,
         contentType: "main",
       },
@@ -409,6 +416,8 @@ type PreparedWorkflow = {
   settings: PptSettingsStateType;
   globalPresetId: string | null;
   presetBySong: Map<number, string | null>;
+  /** Songs laid out with their own settings line, not the deck's settings. */
+  songsWithOwnSettings: Set<number>;
   diagnostics: Diagnostic[];
 };
 
@@ -536,7 +545,12 @@ async function prepareLyrics(
   }
 
   const presetBySong = new Map<number, string | null>();
+  const songsWithOwnSettings = new Set<number>();
+  const songsWithIgnoredSettings = new Set<number>();
   for (const song of mainDocument.songs) {
+    if (songUsesOwnSettings(settings, song.number, SECTION_PREFIX)) {
+      songsWithOwnSettings.add(song.number);
+    }
     presetBySong.set(
       song.number,
       getEffectivePreset(settings, song.number, SECTION_PREFIX),
@@ -549,6 +563,7 @@ async function prepareLyrics(
       !songUsesOwnSettings(settings, song.number, SECTION_PREFIX) &&
       !onlyRepeatsDeckPreset(ownSettings, settings.general.presetChosen)
     ) {
+      songsWithIgnoredSettings.add(song.number);
       diagnostics.push({
         type: "error",
         code: "SONG_SETTINGS_IGNORED",
@@ -562,7 +577,13 @@ async function prepareLyrics(
   }
 
   diagnostics.push(
-    ...findEnglishSongsOnChinesePresets(mainDocument, presetBySong),
+    ...findEnglishSongsOnChinesePresets({
+      document: mainDocument,
+      presetBySong,
+      songsWithOwnSettings,
+      sectionPresetOptions: sectionPresets.optionBySong,
+      skipSongs: songsWithIgnoredSettings,
+    }),
   );
 
   return {
@@ -577,6 +598,7 @@ async function prepareLyrics(
     globalPresetId:
       (settings.general as Record<string, any>).presetChosen || globalPresetId,
     presetBySong,
+    songsWithOwnSettings,
     diagnostics,
   };
 }
@@ -636,9 +658,9 @@ function buildSectionsReport(
 
 const OVERFLOW_SUGGESTIONS: Record<string, string> = {
   TEXT_WRAP:
-    "Lower the font size (fontSuggestions gives the largest size that fits) or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
   TEXT_NEAR_BOUNDARY:
-    "Lower the font size (fontSuggestions gives the largest size that fits) or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
+    "Lower the font size or split the line into two lines; do not change the words. If the line is accepted this close to the edge, add `@khen-allow: TEXT_NEAR_BOUNDARY -- reason` below the song's title line.",
 };
 
 /**
@@ -788,15 +810,8 @@ export async function checkWorkflow(
   return report;
 }
 
-/** Lays the prepared lyrics out as slides and measures their text. */
-async function layOutAndMeasure(
-  prepared: PreparedWorkflow,
-  detect: TextOverflowDetector,
-  {
-    wrapOnly = false,
-    previewSlides,
-  }: { wrapOnly?: boolean; previewSlides?: number[] } = {},
-) {
+/** Lays the prepared lyrics out as slides. */
+async function layOut(prepared: PreparedWorkflow) {
   const { runtime } = prepared;
   const mainLines = prepared.mainRenderedLines.map((line) => line.raw);
   const secondaryLines = prepared.secondaryRenderedLines.map(
@@ -807,13 +822,25 @@ async function layOutAndMeasure(
     primaryLyric: mainLines.join("\n"),
     secondaryLyric: secondaryLines.join("\n"),
   });
-  const previewConfig = runtime.buildPreviewConfigFromPres(pres);
-  const lineMappings = runtime.getLineMappingsFromPlan(plan);
-  const sections = buildSectionsReport(prepared, plan);
-  if (previewSlides) {
-    checkPreviewSlides(previewSlides, plan.slides.length);
-  }
+  return {
+    prepared,
+    mainLines,
+    secondaryLines,
+    pres,
+    plan,
+    previewConfig: runtime.buildPreviewConfigFromPres(pres),
+    lineMappings: runtime.getLineMappingsFromPlan(plan),
+  };
+}
 
+/** Measures the text of laid-out slides. */
+async function measure(
+  layout: Awaited<ReturnType<typeof layOut>>,
+  detect: TextOverflowDetector,
+  { wrapOnly = false }: { wrapOnly?: boolean } = {},
+) {
+  const { prepared, plan, previewConfig } = layout;
+  const sections = buildSectionsReport(prepared, plan);
   const MEASUREMENT_SLIDE_WIDTH = 800;
   const presetIdBySlideIdx = previewConfig.slides.map(
     (_, slideIdx) =>
@@ -828,22 +855,21 @@ async function layOutAndMeasure(
       : null;
   });
 
-  const overflowResult = await detect({
+  return detect({
     previewConfig,
-    lineMappings,
-    mainLines,
-    secondaryLines,
+    lineMappings: layout.lineMappings,
+    mainLines: layout.mainLines,
+    secondaryLines: layout.secondaryLines,
     contentWidthPxBySlideIdx,
     presetIdBySlideIdx,
     wrapOnly,
   });
-  return { pres, plan, previewConfig, lineMappings, overflowResult };
 }
 
 /**
  * fontSuggestions: for each setting that sizes warned lyric lines, the
  * largest size at which they stop warning. Every candidate is written into a
- * copy of the lyrics file, as the agent would write it, and that copy is
+ * copy of the lyrics file exactly as the entry's `fix` says, and that copy is
  * prepared, laid out and measured like the original.
  */
 async function suggestFontSizes(
@@ -851,7 +877,12 @@ async function suggestFontSizes(
   plan: SlidePlan,
   warnings: Array<Record<string, any>>,
   detect: TextOverflowDetector,
-): Promise<FontSuggestion[]> {
+  skipSongs: Set<number>,
+): Promise<{
+  suggestions: FontSuggestion[];
+  /** By `code|file|main line|slide` of the warnings each entry clears. */
+  fitByWarning: Map<string, FontSuggestion>;
+}> {
   const targetsOf = (
     current: PreparedWorkflow,
     currentPlan: SlidePlan,
@@ -862,41 +893,88 @@ async function suggestFontSizes(
       document: current.mainDocument,
       renderedLines: current.mainRenderedLines,
       warnings: currentWarnings,
+      skipSongs,
     });
   const targets = [...targetsOf(prepared, plan, warnings).values()];
   if (targets.length === 0) {
-    return [];
+    return { suggestions: [], fitByWarning: new Map() };
   }
+
+  const keysOf = (
+    current: PreparedWorkflow,
+    currentWarnings: Array<Record<string, any>>,
+  ) =>
+    currentWarnings
+      .filter((warning) => FONT_FIT_CODES.has(warning.code))
+      .map((warning) => {
+        const song = songOfWarning(warning, current.mainRenderedLines);
+        return { key: warningKey(warning, song), song };
+      });
+  const originalWarnings = new Set(
+    keysOf(prepared, warnings).map((warning) => warning.key),
+  );
+  const context: FontFixContext = {
+    document: prepared.mainDocument,
+    renderedLines: prepared.mainRenderedLines,
+    presetBySong: prepared.presetBySong,
+    songsWithOwnSettings: prepared.songsWithOwnSettings,
+  };
 
   const fit = await searchFitSizes(targets, async (sizes) => {
     const edited = await prepareLyrics(
       prepared.runtime,
       prepared.options,
-      applyFontSizes({
-        mainText: prepared.mainText,
-        document: prepared.mainDocument,
-        renderedLines: prepared.mainRenderedLines,
-        presetBySong: prepared.presetBySong,
-        sizes,
-      }),
+      applyFontSizes(prepared.mainText, context, sizes),
       prepared.secondaryFileText,
     );
     if (edited.diagnostics.some((diagnostic) => diagnostic.type === "error")) {
       return new Set(targets.map((target) => target.key));
     }
-    const measured = await layOutAndMeasure(edited, detect, { wrapOnly: true });
-    return new Set(
-      targetsOf(edited, measured.plan, measured.overflowResult.warnings).keys(),
-    );
+    const layout = await layOut(edited);
+    const measured = await measure(layout, detect, { wrapOnly: true });
+    return stillWarningTargets({
+      targets,
+      originalWarnings,
+      candidateTargetKeys: new Set(
+        targetsOf(edited, layout.plan, measured.warnings).keys(),
+      ),
+      candidateWarnings: keysOf(edited, measured.warnings),
+    });
   });
 
-  return targets.map((target) =>
-    toFontSuggestion(
-      target,
-      fit.get(target.key) ?? null,
-      prepared.mainRenderedLines,
-    ),
-  );
+  const suggestions = toFontSuggestions(context, targets, fit);
+  const fitByWarning = new Map<string, FontSuggestion>();
+  targets.forEach((target, index) => {
+    if (suggestions[index].fitSize === null) return;
+    for (const item of target.warnings ?? []) {
+      fitByWarning.set(
+        `${item.code}|${target.file}|${item.mainLine}|${item.slide}`,
+        suggestions[index],
+      );
+    }
+  });
+  return { suggestions, fitByWarning };
+}
+
+/**
+ * Names the size in the fix of each TEXT_WRAP / TEXT_NEAR_BOUNDARY warning
+ * that a fontSuggestions entry clears.
+ */
+function pointToFontSuggestions(
+  report: CliReport,
+  fitByWarning: Map<string, FontSuggestion>,
+) {
+  for (const diagnostic of [...report.warnings, ...report.acknowledged]) {
+    const entry = fitByWarning.get(
+      `${diagnostic.code}|${diagnostic.contentType}|${diagnostic.mainLineNumber}|${diagnostic.slideIndex}`,
+    );
+    if (entry && diagnostic.suggestion) {
+      diagnostic.suggestion = diagnostic.suggestion.replace(
+        "Lower the font size",
+        `Lower the font size to ${entry.fitSize} (the fix of the fontSuggestions entry for song ${entry.song} gives the exact line)`,
+      );
+    }
+  }
 }
 
 async function runAnalysis(prepared: PreparedWorkflow) {
@@ -912,15 +990,17 @@ async function runAnalysis(prepared: PreparedWorkflow) {
     };
   }
 
+  const layout = await layOut(prepared);
+  if (options.previewSlides) {
+    checkPreviewSlides(options.previewSlides, layout.plan.slides.length);
+  }
   const measurer = options.textOverflowDetector
     ? null
     : await (await import("./text-overflow")).openTextMeasurer();
   try {
     const detect = options.textOverflowDetector ?? measurer!.detect;
-    const { pres, plan, previewConfig, lineMappings, overflowResult } =
-      await layOutAndMeasure(prepared, detect, {
-        previewSlides: options.previewSlides,
-      });
+    const { pres, plan, previewConfig, lineMappings } = layout;
+    const overflowResult = await measure(layout, detect);
 
     const report = buildReport(
       prepared,
@@ -936,12 +1016,36 @@ async function runAnalysis(prepared: PreparedWorkflow) {
         ),
       ],
     );
-    report.fontSuggestions = await suggestFontSizes(
-      prepared,
-      plan,
-      overflowResult.warnings,
-      detect,
+
+    // The preset is the fix for these songs, not a smaller font.
+    const englishSongs = new Set(
+      report.warnings
+        .filter((warning) => warning.code === "ENGLISH_SONG_CHINESE_PRESET")
+        .map(
+          (warning) =>
+            prepared.mainDocument.lines[warning.lineNumber! - 1]?.songNumber ??
+            0,
+        ),
     );
+    try {
+      const { suggestions, fitByWarning } = await suggestFontSizes(
+        prepared,
+        plan,
+        overflowResult.warnings,
+        detect,
+        englishSongs,
+      );
+      report.fontSuggestions = suggestions;
+      pointToFontSuggestions(report, fitByWarning);
+    } catch (error) {
+      report.info.push({
+        type: "info",
+        code: "FONT_SUGGESTIONS_SKIPPED",
+        message: `fontSuggestions could not be worked out: ${error instanceof Error ? error.message : String(error)}. The warnings are complete.`,
+        suggestion:
+          "Lower the font size one point at a time and rerun, or split the line.",
+      });
+    }
 
     if (options.previewGrid) {
       const { generatePreviewImage } =

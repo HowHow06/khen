@@ -17,6 +17,8 @@ import {
   summarizeReport,
 } from "../scripts/cli/workflow";
 import type { CliReport, WorkflowOptions } from "../scripts/cli/workflow";
+import { stillWarningTargets } from "../scripts/cli/font-fit";
+import { applyFixText } from "./helpers/apply-fix";
 
 type Detector = NonNullable<WorkflowOptions["textOverflowDetector"]>;
 type DetectorArgs = Parameters<Detector>[0];
@@ -134,6 +136,7 @@ describe("fontSuggestions", () => {
         currentSize: 60,
         fitSize: 54,
         slides: [2],
+        fix: expect.any(String),
       },
     ]);
     expect(summarizeReport(report).fontSuggestions).toEqual(
@@ -207,6 +210,7 @@ describe("fontSuggestions", () => {
         currentSize: 31,
         fitSize: 28,
         slides: [2],
+        fix: expect.any(String),
       },
     ]);
   });
@@ -276,6 +280,7 @@ describe("fontSuggestions", () => {
         currentSize: 66,
         fitSize: 62,
         slides: [3],
+        fix: expect.any(String),
       },
     ]);
   });
@@ -328,5 +333,203 @@ describe("fontSuggestions", () => {
       report.warnings.every((warning) => warning.lineType === "cover"),
     ).toBe(true);
     expect(report.fontSuggestions).toEqual([]);
+  });
+});
+
+/** Applies every distinct fontSuggestions fix, in order, as written. */
+const applySuggestions = (content: string, report: CliReport) =>
+  report.fontSuggestions
+    .filter((entry) => entry.fitSize !== null)
+    .reduce((current, entry) => applyFixText(current, entry.fix), content);
+
+const overflowCodes = (report: CliReport) =>
+  report.warnings
+    .filter((warning) => warning.code.startsWith("TEXT_"))
+    .map((warning) => `${warning.code}:${warning.contentType}`);
+
+describe("fontSuggestions fix", () => {
+  const PINYIN = "qing chen de guang zhao liang da di wo xin xiang ni";
+
+  it("is a text that, applied as written, clears the warnings, for each way a song can be set", async () => {
+    const cases: Array<[string, string]> = [
+      ["no settings lines", SONG],
+      [
+        "a deck line without per-song settings",
+        text('{"general":{"presetChosen":"onsiteChinesePreset"}}', SONG),
+      ],
+      [
+        "a song line that uses the deck settings",
+        text(
+          '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}',
+          "---- 晨光之歌",
+          '{"general":{"useMainSectionSettings":true}}',
+          "# 晨光之歌",
+          "--- Verse",
+          "清晨的光",
+          LONG,
+          "***",
+        ),
+      ],
+      [
+        "a slide override",
+        text(
+          "---- 晨光之歌",
+          "# 晨光之歌",
+          "--- Verse",
+          "清晨的光",
+          "照亮大地",
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":60}}}}',
+          LONG,
+          "***",
+        ),
+      ],
+    ];
+    const detector = sizeLimitDetector({ [LONG]: 54 });
+    for (const [label, content] of cases) {
+      const report = await analyze(content, { textOverflowDetector: detector });
+      expect([label, report.fontSuggestions.length]).toEqual([label, 1]);
+      const fixed = await analyze(applySuggestions(content, report), {
+        textOverflowDetector: detector,
+      });
+      expect([label, fixed.errors, fixed.warnings]).toEqual([label, [], []]);
+    }
+  });
+
+  it("gives the main and secondary sizes of a song one fix, which can be applied twice", async () => {
+    const detector = sizeLimitDetector({ [LONG]: 54, [PINYIN]: 28 });
+    const report = await analyze(SONG, {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(report.fontSuggestions.map((entry) => entry.file)).toEqual([
+      "main",
+      "secondary",
+    ]);
+    const [main, secondary] = report.fontSuggestions;
+    expect(main.fix).toBe(secondary.fix);
+    expect(main.fix).toContain(
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
+    );
+    const fixed = await analyze(applySuggestions(SONG, report), {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+  });
+
+  it("keeps the sizes the deck line sets for the rest of the song", async () => {
+    const deck =
+      '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}';
+    const content = text(deck, SONG);
+    // The pinyin fits at the deck's 20 and wraps at the preset's 31.
+    const detector = sizeLimitDetector({ [LONG]: 38, [PINYIN]: 25 });
+    const report = await analyze(content, {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({ file: "main", currentSize: 40, fitSize: 38 }),
+    ]);
+    const fixed = await analyze(applySuggestions(content, report), {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+  });
+
+  it("says split the line when nothing fits", async () => {
+    const report = await analyze(SONG, {
+      textOverflowDetector: sizeLimitDetector({ [LONG]: 40 }),
+    });
+    expect(report.fontSuggestions[0].fitSize).toBeNull();
+    expect(report.fontSuggestions[0].fix).toContain("split the line");
+    expect(report.warnings[0].suggestion).not.toContain("fontSuggestions");
+  });
+
+  it("names fontSuggestions in a warning's fix only when it has an entry", async () => {
+    const report = await analyze(SONG, {
+      textOverflowDetector: sizeLimitDetector({ [LONG]: 54, 晨光之歌: 20 }),
+    });
+    const fixOf = (lineType: string) =>
+      report.warnings.find((warning) => warning.lineType === lineType)
+        ?.suggestion;
+    expect(fixOf("normal")).toContain("fontSuggestions");
+    expect(fixOf("cover")).not.toContain("fontSuggestions");
+  });
+
+  it("is not given for a song whose fix is the English preset", async () => {
+    const english = text(
+      "---- Harbor",
+      "# Harbor",
+      "--- Verse",
+      "The harbor lights are shining tonight",
+      "***",
+    );
+    const detector = sizeLimitDetector({
+      "The harbor lights are shining tonight": 50,
+    });
+    const report = await analyze(english, { textOverflowDetector: detector });
+    expect(report.warnings.map((warning) => warning.code)).toEqual([
+      "ENGLISH_SONG_CHINESE_PRESET",
+      "TEXT_WRAP",
+    ]);
+    expect(report.fontSuggestions).toEqual([]);
+
+    const accepted = await analyze(
+      english.replace(
+        "# Harbor",
+        "# Harbor\n@khen-allow: ENGLISH_SONG_CHINESE_PRESET -- sung with the Chinese set",
+      ),
+      { textOverflowDetector: detector },
+    );
+    expect(accepted.fontSuggestions).toHaveLength(1);
+  });
+
+  it("becomes the info FONT_SUGGESTIONS_SKIPPED when the search fails", async () => {
+    const warns = sizeLimitDetector({ [LONG]: 54 });
+    const report = await analyze(SONG, {
+      textOverflowDetector: async (args) => {
+        if (args.wrapOnly) throw new Error("browser closed");
+        return warns(args);
+      },
+    });
+    expect(report.rendered).toBe(true);
+    expect(report.fontSuggestions).toEqual([]);
+    expect(report.info).toEqual([
+      expect.objectContaining({
+        code: "FONT_SUGGESTIONS_SKIPPED",
+        message: expect.stringContaining("browser closed"),
+      }),
+    ]);
+    expect(overflowCodes(report)).toEqual(["TEXT_WRAP:main"]);
+  });
+});
+
+describe("stillWarningTargets", () => {
+  const target = (key: string, song: number) => ({
+    key,
+    song,
+    file: "main" as const,
+    setting: "content.main.text.fontSize",
+    currentSize: 60,
+    slides: [2],
+  });
+
+  it("keeps a target open while its own key warns, or while its song has a warning the original run did not have", () => {
+    const targets = [
+      target("1|main", 1),
+      target("2|main", 2),
+      target("3|main", 3),
+    ];
+    const open = stillWarningTargets({
+      targets,
+      originalWarnings: new Set(["TEXT_WRAP|3|secondary|9|4"]),
+      candidateTargetKeys: new Set(["1|main"]),
+      candidateWarnings: [
+        { key: "TEXT_WRAP|2|secondary|5|3", song: 2 },
+        { key: "TEXT_WRAP|3|secondary|9|4", song: 3 },
+      ],
+    });
+    expect([...open].sort()).toEqual(["1|main", "2|main"]);
   });
 });
