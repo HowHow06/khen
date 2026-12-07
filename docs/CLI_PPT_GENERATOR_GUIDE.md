@@ -172,7 +172,6 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--preset`            | `check`, `analyze`, `generate`          | Preset for the whole deck. Accepts display names, IDs, or aliases.                                                        |
 | `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
 | `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
-| `--config`, `-c`      | `check`, `analyze`, `generate`, `batch` | Merges a settings JSON file after the preset. Useful for exported web-app settings.                                       |
 | `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
 | `--filename`, `-f`    | `generate`, `batch`                     | Base filename without extension.                                                                                          |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
@@ -458,11 +457,14 @@ Why this matters:
 
 `__tests__/fixtures/lyrics/service-onsite.txt` follows this pattern for its English song.
 
-### When to use inline override vs `--config`
+### Where settings go
 
-- Use inline override when only one song or one slide needs custom behavior.
-- Use `--config` when the whole deck needs a different settings baseline.
+- Use `--preset` (or `presetChosen` in the deck JSON line) for the deck's settings baseline.
+- Use the deck JSON line (first line of the file) for changes to the whole deck.
+- Use song JSON for one song, and a per-slide override for one slide.
 - It is valid to combine a global preset with a song-local inline override.
+
+Settings live in the lyrics file, so the file alone reproduces the deck. There is no option to load a separate settings file.
 
 ### Per-slide overrides
 
@@ -833,7 +835,6 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `SONG_SETTINGS_IGNORED`                  | error   | A song has its own JSON settings, but they are ignored and the deck settings are used.     |
 | `NO_CONTENT`                             | error   | The main file has no cover line and no lyric line, so there is nothing to put on a slide.   |
 | `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
-| `PRESET_CONFLICT_WITH_CONFIG`            | warning | `--preset` names one preset, `presetChosen` in the `--config` file names another; `--preset` wins and the report names it. |
 | `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
 | `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |

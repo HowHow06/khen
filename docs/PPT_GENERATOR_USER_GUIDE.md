@@ -65,6 +65,18 @@ The main lyric section includes several helpful buttons:
 
 Press `/` (forward slash) in the main lyric field to open the quick insert command menu for fast access to special markers.
 
+### Lyric Check
+
+When the lyrics contain a mistake, a small **Lyric check** panel appears under the lyric field, for example "Lyric check: 2 errors, 1 warning".
+
+- Each entry shows whether it is an **Error** (the slides will not come out as you intended, such as invalid JSON settings or a mistyped `----` marker) or a **Warning**, the line number, what is wrong, and how to fix it.
+- Click an entry to jump to that line in the editor. While you are still typing, entries are not clickable until the check has caught up.
+- The lyrics are checked about half a second after you stop typing, so a marker you are halfway through typing is not reported.
+- Under the secondary lyric field the panel reports secondary lyrics that no longer line up with the main lyrics (the same markers on the same lines). It is not checked when the secondary lyrics are ignored in the settings.
+- Click the panel header to collapse or expand the list.
+- The panel only informs: you can always generate the presentation.
+- A warning that is expected can be accepted with a line such as `@khen-allow: DIRECTIVE_UNKNOWN -- why this is fine` in the same song; accepted warnings are not listed. Errors cannot be accepted.
+
 ---
 
 ## Secondary Lyric Input
@@ -509,12 +521,6 @@ Presets work well for the **majority of use cases** and you typically won't need
 
 For most presentations, simply select a preset and generate - only dive into detailed settings when you need these specific tweaks.
 
-### Import/Export Settings
-
-- **Export Settings** - Save your current configuration as a JSON file
-- **Import Settings** - Load a previously saved configuration
-- Share settings with team members for consistent presentation styles
-
 ---
 
 ## Generating Your Presentation
@@ -627,12 +633,11 @@ The **Export Image** button (located next to the Preview button) allows you to e
 
 1. **Use the UI Settings panel** for all configuration (recommended and stable)
 2. **Save your favorite configurations** as presets
-3. **Export settings** for backup before major changes
-4. **Use section-specific settings** when you need:
+3. **Use section-specific settings** when you need:
    - Different colors for verse vs chorus
    - Larger text for specific emphasized sections
    - Alternative fonts for different songs
-5. **Use inline JSON overwrites** (advanced, not stable) when you need:
+4. **Use inline JSON overwrites** (advanced, not stable) when you need:
    - Version-controlled settings that travel with lyrics
    - To share lyrics with embedded configurations
    - Precise control over individual section settings

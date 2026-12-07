@@ -56,10 +56,7 @@ const PptGeneratorSettingHeader = ({
               presets={DEFAULT_PRESETS}
             />
             <SyncOverwriteFromLyricsButton />
-            <MoreOptionsDropdown
-              hasSectionSettings={isDifferentSettingsBySection}
-              currentSectionName={currentSection}
-            />
+            <MoreOptionsDropdown />
           </>
         )}
 

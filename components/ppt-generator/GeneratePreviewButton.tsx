@@ -3,7 +3,7 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { cn } from "@/lib/utils/general";
+import { cn, moveCaretToLine } from "@/lib/utils/general";
 import { POPUP_TAB_TYPE } from "@/lib/constant";
 import { InternalPresentation } from "@/lib/react-pptx-preview/normalizer";
 import { PptSettingsStateType } from "@/lib/types";
@@ -127,12 +127,6 @@ const GeneratePreviewButton = (props: Props) => {
   // Effect to focus the textarea when switching to LYRICS tab with a pending focus line
   useEffect(() => {
     if (currentTab === POPUP_TAB_TYPE.LYRICS && pendingFocusLine !== null) {
-      // Calculate cursor position from line number
-      const lines = mainText.split("\n");
-      let cursorPosition = 0;
-      for (let i = 0; i < pendingFocusLine && i < lines.length; i++) {
-        cursorPosition += lines[i].length + 1; // +1 for newline
-      }
       // Use setTimeout to ensure the textarea is rendered
       setTimeout(() => {
         scrollPreviewToSlideForLine(pendingFocusLine);
@@ -141,18 +135,14 @@ const GeneratePreviewButton = (props: Props) => {
           "#preview-main-lyric-section-div textarea",
         ) as HTMLTextAreaElement | null;
         if (textarea) {
-          textarea.focus();
-          textarea.setSelectionRange(cursorPosition, cursorPosition);
-          // Scroll the textarea to show the cursor position
-          const lineHeight =
-            parseInt(getComputedStyle(textarea).lineHeight) || 20;
-          textarea.scrollTop = pendingFocusLine * lineHeight;
+          // pendingFocusLine is 0-based; moveCaretToLine takes a 1-based line.
+          moveCaretToLine(textarea, pendingFocusLine + 1, { scrollTo: "top" });
         }
 
         setPendingFocusLine(null);
       }, 100);
     }
-  }, [currentTab, pendingFocusLine, mainText]);
+  }, [currentTab, pendingFocusLine]);
 
   // update preview config on settingsValues change
   useEffect(() => {

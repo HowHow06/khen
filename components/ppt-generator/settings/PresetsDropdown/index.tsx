@@ -7,10 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import usePromptImportSettings from "@/lib/hooks/use-prompt-import-settings";
+import usePromptApplySettingsOptions from "@/lib/hooks/use-prompt-apply-settings-options";
 import { PresetsType } from "@/lib/types";
 import { getIsTouchDevice } from "@/lib/utils/general";
-import { generateFullSettings } from "@/lib/utils/ppt-generator/import-export-settings";
+import { generateFullSettings } from "@/lib/utils/ppt-generator/apply-settings";
 import {
   combineWithDefaultSettings,
   getPreset,
@@ -37,7 +37,7 @@ const PresetsDropdown = ({
   Pick<DropdownMenuContentProps, "side" | "sideOffset" | "alignOffset">) => {
   const { form, settingsValues } = usePptGeneratorFormContext();
   const { reset: formReset } = form;
-  const { promptToGetFullSettingsImportOptions } = usePromptImportSettings();
+  const { promptToGetApplySettingsOptions } = usePromptApplySettingsOptions();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isTouchDevice = getIsTouchDevice();
 
@@ -45,7 +45,6 @@ const PresetsDropdown = ({
     presetName: string,
     isApplyToSection: boolean = false,
     isPreserveUseDifferentSetting: boolean = false,
-    isToPreserveExistingSectionSetting: boolean = true,
   ) => {
     const preset = getPreset(presetName);
     if (preset) {
@@ -55,7 +54,8 @@ const PresetsDropdown = ({
         targetSectionName: currentSectionName,
         isApplyToSection: isApplyToSection,
         isPreserveUseDifferentSetting: isPreserveUseDifferentSetting,
-        isPreserveExistingSectionSetting: isToPreserveExistingSectionSetting,
+        // Section settings the user already has are always kept.
+        isPreserveExistingSectionSetting: true,
       });
       formReset(finalValues);
       toast.success("Preset applied.");
@@ -63,7 +63,7 @@ const PresetsDropdown = ({
   };
 
   const onPresetClick = async (presetName: string) => {
-    const options = await promptToGetFullSettingsImportOptions({
+    const options = await promptToGetApplySettingsOptions({
       hasSectionSettings,
       currentSectionName,
     });
@@ -73,18 +73,9 @@ const PresetsDropdown = ({
       return;
     }
 
-    const {
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    } = options;
+    const { isApplyToSection, isPreserveUseDifferentSetting } = options;
 
-    applyPreset(
-      presetName,
-      isApplyToSection,
-      isPreserveUseDifferentSetting,
-      isToPreserveExistingSectionSetting,
-    );
+    applyPreset(presetName, isApplyToSection, isPreserveUseDifferentSetting);
   };
 
   return (

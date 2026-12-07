@@ -63,7 +63,6 @@ async function main() {
     main: options.main,
     secondary: options.secondary,
     autoPinyin: options.autoPinyin,
-    config: options.config,
     output: options.output,
     filename: options.filename,
     preset: options.preset,

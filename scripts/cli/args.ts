@@ -14,7 +14,6 @@ export type ParsedCliArgs = {
   main?: string;
   secondary?: string;
   autoPinyin: boolean;
-  config?: string;
   output: string;
   out?: string;
   filename?: string;
@@ -54,7 +53,6 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       main: { type: "string", short: "m" },
       secondary: { type: "string", short: "s" },
       "auto-pinyin": { type: "boolean", short: "y", default: false },
-      config: { type: "string", short: "c" },
       output: { type: "string", short: "o", default: "." },
       out: { type: "string" },
       filename: { type: "string", short: "f" },
@@ -78,7 +76,6 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     main: values.main as string | undefined,
     secondary: values.secondary as string | undefined,
     autoPinyin: values["auto-pinyin"] as boolean,
-    config: values.config as string | undefined,
     output: values.output as string,
     out: values.out as string | undefined,
     filename: values.filename as string | undefined,
@@ -119,7 +116,6 @@ Options:
   --auto-pinyin, -y       Auto-generate secondary pinyin from main lyrics
   --preset                Preset for all sections, e.g. "Default Onsite Chinese"
   --section-preset        Section override, e.g. 2=Default Onsite English
-  --config, -c            Settings JSON file
   --output, -o            Output directory (default: current directory)
   --filename, -f          Output filename without extension
   --out                   (derive-live) File to write the live lyrics to (default: stdout)
