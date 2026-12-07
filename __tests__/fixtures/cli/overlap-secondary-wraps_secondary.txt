@@ -1,0 +1,7 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 测试
+# 测试 ## Test
+--- Verse
+The love of God is greater far than tongue or pen can ever tell it goes beyond the highest star
+never changes
+***

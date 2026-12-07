@@ -282,41 +282,6 @@ export function capitalizeEachWord(input: string): string {
     .join(" "); // Join the words back into a single string
 }
 
-export const getJSONFromFile = ({
-  file,
-}: {
-  file: File;
-}): Promise<JSON | null> => {
-  return new Promise((resolve, reject) => {
-    if (file.type === "application/json") {
-      const reader = new FileReader();
-
-      reader.onload = (e) => {
-        const result = e.target?.result;
-        if (!result) {
-          resolve(null);
-        }
-        try {
-          const json = result ? JSON.parse(result.toString()) : null;
-          resolve(json);
-        } catch (error) {
-          console.error("Error parsing JSON:", error);
-          reject(error); // Reject the promise on error
-        }
-      };
-
-      reader.onerror = (error) => {
-        console.error("Error reading file:", error);
-        reject(error); // Reject the promise on read error
-      };
-
-      reader.readAsText(file);
-    } else {
-      resolve(null); // Resolve with null immediately if file type is not application/json
-    }
-  });
-};
-
 export const getTransformedTextByLines = ({
   targetText,
   actionType,
@@ -388,6 +353,43 @@ export const getTextByCursorPosition = (
     targetValue: text.slice(cursorPosition.start, cursorPosition.end),
     after: text.slice(cursorPosition.end),
   };
+};
+
+/**
+ * Offset of the first character of a 1-based line, clamped to the text.
+ */
+export const getLineStartOffset = (text: string, lineNumber: number) => {
+  let offset = 0;
+  for (let line = 1; line < lineNumber; line++) {
+    const nextBreak = text.indexOf("\n", offset);
+    if (nextBreak === -1) {
+      return text.length;
+    }
+    offset = nextBreak + 1;
+  }
+  return offset;
+};
+
+/**
+ * Puts the caret at the start of a 1-based line and scrolls the line into
+ * view: about a third of the way down the textarea, or at the top with
+ * `scrollTo: "top"`. Returns the caret offset.
+ */
+export const moveCaretToLine = (
+  textarea: HTMLTextAreaElement,
+  lineNumber: number,
+  { scrollTo = "upperThird" }: { scrollTo?: "upperThird" | "top" } = {},
+): number => {
+  const offset = getLineStartOffset(textarea.value, lineNumber);
+  textarea.focus();
+  textarea.setSelectionRange(offset, offset);
+  const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+  const lineTop = (lineNumber - 1) * lineHeight;
+  textarea.scrollTop =
+    scrollTo === "top"
+      ? lineTop
+      : Math.max(0, lineTop - textarea.clientHeight / 3);
+  return offset;
 };
 
 export const containsString = (obj: any, targetString: string): boolean => {

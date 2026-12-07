@@ -4,7 +4,7 @@
  * Onsite slides show two short lines each; live slides show one longer line,
  * so adjacent lyric lines are joined when the result stays short. Settings
  * written for onsite presets are translated to their live equivalents, and
- * onsite-only content (cover tuning, `@khen-onsite-*` notes) is dropped. So
+ * onsite-only content (cover tuning, content styling, `@khen-onsite-*` notes) is dropped. So
  * is `@khen-allow`: an acknowledgement belongs to the layout it was reviewed
  * for, and the live layout has not been reviewed.
  *
@@ -82,15 +82,37 @@ export function transformOverrideJson(value: unknown): unknown {
   return value;
 }
 
+/**
+ * A slide override keeps only its preset choice; every other setting (sizes,
+ * positions, colours, ...) is dropped. They were tuned for one onsite slide,
+ * and the lines they applied to may have been joined, so they are dropped like
+ * cover tuning is.
+ */
+function transformSlideOverride(json: Record<string, unknown>): string | null {
+  if (typeof json.preset !== "string") {
+    return null;
+  }
+  return JSON.stringify({
+    $scope: "slide",
+    preset: translatePresetValue(json.preset),
+  });
+}
+
 /** The live JSON line, or null when nothing is left or the JSON is invalid. */
 function transformJsonLine(line: ParsedLine): string | null {
   if (!line.json) {
     return null;
   }
-  const transformed = transformOverrideJson(line.json) as Record<
+  if (line.jsonRole === "slide") {
+    return transformSlideOverride(line.json as Record<string, unknown>);
+  }
+  // Content styling (font sizes, colours, ...) was tuned for the onsite
+  // layout; the live preset's own styling applies instead.
+  const { content: _onsiteContent, ...rest } = line.json as Record<
     string,
     unknown
   >;
+  const transformed = transformOverrideJson(rest) as Record<string, unknown>;
   return Object.keys(transformed).length > 0
     ? JSON.stringify(transformed)
     : null;
