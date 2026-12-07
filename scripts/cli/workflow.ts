@@ -312,6 +312,83 @@ function onlyRepeatsDeckPreset(
   );
 }
 
+const ENGLISH_PRESET_FOR_CHINESE: Record<string, string> = {
+  onsiteChinesePreset: "onsiteEnglishPreset",
+  liveChinesePreset: "liveEnglishPreset",
+};
+
+const CJK_CHARACTER =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+/**
+ * ENGLISH_SONG_CHINESE_PRESET: a song without any CJK character in its lyric
+ * lines that is laid out with a Chinese preset (pinyin slot, Chinese sizes).
+ */
+function findEnglishSongsOnChinesePresets(
+  document: LyricsDocument,
+  presetBySong: Map<number, string | null>,
+): Diagnostic[] {
+  const deckLine = document.lines.find(
+    (line) =>
+      line.jsonRole === "global" && line.json === document.globalOverride,
+  );
+  const deckSettings = (document.globalOverride ?? {}) as Record<string, any>;
+  const deckReminder = !deckLine
+    ? `Add ${JSON.stringify({ general: { useDifferentSettingForEachSection: true } })} as the first line of the file, or the song line is ignored.`
+    : deckSettings.general?.useDifferentSettingForEachSection === true
+      ? "The first line of the file already enables per-song settings; keep it."
+      : `Line ${deckLine.lineNumber} must become ${JSON.stringify({
+          ...deckSettings,
+          general: {
+            ...deckSettings.general,
+            useDifferentSettingForEachSection: true,
+          },
+        })}, or the song line is ignored.`;
+
+  return document.songs.flatMap((song): Diagnostic[] => {
+    const preset = presetBySong.get(song.number);
+    const englishPreset = preset
+      ? ENGLISH_PRESET_FOR_CHINESE[preset]
+      : undefined;
+    const songLines = document.lines.slice(song.startIndex, song.endIndex + 1);
+    const lyricLines = songLines.filter((line) => line.kind === "lyric");
+    if (
+      !englishPreset ||
+      lyricLines.length === 0 ||
+      lyricLines.some((line) => CJK_CHARACTER.test(line.raw))
+    ) {
+      return [];
+    }
+
+    const songSettingsLine = songLines.find(
+      (line) => line.jsonRole === "song" && !line.isDuplicateOverride,
+    );
+    const ownSettings = (song.override ?? {}) as Record<string, any>;
+    const songLine = JSON.stringify({
+      ...ownSettings,
+      general: {
+        ...ownSettings.general,
+        useMainSectionSettings: false,
+        presetChosen: englishPreset,
+      },
+    });
+    const songFix = songSettingsLine
+      ? `Replace line ${songSettingsLine.lineNumber} with: ${songLine}`
+      : `Add this line directly below line ${song.headerLineNumber}: ${songLine}`;
+
+    return [
+      {
+        type: "warning",
+        code: "ENGLISH_SONG_CHINESE_PRESET",
+        message: `Line ${song.headerLineNumber}: song ${song.number} (${song.name}) has no Chinese in its lyrics but is laid out with ${preset}.`,
+        suggestion: `${songFix}. ${deckReminder} If the song is meant to use the Chinese preset, add \`@khen-allow: ENGLISH_SONG_CHINESE_PRESET -- reason\` below its title line.`,
+        lineNumber: song.headerLineNumber,
+        contentType: "main",
+      },
+    ];
+  });
+}
+
 type PreparedWorkflow = {
   runtime: Runtime;
   options: WorkflowOptions;
@@ -454,6 +531,10 @@ async function prepareWorkflow(
       });
     }
   }
+
+  diagnostics.push(
+    ...findEnglishSongsOnChinesePresets(mainDocument, presetBySong),
+  );
 
   return {
     runtime,

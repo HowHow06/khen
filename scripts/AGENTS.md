@@ -58,6 +58,8 @@ layout. It is shared by all three report commands:
    matches is an error), load the `--preset`, merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
+   A song whose lyric lines have no CJK character but whose preset is
+   `onsiteChinesePreset` or `liveChinesePreset` is `ENGLISH_SONG_CHINESE_PRESET`.
 
 Then:
 

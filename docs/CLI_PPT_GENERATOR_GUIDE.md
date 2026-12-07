@@ -839,6 +839,7 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
 | `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` | warning | Song JSON without `general.useMainSectionSettings`.                                        |
+| `ENGLISH_SONG_CHINESE_PRESET`            | warning | A song with no Chinese (CJK) character in its lyric lines is laid out with `onsiteChinesePreset` or `liveChinesePreset`. `fix` gives the exact song settings line that switches it to the matching English preset, and what the deck line must contain for it to apply. A song that is meant to use the Chinese preset (for example a song of only `Hallelujah` lines) can be accepted with `@khen-allow`. |
 
 Rendered slides (`analyze`, `generate`, `batch`; `scripts/cli/text-overflow.ts`):
 
