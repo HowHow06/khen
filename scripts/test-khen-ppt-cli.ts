@@ -357,6 +357,31 @@ async function runPinyinSpacingNearBoundarySmoke() {
   );
 }
 
+/**
+ * This pinyin line fills 96% of the live lyric bar, just under the 97%
+ * threshold. With Linux font hinting left on it measures 97.6% and warns, so
+ * the same file would pass on one machine and fail on another.
+ */
+async function runHintingIndependentWidthSmoke() {
+  const reportPath = path.join(outputDir, "near-boundary-hinting-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/near-boundary-just-under.txt",
+    "--preset",
+    "Default Live Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assert(
+    (report.warnings ?? []).length === 0,
+    `Expected no warnings for a line at 96% of the bar, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
 async function runAnalyzeSmoke() {
   const previewPath = path.join(outputDir, "preview.png");
   const reportPath = path.join(outputDir, "analyze-report.json");
@@ -631,6 +656,7 @@ async function main() {
   await runTextOverlapSmoke();
   await runMergedLineWrapSmoke();
   await runPinyinSpacingNearBoundarySmoke();
+  await runHintingIndependentWidthSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }
