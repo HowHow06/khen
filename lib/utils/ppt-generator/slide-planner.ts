@@ -17,10 +17,9 @@
  * To add a marker: give it a kind in `lib/lyrics/syntax.ts`, map it in
  * `layoutKindOf` below, and handle it in `SlidePlanner.planLine`.
  *
- * The behaviours marked QUIRK_* are surprising but kept on purpose: the first
- * two are accepted by the owner, the last one is not fixed yet. Each comment
- * says what happens and what a change would involve (also listed in
- * scripts/AGENTS.md, "Known Limitations"). The plans of
+ * The behaviours marked QUIRK_* are surprising but accepted by the owner and
+ * kept on purpose. Each comment says what happens and what a change would
+ * involve (also listed in scripts/AGENTS.md, "Known Limitations"). The plans of
  * __tests__/fixtures/layout-edge-cases are snapshotted, so a change shows up
  * as a snapshot diff there.
  */
@@ -161,8 +160,7 @@ export type PlannedLine = {
   role: PlannedLineRole;
   /**
    * 1-based number of the slide that is current after the line is read, 0
-   * when there is none yet. For `***` it is the slide before the empty slide,
-   * see QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK.
+   * when there is none yet.
    */
   slideNumber: number;
   /** The current section's title; for a section line, its own. */
@@ -315,11 +313,8 @@ class SlidePlanner {
         return this.placeLyricRun(index, settings);
 
       case "emptySlide":
-        // QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK: the `***` line is recorded
-        // before its slide exists, so its line mapping points at the slide
-        // before the empty one. Fix: call addLine after startSlide.
-        this.addLine(index, "empty_slide");
         this.startSlide("empty-slide-marker", settings.resolved, true);
+        this.addLine(index, "empty_slide");
         this.slot = 0;
         return 1;
 

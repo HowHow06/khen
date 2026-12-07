@@ -285,8 +285,6 @@ snapshotted, so a change shows there as a snapshot diff. In short:
   slide. To change it: drop the reset at the override line, let a waiting
   override start only at a cover or at a lyric line at a slide start, and drop
   the reset where it starts.
-- `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
-  at the slide before the empty slide.
 
 Other limitations:
 

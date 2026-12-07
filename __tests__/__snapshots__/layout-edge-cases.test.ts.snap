@@ -12,7 +12,7 @@ slide 4 previous-slide-ended [1. Song] image
   tb1 60pt: 行3 // xing 3
 slide 5 empty-slide-marker [1. Song] color
 sections: 1. Song@1
-lines: empty_slide@0 section@1 cover@2 normal@3 normal@3 normal@4 empty_slide@4
+lines: empty_slide@1 section@1 cover@2 normal@3 normal@3 normal@4 empty_slide@5
 
 liveChinesePreset
 slide 1 empty-slide-marker [] color
@@ -26,7 +26,7 @@ slide 5 previous-slide-ended [1. Song] image
   tb1 30pt: 行3 // xing 3
 slide 6 empty-slide-marker [1. Song] color
 sections: 1. Song@1
-lines: empty_slide@0 section@1 cover@2 normal@3 normal@4 normal@5 empty_slide@5
+lines: empty_slide@1 section@1 cover@2 normal@3 normal@4 normal@5 empty_slide@6
 
 onsiteEnglishPreset
 slide 1 empty-slide-marker [] color
@@ -38,7 +38,7 @@ slide 4 previous-slide-ended [1. Song] image
   tb1 44pt: 行3
 slide 5 empty-slide-marker [1. Song] color
 sections: 1. Song@1
-lines: empty_slide@0 section@1 cover@2 normal@3 skipped@3 normal@4 empty_slide@4
+lines: empty_slide@1 section@1 cover@2 normal@3 skipped@3 normal@4 empty_slide@5
 
 liveEnglishPreset
 slide 1 empty-slide-marker [] color
@@ -52,7 +52,7 @@ slide 5 previous-slide-ended [1. Song] image
   tb1 26pt: 行3
 slide 6 empty-slide-marker [1. Song] color
 sections: 1. Song@1
-lines: empty_slide@0 section@1 cover@2 normal@3 normal@4 normal@5 empty_slide@5"
+lines: empty_slide@1 section@1 cover@2 normal@3 normal@4 normal@5 empty_slide@6"
 `;
 
 exports[`layout edge cases adversarial/02-break-first.txt 1`] = `
@@ -388,7 +388,7 @@ slide 8 previous-slide-ended [1. Song] image
 slide 9 empty-slide-marker [1. Song] color
 slide 10 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 empty_slide@2 empty_slide@3 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@5 fill_slide@6 normal@7 normal@7 normal@8 empty_slide@8 empty_slide@9
+lines: section@0 cover@1 normal@2 empty_slide@3 empty_slide@4 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@6 fill_slide@6 normal@7 normal@7 normal@8 empty_slide@9 empty_slide@10
 
 liveChinesePreset
 slide 1 cover [1. Song] image
@@ -409,7 +409,7 @@ slide 9 previous-slide-ended [1. Song] image
 slide 10 empty-slide-marker [1. Song] color
 slide 11 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 empty_slide@2 empty_slide@3 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@5 fill_slide@6 normal@7 normal@8 normal@9 empty_slide@9 empty_slide@10
+lines: section@0 cover@1 normal@2 empty_slide@3 empty_slide@4 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@6 fill_slide@6 normal@7 normal@8 normal@9 empty_slide@10 empty_slide@11
 
 onsiteEnglishPreset
 slide 1 cover [1. Song] image
@@ -428,7 +428,7 @@ slide 8 previous-slide-ended [1. Song] image
 slide 9 empty-slide-marker [1. Song] color
 slide 10 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 empty_slide@2 empty_slide@3 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@5 fill_slide@6 normal@7 skipped@7 normal@8 empty_slide@8 empty_slide@9
+lines: section@0 cover@1 normal@2 empty_slide@3 empty_slide@4 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@6 fill_slide@6 normal@7 skipped@7 normal@8 empty_slide@9 empty_slide@10
 
 liveEnglishPreset
 slide 1 cover [1. Song] image
@@ -449,7 +449,7 @@ slide 9 previous-slide-ended [1. Song] image
 slide 10 empty-slide-marker [1. Song] color
 slide 11 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 empty_slide@2 empty_slide@3 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@5 fill_slide@6 normal@7 normal@8 normal@9 empty_slide@9 empty_slide@10"
+lines: section@0 cover@1 normal@2 empty_slide@3 empty_slide@4 fill_slide@4 fill_slide@4 normal@5 fill_slide@5 empty_slide@6 fill_slide@6 normal@7 normal@8 normal@9 empty_slide@10 empty_slide@11"
 `;
 
 exports[`layout edge cases adversarial/07-break-half-slide.txt 1`] = `
@@ -1114,7 +1114,7 @@ slide 15 previous-slide-ended [4. D] image
   tb1 60pt: 行3 // xing 3
 slide 16 empty-slide-marker [4. D] color
 sections: 1. A@2, 2. B@6, 3. C@10, 4. D@13
-lines: normal@1 normal@1 normal@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 cover@9 normal@10 normal@10 section@10 cover@11 normal@12 skipped@12 normal@12 skipped@12 normal@13 skipped@13 normal@13 section@13 normal@14 normal@14 normal@15 empty_slide@15
+lines: normal@1 normal@1 normal@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 cover@9 normal@10 normal@10 section@10 cover@11 normal@12 skipped@12 normal@12 skipped@12 normal@13 skipped@13 normal@13 section@13 normal@14 normal@14 normal@15 empty_slide@16
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -1158,7 +1158,7 @@ slide 17 previous-slide-ended [4. D] image
   tb1 30pt: 行3 // xing 3
 slide 18 empty-slide-marker [4. D] color
 sections: 1. A@3, 2. B@7, 3. C@11, 4. D@14
-lines: normal@1 normal@2 normal@3 section@3 cover@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 section@7 normal@8 normal@8 normal@8 normal@9 cover@10 normal@11 normal@11 section@11 cover@12 normal@13 skipped@13 normal@13 skipped@13 normal@14 skipped@14 normal@14 section@14 normal@15 normal@16 normal@17 empty_slide@17
+lines: normal@1 normal@2 normal@3 section@3 cover@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 section@7 normal@8 normal@8 normal@8 normal@9 cover@10 normal@11 normal@11 section@11 cover@12 normal@13 skipped@13 normal@13 skipped@13 normal@14 skipped@14 normal@14 section@14 normal@15 normal@16 normal@17 empty_slide@18
 
 onsiteEnglishPreset
 slide 1 first-slide [] image
@@ -1198,7 +1198,7 @@ slide 15 previous-slide-ended [4. D] image
   tb1 44pt: 行3
 slide 16 empty-slide-marker [4. D] color
 sections: 1. A@2, 2. B@6, 3. C@10, 4. D@13
-lines: normal@1 skipped@1 normal@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 cover@9 normal@10 normal@10 section@10 cover@11 normal@12 skipped@12 normal@12 skipped@12 normal@13 skipped@13 normal@13 section@13 normal@14 skipped@14 normal@15 empty_slide@15
+lines: normal@1 skipped@1 normal@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 cover@9 normal@10 normal@10 section@10 cover@11 normal@12 skipped@12 normal@12 skipped@12 normal@13 skipped@13 normal@13 section@13 normal@14 skipped@14 normal@15 empty_slide@16
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -1242,7 +1242,7 @@ slide 17 previous-slide-ended [4. D] image
   tb1 26pt: 行3
 slide 18 empty-slide-marker [4. D] color
 sections: 1. A@3, 2. B@7, 3. C@11, 4. D@14
-lines: normal@1 normal@2 normal@3 section@3 cover@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 section@7 normal@8 normal@8 normal@8 normal@9 cover@10 normal@11 normal@11 section@11 cover@12 normal@13 skipped@13 normal@13 skipped@13 normal@14 skipped@14 normal@14 section@14 normal@15 normal@16 normal@17 empty_slide@17"
+lines: normal@1 normal@2 normal@3 section@3 cover@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 section@7 normal@8 normal@8 normal@8 normal@9 cover@10 normal@11 normal@11 section@11 cover@12 normal@13 skipped@13 normal@13 skipped@13 normal@14 skipped@14 normal@14 section@14 normal@15 normal@16 normal@17 empty_slide@18"
 `;
 
 exports[`layout edge cases adversarial/18-unnamed-songs.txt 1`] = `
@@ -1398,7 +1398,7 @@ slide 8 previous-slide-ended [1. Song] image
   tb1 60pt: 行1 // xing 1
   tb2 60pt: 行2 // xing 2
 sections: 1. Song@4
-lines: normal@1 normal@1 normal@2 cover@3 normal@4 section@4 normal@5 normal@5 normal@6 normal@6 empty_slide@6 fill_slide@7 normal@8 normal@8
+lines: normal@1 normal@1 normal@2 cover@3 normal@4 section@4 normal@5 normal@5 normal@6 normal@6 empty_slide@7 fill_slide@7 normal@8 normal@8
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -1425,7 +1425,7 @@ slide 11 previous-slide-ended [1. Song] image
 slide 12 previous-slide-ended [1. Song] image
   tb1 30pt: 行2 // xing 2
 sections: 1. Song@5
-lines: normal@1 normal@2 normal@3 cover@4 normal@5 section@5 normal@6 normal@7 normal@8 normal@9 empty_slide@9 fill_slide@10 normal@11 normal@12
+lines: normal@1 normal@2 normal@3 cover@4 normal@5 section@5 normal@6 normal@7 normal@8 normal@9 empty_slide@10 fill_slide@10 normal@11 normal@12
 
 onsiteEnglishPreset
 slide 1 first-slide [] image
@@ -1444,7 +1444,7 @@ slide 7 empty-slide-marker [1. Song] color
 slide 8 previous-slide-ended [1. Song] image
   tb1 44pt: 行1 | 行2
 sections: 1. Song@4
-lines: normal@1 skipped@1 normal@2 cover@3 normal@4 section@4 normal@5 skipped@5 normal@6 skipped@6 empty_slide@6 fill_slide@7 normal@8 skipped@8
+lines: normal@1 skipped@1 normal@2 cover@3 normal@4 section@4 normal@5 skipped@5 normal@6 skipped@6 empty_slide@7 fill_slide@7 normal@8 skipped@8
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -1471,7 +1471,7 @@ slide 11 previous-slide-ended [1. Song] image
 slide 12 previous-slide-ended [1. Song] image
   tb1 26pt: 行2
 sections: 1. Song@5
-lines: normal@1 normal@2 normal@3 cover@4 normal@5 section@5 normal@6 normal@7 normal@8 normal@9 empty_slide@9 fill_slide@10 normal@11 normal@12"
+lines: normal@1 normal@2 normal@3 cover@4 normal@5 section@5 normal@6 normal@7 normal@8 normal@9 empty_slide@10 fill_slide@10 normal@11 normal@12"
 `;
 
 exports[`layout edge cases adversarial/20-numbered-sections.txt 1`] = `
@@ -1560,7 +1560,7 @@ slide 5 previous-slide-ended [1.1 Verse
 sections: 1. Song
 @0, 1.1 Verse
 @1
-lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 empty_slide@3 metadata@4 slide_override@4 normal@5 normal@5
+lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 empty_slide@4 metadata@4 slide_override@4 normal@5 normal@5
 
 liveChinesePreset
 slide 1 cover [1. Song
@@ -1586,7 +1586,7 @@ slide 7 previous-slide-ended [1.1 Verse
 sections: 1. Song
 @0, 1.1 Verse
 @1
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 empty_slide@4 metadata@5 slide_override@5 normal@6 normal@7
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 empty_slide@5 metadata@5 slide_override@5 normal@6 normal@7
 
 onsiteEnglishPreset
 slide 1 cover [1. Song
@@ -1606,7 +1606,7 @@ slide 5 previous-slide-ended [1.1 Verse
 sections: 1. Song
 @0, 1.1 Verse
 @1
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 empty_slide@3 metadata@4 slide_override@4 normal@5 skipped@5
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 empty_slide@4 metadata@4 slide_override@4 normal@5 skipped@5
 
 liveEnglishPreset
 slide 1 cover [1. Song
@@ -1632,7 +1632,7 @@ slide 7 previous-slide-ended [1.1 Verse
 sections: 1. Song
 @0, 1.1 Verse
 @1
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 empty_slide@4 metadata@5 slide_override@5 normal@6 normal@7"
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 empty_slide@5 metadata@5 slide_override@5 normal@6 normal@7"
 `;
 
 exports[`layout edge cases adversarial/22-whitespace.txt 1`] = `
@@ -2327,7 +2327,7 @@ slide 228 previous-slide-ended [12.2 C] image
   tb1 60pt: 行9 // xing 9
 slide 229 empty-slide-marker [12.2 C] color
 sections: 1. Song 1@0, 1.1 V@1, 1.2 C@14, 2. Song 2@19, 2.1 V@20, 2.2 C@33, 3. Song 3@38, 3.1 V@39, 3.2 C@52, 4. Song 4@57, 4.1 V@58, 4.2 C@71, 5. Song 5@76, 5.1 V@77, 5.2 C@90, 6. Song 6@95, 6.1 V@96, 6.2 C@109, 7. Song 7@114, 7.1 V@115, 7.2 C@128, 8. Song 8@133, 8.1 V@134, 8.2 C@147, 9. Song 9@152, 9.1 V@153, 9.2 C@166, 10. Song 10@171, 10.1 V@172, 10.2 C@185, 11. Song 11@190, 11.1 V@191, 11.2 C@204, 12. Song 12@209, 12.1 V@210, 12.2 C@223
-lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 normal@3 normal@4 normal@4 normal@5 normal@5 normal@6 normal@6 normal@7 normal@7 normal@8 normal@8 normal@9 normal@9 normal@10 fill_slide@10 normal@11 normal@11 normal@12 normal@12 normal@13 empty_slide@13 subsection@14 normal@15 normal@15 normal@16 normal@16 normal@17 normal@17 normal@18 normal@18 normal@19 section@19 cover@20 subsection@20 normal@21 normal@21 normal@22 normal@22 normal@23 normal@23 normal@24 normal@24 normal@25 normal@25 normal@26 normal@26 normal@27 normal@27 normal@28 normal@28 normal@29 fill_slide@29 normal@30 normal@30 normal@31 normal@31 normal@32 empty_slide@32 subsection@33 normal@34 normal@34 normal@35 normal@35 normal@36 normal@36 normal@37 normal@37 normal@38 section@38 cover@39 subsection@39 normal@40 normal@40 normal@41 normal@41 normal@42 normal@42 normal@43 normal@43 normal@44 normal@44 normal@45 normal@45 normal@46 normal@46 normal@47 normal@47 normal@48 fill_slide@48 normal@49 normal@49 normal@50 normal@50 normal@51 empty_slide@51 subsection@52 normal@53 normal@53 normal@54 normal@54 normal@55 normal@55 normal@56 normal@56 normal@57 section@57 cover@58 subsection@58 normal@59 normal@59 normal@60 normal@60 normal@61 normal@61 normal@62 normal@62 normal@63 normal@63 normal@64 normal@64 normal@65 normal@65 normal@66 normal@66 normal@67 fill_slide@67 normal@68 normal@68 normal@69 normal@69 normal@70 empty_slide@70 subsection@71 normal@72 normal@72 normal@73 normal@73 normal@74 normal@74 normal@75 normal@75 normal@76 section@76 cover@77 subsection@77 normal@78 normal@78 normal@79 normal@79 normal@80 normal@80 normal@81 normal@81 normal@82 normal@82 normal@83 normal@83 normal@84 normal@84 normal@85 normal@85 normal@86 fill_slide@86 normal@87 normal@87 normal@88 normal@88 normal@89 empty_slide@89 subsection@90 normal@91 normal@91 normal@92 normal@92 normal@93 normal@93 normal@94 normal@94 normal@95 section@95 cover@96 subsection@96 normal@97 normal@97 normal@98 normal@98 normal@99 normal@99 normal@100 normal@100 normal@101 normal@101 normal@102 normal@102 normal@103 normal@103 normal@104 normal@104 normal@105 fill_slide@105 normal@106 normal@106 normal@107 normal@107 normal@108 empty_slide@108 subsection@109 normal@110 normal@110 normal@111 normal@111 normal@112 normal@112 normal@113 normal@113 normal@114 section@114 cover@115 subsection@115 normal@116 normal@116 normal@117 normal@117 normal@118 normal@118 normal@119 normal@119 normal@120 normal@120 normal@121 normal@121 normal@122 normal@122 normal@123 normal@123 normal@124 fill_slide@124 normal@125 normal@125 normal@126 normal@126 normal@127 empty_slide@127 subsection@128 normal@129 normal@129 normal@130 normal@130 normal@131 normal@131 normal@132 normal@132 normal@133 section@133 cover@134 subsection@134 normal@135 normal@135 normal@136 normal@136 normal@137 normal@137 normal@138 normal@138 normal@139 normal@139 normal@140 normal@140 normal@141 normal@141 normal@142 normal@142 normal@143 fill_slide@143 normal@144 normal@144 normal@145 normal@145 normal@146 empty_slide@146 subsection@147 normal@148 normal@148 normal@149 normal@149 normal@150 normal@150 normal@151 normal@151 normal@152 section@152 cover@153 subsection@153 normal@154 normal@154 normal@155 normal@155 normal@156 normal@156 normal@157 normal@157 normal@158 normal@158 normal@159 normal@159 normal@160 normal@160 normal@161 normal@161 normal@162 fill_slide@162 normal@163 normal@163 normal@164 normal@164 normal@165 empty_slide@165 subsection@166 normal@167 normal@167 normal@168 normal@168 normal@169 normal@169 normal@170 normal@170 normal@171 section@171 cover@172 subsection@172 normal@173 normal@173 normal@174 normal@174 normal@175 normal@175 normal@176 normal@176 normal@177 normal@177 normal@178 normal@178 normal@179 normal@179 normal@180 normal@180 normal@181 fill_slide@181 normal@182 normal@182 normal@183 normal@183 normal@184 empty_slide@184 subsection@185 normal@186 normal@186 normal@187 normal@187 normal@188 normal@188 normal@189 normal@189 normal@190 section@190 cover@191 subsection@191 normal@192 normal@192 normal@193 normal@193 normal@194 normal@194 normal@195 normal@195 normal@196 normal@196 normal@197 normal@197 normal@198 normal@198 normal@199 normal@199 normal@200 fill_slide@200 normal@201 normal@201 normal@202 normal@202 normal@203 empty_slide@203 subsection@204 normal@205 normal@205 normal@206 normal@206 normal@207 normal@207 normal@208 normal@208 normal@209 section@209 cover@210 subsection@210 normal@211 normal@211 normal@212 normal@212 normal@213 normal@213 normal@214 normal@214 normal@215 normal@215 normal@216 normal@216 normal@217 normal@217 normal@218 normal@218 normal@219 fill_slide@219 normal@220 normal@220 normal@221 normal@221 normal@222 empty_slide@222 subsection@223 normal@224 normal@224 normal@225 normal@225 normal@226 normal@226 normal@227 normal@227 normal@228 empty_slide@228
+lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 normal@3 normal@4 normal@4 normal@5 normal@5 normal@6 normal@6 normal@7 normal@7 normal@8 normal@8 normal@9 normal@9 normal@10 fill_slide@10 normal@11 normal@11 normal@12 normal@12 normal@13 empty_slide@14 subsection@14 normal@15 normal@15 normal@16 normal@16 normal@17 normal@17 normal@18 normal@18 normal@19 section@19 cover@20 subsection@20 normal@21 normal@21 normal@22 normal@22 normal@23 normal@23 normal@24 normal@24 normal@25 normal@25 normal@26 normal@26 normal@27 normal@27 normal@28 normal@28 normal@29 fill_slide@29 normal@30 normal@30 normal@31 normal@31 normal@32 empty_slide@33 subsection@33 normal@34 normal@34 normal@35 normal@35 normal@36 normal@36 normal@37 normal@37 normal@38 section@38 cover@39 subsection@39 normal@40 normal@40 normal@41 normal@41 normal@42 normal@42 normal@43 normal@43 normal@44 normal@44 normal@45 normal@45 normal@46 normal@46 normal@47 normal@47 normal@48 fill_slide@48 normal@49 normal@49 normal@50 normal@50 normal@51 empty_slide@52 subsection@52 normal@53 normal@53 normal@54 normal@54 normal@55 normal@55 normal@56 normal@56 normal@57 section@57 cover@58 subsection@58 normal@59 normal@59 normal@60 normal@60 normal@61 normal@61 normal@62 normal@62 normal@63 normal@63 normal@64 normal@64 normal@65 normal@65 normal@66 normal@66 normal@67 fill_slide@67 normal@68 normal@68 normal@69 normal@69 normal@70 empty_slide@71 subsection@71 normal@72 normal@72 normal@73 normal@73 normal@74 normal@74 normal@75 normal@75 normal@76 section@76 cover@77 subsection@77 normal@78 normal@78 normal@79 normal@79 normal@80 normal@80 normal@81 normal@81 normal@82 normal@82 normal@83 normal@83 normal@84 normal@84 normal@85 normal@85 normal@86 fill_slide@86 normal@87 normal@87 normal@88 normal@88 normal@89 empty_slide@90 subsection@90 normal@91 normal@91 normal@92 normal@92 normal@93 normal@93 normal@94 normal@94 normal@95 section@95 cover@96 subsection@96 normal@97 normal@97 normal@98 normal@98 normal@99 normal@99 normal@100 normal@100 normal@101 normal@101 normal@102 normal@102 normal@103 normal@103 normal@104 normal@104 normal@105 fill_slide@105 normal@106 normal@106 normal@107 normal@107 normal@108 empty_slide@109 subsection@109 normal@110 normal@110 normal@111 normal@111 normal@112 normal@112 normal@113 normal@113 normal@114 section@114 cover@115 subsection@115 normal@116 normal@116 normal@117 normal@117 normal@118 normal@118 normal@119 normal@119 normal@120 normal@120 normal@121 normal@121 normal@122 normal@122 normal@123 normal@123 normal@124 fill_slide@124 normal@125 normal@125 normal@126 normal@126 normal@127 empty_slide@128 subsection@128 normal@129 normal@129 normal@130 normal@130 normal@131 normal@131 normal@132 normal@132 normal@133 section@133 cover@134 subsection@134 normal@135 normal@135 normal@136 normal@136 normal@137 normal@137 normal@138 normal@138 normal@139 normal@139 normal@140 normal@140 normal@141 normal@141 normal@142 normal@142 normal@143 fill_slide@143 normal@144 normal@144 normal@145 normal@145 normal@146 empty_slide@147 subsection@147 normal@148 normal@148 normal@149 normal@149 normal@150 normal@150 normal@151 normal@151 normal@152 section@152 cover@153 subsection@153 normal@154 normal@154 normal@155 normal@155 normal@156 normal@156 normal@157 normal@157 normal@158 normal@158 normal@159 normal@159 normal@160 normal@160 normal@161 normal@161 normal@162 fill_slide@162 normal@163 normal@163 normal@164 normal@164 normal@165 empty_slide@166 subsection@166 normal@167 normal@167 normal@168 normal@168 normal@169 normal@169 normal@170 normal@170 normal@171 section@171 cover@172 subsection@172 normal@173 normal@173 normal@174 normal@174 normal@175 normal@175 normal@176 normal@176 normal@177 normal@177 normal@178 normal@178 normal@179 normal@179 normal@180 normal@180 normal@181 fill_slide@181 normal@182 normal@182 normal@183 normal@183 normal@184 empty_slide@185 subsection@185 normal@186 normal@186 normal@187 normal@187 normal@188 normal@188 normal@189 normal@189 normal@190 section@190 cover@191 subsection@191 normal@192 normal@192 normal@193 normal@193 normal@194 normal@194 normal@195 normal@195 normal@196 normal@196 normal@197 normal@197 normal@198 normal@198 normal@199 normal@199 normal@200 fill_slide@200 normal@201 normal@201 normal@202 normal@202 normal@203 empty_slide@204 subsection@204 normal@205 normal@205 normal@206 normal@206 normal@207 normal@207 normal@208 normal@208 normal@209 section@209 cover@210 subsection@210 normal@211 normal@211 normal@212 normal@212 normal@213 normal@213 normal@214 normal@214 normal@215 normal@215 normal@216 normal@216 normal@217 normal@217 normal@218 normal@218 normal@219 fill_slide@219 normal@220 normal@220 normal@221 normal@221 normal@222 empty_slide@223 subsection@223 normal@224 normal@224 normal@225 normal@225 normal@226 normal@226 normal@227 normal@227 normal@228 empty_slide@229
 
 liveChinesePreset
 slide 1 cover [1. Song 1] image
@@ -3112,7 +3112,7 @@ slide 396 previous-slide-ended [12.2 C] image
   tb1 30pt: 行9 // xing 9
 slide 397 empty-slide-marker [12.2 C] color
 sections: 1. Song 1@0, 1.1 V@1, 1.2 C@24, 2. Song 2@33, 2.1 V@34, 2.2 C@57, 3. Song 3@66, 3.1 V@67, 3.2 C@90, 4. Song 4@99, 4.1 V@100, 4.2 C@123, 5. Song 5@132, 5.1 V@133, 5.2 C@156, 6. Song 6@165, 6.1 V@166, 6.2 C@189, 7. Song 7@198, 7.1 V@199, 7.2 C@222, 8. Song 8@231, 8.1 V@232, 8.2 C@255, 9. Song 9@264, 9.1 V@265, 9.2 C@288, 10. Song 10@297, 10.1 V@298, 10.2 C@321, 11. Song 11@330, 11.1 V@331, 11.2 C@354, 12. Song 12@363, 12.1 V@364, 12.2 C@387
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 normal@5 normal@6 normal@7 normal@8 normal@9 normal@10 normal@11 normal@12 normal@13 normal@14 normal@15 normal@16 normal@17 normal@18 fill_slide@18 normal@19 normal@20 normal@21 normal@22 normal@23 empty_slide@23 subsection@24 normal@25 normal@26 normal@27 normal@28 normal@29 normal@30 normal@31 normal@32 normal@33 section@33 cover@34 subsection@34 normal@35 normal@36 normal@37 normal@38 normal@39 normal@40 normal@41 normal@42 normal@43 normal@44 normal@45 normal@46 normal@47 normal@48 normal@49 normal@50 normal@51 fill_slide@51 normal@52 normal@53 normal@54 normal@55 normal@56 empty_slide@56 subsection@57 normal@58 normal@59 normal@60 normal@61 normal@62 normal@63 normal@64 normal@65 normal@66 section@66 cover@67 subsection@67 normal@68 normal@69 normal@70 normal@71 normal@72 normal@73 normal@74 normal@75 normal@76 normal@77 normal@78 normal@79 normal@80 normal@81 normal@82 normal@83 normal@84 fill_slide@84 normal@85 normal@86 normal@87 normal@88 normal@89 empty_slide@89 subsection@90 normal@91 normal@92 normal@93 normal@94 normal@95 normal@96 normal@97 normal@98 normal@99 section@99 cover@100 subsection@100 normal@101 normal@102 normal@103 normal@104 normal@105 normal@106 normal@107 normal@108 normal@109 normal@110 normal@111 normal@112 normal@113 normal@114 normal@115 normal@116 normal@117 fill_slide@117 normal@118 normal@119 normal@120 normal@121 normal@122 empty_slide@122 subsection@123 normal@124 normal@125 normal@126 normal@127 normal@128 normal@129 normal@130 normal@131 normal@132 section@132 cover@133 subsection@133 normal@134 normal@135 normal@136 normal@137 normal@138 normal@139 normal@140 normal@141 normal@142 normal@143 normal@144 normal@145 normal@146 normal@147 normal@148 normal@149 normal@150 fill_slide@150 normal@151 normal@152 normal@153 normal@154 normal@155 empty_slide@155 subsection@156 normal@157 normal@158 normal@159 normal@160 normal@161 normal@162 normal@163 normal@164 normal@165 section@165 cover@166 subsection@166 normal@167 normal@168 normal@169 normal@170 normal@171 normal@172 normal@173 normal@174 normal@175 normal@176 normal@177 normal@178 normal@179 normal@180 normal@181 normal@182 normal@183 fill_slide@183 normal@184 normal@185 normal@186 normal@187 normal@188 empty_slide@188 subsection@189 normal@190 normal@191 normal@192 normal@193 normal@194 normal@195 normal@196 normal@197 normal@198 section@198 cover@199 subsection@199 normal@200 normal@201 normal@202 normal@203 normal@204 normal@205 normal@206 normal@207 normal@208 normal@209 normal@210 normal@211 normal@212 normal@213 normal@214 normal@215 normal@216 fill_slide@216 normal@217 normal@218 normal@219 normal@220 normal@221 empty_slide@221 subsection@222 normal@223 normal@224 normal@225 normal@226 normal@227 normal@228 normal@229 normal@230 normal@231 section@231 cover@232 subsection@232 normal@233 normal@234 normal@235 normal@236 normal@237 normal@238 normal@239 normal@240 normal@241 normal@242 normal@243 normal@244 normal@245 normal@246 normal@247 normal@248 normal@249 fill_slide@249 normal@250 normal@251 normal@252 normal@253 normal@254 empty_slide@254 subsection@255 normal@256 normal@257 normal@258 normal@259 normal@260 normal@261 normal@262 normal@263 normal@264 section@264 cover@265 subsection@265 normal@266 normal@267 normal@268 normal@269 normal@270 normal@271 normal@272 normal@273 normal@274 normal@275 normal@276 normal@277 normal@278 normal@279 normal@280 normal@281 normal@282 fill_slide@282 normal@283 normal@284 normal@285 normal@286 normal@287 empty_slide@287 subsection@288 normal@289 normal@290 normal@291 normal@292 normal@293 normal@294 normal@295 normal@296 normal@297 section@297 cover@298 subsection@298 normal@299 normal@300 normal@301 normal@302 normal@303 normal@304 normal@305 normal@306 normal@307 normal@308 normal@309 normal@310 normal@311 normal@312 normal@313 normal@314 normal@315 fill_slide@315 normal@316 normal@317 normal@318 normal@319 normal@320 empty_slide@320 subsection@321 normal@322 normal@323 normal@324 normal@325 normal@326 normal@327 normal@328 normal@329 normal@330 section@330 cover@331 subsection@331 normal@332 normal@333 normal@334 normal@335 normal@336 normal@337 normal@338 normal@339 normal@340 normal@341 normal@342 normal@343 normal@344 normal@345 normal@346 normal@347 normal@348 fill_slide@348 normal@349 normal@350 normal@351 normal@352 normal@353 empty_slide@353 subsection@354 normal@355 normal@356 normal@357 normal@358 normal@359 normal@360 normal@361 normal@362 normal@363 section@363 cover@364 subsection@364 normal@365 normal@366 normal@367 normal@368 normal@369 normal@370 normal@371 normal@372 normal@373 normal@374 normal@375 normal@376 normal@377 normal@378 normal@379 normal@380 normal@381 fill_slide@381 normal@382 normal@383 normal@384 normal@385 normal@386 empty_slide@386 subsection@387 normal@388 normal@389 normal@390 normal@391 normal@392 normal@393 normal@394 normal@395 normal@396 empty_slide@396
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 normal@5 normal@6 normal@7 normal@8 normal@9 normal@10 normal@11 normal@12 normal@13 normal@14 normal@15 normal@16 normal@17 normal@18 fill_slide@18 normal@19 normal@20 normal@21 normal@22 normal@23 empty_slide@24 subsection@24 normal@25 normal@26 normal@27 normal@28 normal@29 normal@30 normal@31 normal@32 normal@33 section@33 cover@34 subsection@34 normal@35 normal@36 normal@37 normal@38 normal@39 normal@40 normal@41 normal@42 normal@43 normal@44 normal@45 normal@46 normal@47 normal@48 normal@49 normal@50 normal@51 fill_slide@51 normal@52 normal@53 normal@54 normal@55 normal@56 empty_slide@57 subsection@57 normal@58 normal@59 normal@60 normal@61 normal@62 normal@63 normal@64 normal@65 normal@66 section@66 cover@67 subsection@67 normal@68 normal@69 normal@70 normal@71 normal@72 normal@73 normal@74 normal@75 normal@76 normal@77 normal@78 normal@79 normal@80 normal@81 normal@82 normal@83 normal@84 fill_slide@84 normal@85 normal@86 normal@87 normal@88 normal@89 empty_slide@90 subsection@90 normal@91 normal@92 normal@93 normal@94 normal@95 normal@96 normal@97 normal@98 normal@99 section@99 cover@100 subsection@100 normal@101 normal@102 normal@103 normal@104 normal@105 normal@106 normal@107 normal@108 normal@109 normal@110 normal@111 normal@112 normal@113 normal@114 normal@115 normal@116 normal@117 fill_slide@117 normal@118 normal@119 normal@120 normal@121 normal@122 empty_slide@123 subsection@123 normal@124 normal@125 normal@126 normal@127 normal@128 normal@129 normal@130 normal@131 normal@132 section@132 cover@133 subsection@133 normal@134 normal@135 normal@136 normal@137 normal@138 normal@139 normal@140 normal@141 normal@142 normal@143 normal@144 normal@145 normal@146 normal@147 normal@148 normal@149 normal@150 fill_slide@150 normal@151 normal@152 normal@153 normal@154 normal@155 empty_slide@156 subsection@156 normal@157 normal@158 normal@159 normal@160 normal@161 normal@162 normal@163 normal@164 normal@165 section@165 cover@166 subsection@166 normal@167 normal@168 normal@169 normal@170 normal@171 normal@172 normal@173 normal@174 normal@175 normal@176 normal@177 normal@178 normal@179 normal@180 normal@181 normal@182 normal@183 fill_slide@183 normal@184 normal@185 normal@186 normal@187 normal@188 empty_slide@189 subsection@189 normal@190 normal@191 normal@192 normal@193 normal@194 normal@195 normal@196 normal@197 normal@198 section@198 cover@199 subsection@199 normal@200 normal@201 normal@202 normal@203 normal@204 normal@205 normal@206 normal@207 normal@208 normal@209 normal@210 normal@211 normal@212 normal@213 normal@214 normal@215 normal@216 fill_slide@216 normal@217 normal@218 normal@219 normal@220 normal@221 empty_slide@222 subsection@222 normal@223 normal@224 normal@225 normal@226 normal@227 normal@228 normal@229 normal@230 normal@231 section@231 cover@232 subsection@232 normal@233 normal@234 normal@235 normal@236 normal@237 normal@238 normal@239 normal@240 normal@241 normal@242 normal@243 normal@244 normal@245 normal@246 normal@247 normal@248 normal@249 fill_slide@249 normal@250 normal@251 normal@252 normal@253 normal@254 empty_slide@255 subsection@255 normal@256 normal@257 normal@258 normal@259 normal@260 normal@261 normal@262 normal@263 normal@264 section@264 cover@265 subsection@265 normal@266 normal@267 normal@268 normal@269 normal@270 normal@271 normal@272 normal@273 normal@274 normal@275 normal@276 normal@277 normal@278 normal@279 normal@280 normal@281 normal@282 fill_slide@282 normal@283 normal@284 normal@285 normal@286 normal@287 empty_slide@288 subsection@288 normal@289 normal@290 normal@291 normal@292 normal@293 normal@294 normal@295 normal@296 normal@297 section@297 cover@298 subsection@298 normal@299 normal@300 normal@301 normal@302 normal@303 normal@304 normal@305 normal@306 normal@307 normal@308 normal@309 normal@310 normal@311 normal@312 normal@313 normal@314 normal@315 fill_slide@315 normal@316 normal@317 normal@318 normal@319 normal@320 empty_slide@321 subsection@321 normal@322 normal@323 normal@324 normal@325 normal@326 normal@327 normal@328 normal@329 normal@330 section@330 cover@331 subsection@331 normal@332 normal@333 normal@334 normal@335 normal@336 normal@337 normal@338 normal@339 normal@340 normal@341 normal@342 normal@343 normal@344 normal@345 normal@346 normal@347 normal@348 fill_slide@348 normal@349 normal@350 normal@351 normal@352 normal@353 empty_slide@354 subsection@354 normal@355 normal@356 normal@357 normal@358 normal@359 normal@360 normal@361 normal@362 normal@363 section@363 cover@364 subsection@364 normal@365 normal@366 normal@367 normal@368 normal@369 normal@370 normal@371 normal@372 normal@373 normal@374 normal@375 normal@376 normal@377 normal@378 normal@379 normal@380 normal@381 fill_slide@381 normal@382 normal@383 normal@384 normal@385 normal@386 empty_slide@387 subsection@387 normal@388 normal@389 normal@390 normal@391 normal@392 normal@393 normal@394 normal@395 normal@396 empty_slide@397
 
 onsiteEnglishPreset
 slide 1 cover [1. Song 1] image
@@ -3561,7 +3561,7 @@ slide 228 previous-slide-ended [12.2 C] image
   tb1 44pt: 行9
 slide 229 empty-slide-marker [12.2 C] color
 sections: 1. Song 1@0, 1.1 V@1, 1.2 C@14, 2. Song 2@19, 2.1 V@20, 2.2 C@33, 3. Song 3@38, 3.1 V@39, 3.2 C@52, 4. Song 4@57, 4.1 V@58, 4.2 C@71, 5. Song 5@76, 5.1 V@77, 5.2 C@90, 6. Song 6@95, 6.1 V@96, 6.2 C@109, 7. Song 7@114, 7.1 V@115, 7.2 C@128, 8. Song 8@133, 8.1 V@134, 8.2 C@147, 9. Song 9@152, 9.1 V@153, 9.2 C@166, 10. Song 10@171, 10.1 V@172, 10.2 C@185, 11. Song 11@190, 11.1 V@191, 11.2 C@204, 12. Song 12@209, 12.1 V@210, 12.2 C@223
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 skipped@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 skipped@7 normal@8 skipped@8 normal@9 skipped@9 normal@10 fill_slide@10 normal@11 skipped@11 normal@12 skipped@12 normal@13 empty_slide@13 subsection@14 normal@15 skipped@15 normal@16 skipped@16 normal@17 skipped@17 normal@18 skipped@18 normal@19 section@19 cover@20 subsection@20 normal@21 skipped@21 normal@22 skipped@22 normal@23 skipped@23 normal@24 skipped@24 normal@25 skipped@25 normal@26 skipped@26 normal@27 skipped@27 normal@28 skipped@28 normal@29 fill_slide@29 normal@30 skipped@30 normal@31 skipped@31 normal@32 empty_slide@32 subsection@33 normal@34 skipped@34 normal@35 skipped@35 normal@36 skipped@36 normal@37 skipped@37 normal@38 section@38 cover@39 subsection@39 normal@40 skipped@40 normal@41 skipped@41 normal@42 skipped@42 normal@43 skipped@43 normal@44 skipped@44 normal@45 skipped@45 normal@46 skipped@46 normal@47 skipped@47 normal@48 fill_slide@48 normal@49 skipped@49 normal@50 skipped@50 normal@51 empty_slide@51 subsection@52 normal@53 skipped@53 normal@54 skipped@54 normal@55 skipped@55 normal@56 skipped@56 normal@57 section@57 cover@58 subsection@58 normal@59 skipped@59 normal@60 skipped@60 normal@61 skipped@61 normal@62 skipped@62 normal@63 skipped@63 normal@64 skipped@64 normal@65 skipped@65 normal@66 skipped@66 normal@67 fill_slide@67 normal@68 skipped@68 normal@69 skipped@69 normal@70 empty_slide@70 subsection@71 normal@72 skipped@72 normal@73 skipped@73 normal@74 skipped@74 normal@75 skipped@75 normal@76 section@76 cover@77 subsection@77 normal@78 skipped@78 normal@79 skipped@79 normal@80 skipped@80 normal@81 skipped@81 normal@82 skipped@82 normal@83 skipped@83 normal@84 skipped@84 normal@85 skipped@85 normal@86 fill_slide@86 normal@87 skipped@87 normal@88 skipped@88 normal@89 empty_slide@89 subsection@90 normal@91 skipped@91 normal@92 skipped@92 normal@93 skipped@93 normal@94 skipped@94 normal@95 section@95 cover@96 subsection@96 normal@97 skipped@97 normal@98 skipped@98 normal@99 skipped@99 normal@100 skipped@100 normal@101 skipped@101 normal@102 skipped@102 normal@103 skipped@103 normal@104 skipped@104 normal@105 fill_slide@105 normal@106 skipped@106 normal@107 skipped@107 normal@108 empty_slide@108 subsection@109 normal@110 skipped@110 normal@111 skipped@111 normal@112 skipped@112 normal@113 skipped@113 normal@114 section@114 cover@115 subsection@115 normal@116 skipped@116 normal@117 skipped@117 normal@118 skipped@118 normal@119 skipped@119 normal@120 skipped@120 normal@121 skipped@121 normal@122 skipped@122 normal@123 skipped@123 normal@124 fill_slide@124 normal@125 skipped@125 normal@126 skipped@126 normal@127 empty_slide@127 subsection@128 normal@129 skipped@129 normal@130 skipped@130 normal@131 skipped@131 normal@132 skipped@132 normal@133 section@133 cover@134 subsection@134 normal@135 skipped@135 normal@136 skipped@136 normal@137 skipped@137 normal@138 skipped@138 normal@139 skipped@139 normal@140 skipped@140 normal@141 skipped@141 normal@142 skipped@142 normal@143 fill_slide@143 normal@144 skipped@144 normal@145 skipped@145 normal@146 empty_slide@146 subsection@147 normal@148 skipped@148 normal@149 skipped@149 normal@150 skipped@150 normal@151 skipped@151 normal@152 section@152 cover@153 subsection@153 normal@154 skipped@154 normal@155 skipped@155 normal@156 skipped@156 normal@157 skipped@157 normal@158 skipped@158 normal@159 skipped@159 normal@160 skipped@160 normal@161 skipped@161 normal@162 fill_slide@162 normal@163 skipped@163 normal@164 skipped@164 normal@165 empty_slide@165 subsection@166 normal@167 skipped@167 normal@168 skipped@168 normal@169 skipped@169 normal@170 skipped@170 normal@171 section@171 cover@172 subsection@172 normal@173 skipped@173 normal@174 skipped@174 normal@175 skipped@175 normal@176 skipped@176 normal@177 skipped@177 normal@178 skipped@178 normal@179 skipped@179 normal@180 skipped@180 normal@181 fill_slide@181 normal@182 skipped@182 normal@183 skipped@183 normal@184 empty_slide@184 subsection@185 normal@186 skipped@186 normal@187 skipped@187 normal@188 skipped@188 normal@189 skipped@189 normal@190 section@190 cover@191 subsection@191 normal@192 skipped@192 normal@193 skipped@193 normal@194 skipped@194 normal@195 skipped@195 normal@196 skipped@196 normal@197 skipped@197 normal@198 skipped@198 normal@199 skipped@199 normal@200 fill_slide@200 normal@201 skipped@201 normal@202 skipped@202 normal@203 empty_slide@203 subsection@204 normal@205 skipped@205 normal@206 skipped@206 normal@207 skipped@207 normal@208 skipped@208 normal@209 section@209 cover@210 subsection@210 normal@211 skipped@211 normal@212 skipped@212 normal@213 skipped@213 normal@214 skipped@214 normal@215 skipped@215 normal@216 skipped@216 normal@217 skipped@217 normal@218 skipped@218 normal@219 fill_slide@219 normal@220 skipped@220 normal@221 skipped@221 normal@222 empty_slide@222 subsection@223 normal@224 skipped@224 normal@225 skipped@225 normal@226 skipped@226 normal@227 skipped@227 normal@228 empty_slide@228
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 skipped@3 normal@4 skipped@4 normal@5 skipped@5 normal@6 skipped@6 normal@7 skipped@7 normal@8 skipped@8 normal@9 skipped@9 normal@10 fill_slide@10 normal@11 skipped@11 normal@12 skipped@12 normal@13 empty_slide@14 subsection@14 normal@15 skipped@15 normal@16 skipped@16 normal@17 skipped@17 normal@18 skipped@18 normal@19 section@19 cover@20 subsection@20 normal@21 skipped@21 normal@22 skipped@22 normal@23 skipped@23 normal@24 skipped@24 normal@25 skipped@25 normal@26 skipped@26 normal@27 skipped@27 normal@28 skipped@28 normal@29 fill_slide@29 normal@30 skipped@30 normal@31 skipped@31 normal@32 empty_slide@33 subsection@33 normal@34 skipped@34 normal@35 skipped@35 normal@36 skipped@36 normal@37 skipped@37 normal@38 section@38 cover@39 subsection@39 normal@40 skipped@40 normal@41 skipped@41 normal@42 skipped@42 normal@43 skipped@43 normal@44 skipped@44 normal@45 skipped@45 normal@46 skipped@46 normal@47 skipped@47 normal@48 fill_slide@48 normal@49 skipped@49 normal@50 skipped@50 normal@51 empty_slide@52 subsection@52 normal@53 skipped@53 normal@54 skipped@54 normal@55 skipped@55 normal@56 skipped@56 normal@57 section@57 cover@58 subsection@58 normal@59 skipped@59 normal@60 skipped@60 normal@61 skipped@61 normal@62 skipped@62 normal@63 skipped@63 normal@64 skipped@64 normal@65 skipped@65 normal@66 skipped@66 normal@67 fill_slide@67 normal@68 skipped@68 normal@69 skipped@69 normal@70 empty_slide@71 subsection@71 normal@72 skipped@72 normal@73 skipped@73 normal@74 skipped@74 normal@75 skipped@75 normal@76 section@76 cover@77 subsection@77 normal@78 skipped@78 normal@79 skipped@79 normal@80 skipped@80 normal@81 skipped@81 normal@82 skipped@82 normal@83 skipped@83 normal@84 skipped@84 normal@85 skipped@85 normal@86 fill_slide@86 normal@87 skipped@87 normal@88 skipped@88 normal@89 empty_slide@90 subsection@90 normal@91 skipped@91 normal@92 skipped@92 normal@93 skipped@93 normal@94 skipped@94 normal@95 section@95 cover@96 subsection@96 normal@97 skipped@97 normal@98 skipped@98 normal@99 skipped@99 normal@100 skipped@100 normal@101 skipped@101 normal@102 skipped@102 normal@103 skipped@103 normal@104 skipped@104 normal@105 fill_slide@105 normal@106 skipped@106 normal@107 skipped@107 normal@108 empty_slide@109 subsection@109 normal@110 skipped@110 normal@111 skipped@111 normal@112 skipped@112 normal@113 skipped@113 normal@114 section@114 cover@115 subsection@115 normal@116 skipped@116 normal@117 skipped@117 normal@118 skipped@118 normal@119 skipped@119 normal@120 skipped@120 normal@121 skipped@121 normal@122 skipped@122 normal@123 skipped@123 normal@124 fill_slide@124 normal@125 skipped@125 normal@126 skipped@126 normal@127 empty_slide@128 subsection@128 normal@129 skipped@129 normal@130 skipped@130 normal@131 skipped@131 normal@132 skipped@132 normal@133 section@133 cover@134 subsection@134 normal@135 skipped@135 normal@136 skipped@136 normal@137 skipped@137 normal@138 skipped@138 normal@139 skipped@139 normal@140 skipped@140 normal@141 skipped@141 normal@142 skipped@142 normal@143 fill_slide@143 normal@144 skipped@144 normal@145 skipped@145 normal@146 empty_slide@147 subsection@147 normal@148 skipped@148 normal@149 skipped@149 normal@150 skipped@150 normal@151 skipped@151 normal@152 section@152 cover@153 subsection@153 normal@154 skipped@154 normal@155 skipped@155 normal@156 skipped@156 normal@157 skipped@157 normal@158 skipped@158 normal@159 skipped@159 normal@160 skipped@160 normal@161 skipped@161 normal@162 fill_slide@162 normal@163 skipped@163 normal@164 skipped@164 normal@165 empty_slide@166 subsection@166 normal@167 skipped@167 normal@168 skipped@168 normal@169 skipped@169 normal@170 skipped@170 normal@171 section@171 cover@172 subsection@172 normal@173 skipped@173 normal@174 skipped@174 normal@175 skipped@175 normal@176 skipped@176 normal@177 skipped@177 normal@178 skipped@178 normal@179 skipped@179 normal@180 skipped@180 normal@181 fill_slide@181 normal@182 skipped@182 normal@183 skipped@183 normal@184 empty_slide@185 subsection@185 normal@186 skipped@186 normal@187 skipped@187 normal@188 skipped@188 normal@189 skipped@189 normal@190 section@190 cover@191 subsection@191 normal@192 skipped@192 normal@193 skipped@193 normal@194 skipped@194 normal@195 skipped@195 normal@196 skipped@196 normal@197 skipped@197 normal@198 skipped@198 normal@199 skipped@199 normal@200 fill_slide@200 normal@201 skipped@201 normal@202 skipped@202 normal@203 empty_slide@204 subsection@204 normal@205 skipped@205 normal@206 skipped@206 normal@207 skipped@207 normal@208 skipped@208 normal@209 section@209 cover@210 subsection@210 normal@211 skipped@211 normal@212 skipped@212 normal@213 skipped@213 normal@214 skipped@214 normal@215 skipped@215 normal@216 skipped@216 normal@217 skipped@217 normal@218 skipped@218 normal@219 fill_slide@219 normal@220 skipped@220 normal@221 skipped@221 normal@222 empty_slide@223 subsection@223 normal@224 skipped@224 normal@225 skipped@225 normal@226 skipped@226 normal@227 skipped@227 normal@228 empty_slide@229
 
 liveEnglishPreset
 slide 1 cover [1. Song 1] image
@@ -4346,7 +4346,7 @@ slide 396 previous-slide-ended [12.2 C] image
   tb1 26pt: 行9
 slide 397 empty-slide-marker [12.2 C] color
 sections: 1. Song 1@0, 1.1 V@1, 1.2 C@24, 2. Song 2@33, 2.1 V@34, 2.2 C@57, 3. Song 3@66, 3.1 V@67, 3.2 C@90, 4. Song 4@99, 4.1 V@100, 4.2 C@123, 5. Song 5@132, 5.1 V@133, 5.2 C@156, 6. Song 6@165, 6.1 V@166, 6.2 C@189, 7. Song 7@198, 7.1 V@199, 7.2 C@222, 8. Song 8@231, 8.1 V@232, 8.2 C@255, 9. Song 9@264, 9.1 V@265, 9.2 C@288, 10. Song 10@297, 10.1 V@298, 10.2 C@321, 11. Song 11@330, 11.1 V@331, 11.2 C@354, 12. Song 12@363, 12.1 V@364, 12.2 C@387
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 normal@5 normal@6 normal@7 normal@8 normal@9 normal@10 normal@11 normal@12 normal@13 normal@14 normal@15 normal@16 normal@17 normal@18 fill_slide@18 normal@19 normal@20 normal@21 normal@22 normal@23 empty_slide@23 subsection@24 normal@25 normal@26 normal@27 normal@28 normal@29 normal@30 normal@31 normal@32 normal@33 section@33 cover@34 subsection@34 normal@35 normal@36 normal@37 normal@38 normal@39 normal@40 normal@41 normal@42 normal@43 normal@44 normal@45 normal@46 normal@47 normal@48 normal@49 normal@50 normal@51 fill_slide@51 normal@52 normal@53 normal@54 normal@55 normal@56 empty_slide@56 subsection@57 normal@58 normal@59 normal@60 normal@61 normal@62 normal@63 normal@64 normal@65 normal@66 section@66 cover@67 subsection@67 normal@68 normal@69 normal@70 normal@71 normal@72 normal@73 normal@74 normal@75 normal@76 normal@77 normal@78 normal@79 normal@80 normal@81 normal@82 normal@83 normal@84 fill_slide@84 normal@85 normal@86 normal@87 normal@88 normal@89 empty_slide@89 subsection@90 normal@91 normal@92 normal@93 normal@94 normal@95 normal@96 normal@97 normal@98 normal@99 section@99 cover@100 subsection@100 normal@101 normal@102 normal@103 normal@104 normal@105 normal@106 normal@107 normal@108 normal@109 normal@110 normal@111 normal@112 normal@113 normal@114 normal@115 normal@116 normal@117 fill_slide@117 normal@118 normal@119 normal@120 normal@121 normal@122 empty_slide@122 subsection@123 normal@124 normal@125 normal@126 normal@127 normal@128 normal@129 normal@130 normal@131 normal@132 section@132 cover@133 subsection@133 normal@134 normal@135 normal@136 normal@137 normal@138 normal@139 normal@140 normal@141 normal@142 normal@143 normal@144 normal@145 normal@146 normal@147 normal@148 normal@149 normal@150 fill_slide@150 normal@151 normal@152 normal@153 normal@154 normal@155 empty_slide@155 subsection@156 normal@157 normal@158 normal@159 normal@160 normal@161 normal@162 normal@163 normal@164 normal@165 section@165 cover@166 subsection@166 normal@167 normal@168 normal@169 normal@170 normal@171 normal@172 normal@173 normal@174 normal@175 normal@176 normal@177 normal@178 normal@179 normal@180 normal@181 normal@182 normal@183 fill_slide@183 normal@184 normal@185 normal@186 normal@187 normal@188 empty_slide@188 subsection@189 normal@190 normal@191 normal@192 normal@193 normal@194 normal@195 normal@196 normal@197 normal@198 section@198 cover@199 subsection@199 normal@200 normal@201 normal@202 normal@203 normal@204 normal@205 normal@206 normal@207 normal@208 normal@209 normal@210 normal@211 normal@212 normal@213 normal@214 normal@215 normal@216 fill_slide@216 normal@217 normal@218 normal@219 normal@220 normal@221 empty_slide@221 subsection@222 normal@223 normal@224 normal@225 normal@226 normal@227 normal@228 normal@229 normal@230 normal@231 section@231 cover@232 subsection@232 normal@233 normal@234 normal@235 normal@236 normal@237 normal@238 normal@239 normal@240 normal@241 normal@242 normal@243 normal@244 normal@245 normal@246 normal@247 normal@248 normal@249 fill_slide@249 normal@250 normal@251 normal@252 normal@253 normal@254 empty_slide@254 subsection@255 normal@256 normal@257 normal@258 normal@259 normal@260 normal@261 normal@262 normal@263 normal@264 section@264 cover@265 subsection@265 normal@266 normal@267 normal@268 normal@269 normal@270 normal@271 normal@272 normal@273 normal@274 normal@275 normal@276 normal@277 normal@278 normal@279 normal@280 normal@281 normal@282 fill_slide@282 normal@283 normal@284 normal@285 normal@286 normal@287 empty_slide@287 subsection@288 normal@289 normal@290 normal@291 normal@292 normal@293 normal@294 normal@295 normal@296 normal@297 section@297 cover@298 subsection@298 normal@299 normal@300 normal@301 normal@302 normal@303 normal@304 normal@305 normal@306 normal@307 normal@308 normal@309 normal@310 normal@311 normal@312 normal@313 normal@314 normal@315 fill_slide@315 normal@316 normal@317 normal@318 normal@319 normal@320 empty_slide@320 subsection@321 normal@322 normal@323 normal@324 normal@325 normal@326 normal@327 normal@328 normal@329 normal@330 section@330 cover@331 subsection@331 normal@332 normal@333 normal@334 normal@335 normal@336 normal@337 normal@338 normal@339 normal@340 normal@341 normal@342 normal@343 normal@344 normal@345 normal@346 normal@347 normal@348 fill_slide@348 normal@349 normal@350 normal@351 normal@352 normal@353 empty_slide@353 subsection@354 normal@355 normal@356 normal@357 normal@358 normal@359 normal@360 normal@361 normal@362 normal@363 section@363 cover@364 subsection@364 normal@365 normal@366 normal@367 normal@368 normal@369 normal@370 normal@371 normal@372 normal@373 normal@374 normal@375 normal@376 normal@377 normal@378 normal@379 normal@380 normal@381 fill_slide@381 normal@382 normal@383 normal@384 normal@385 normal@386 empty_slide@386 subsection@387 normal@388 normal@389 normal@390 normal@391 normal@392 normal@393 normal@394 normal@395 normal@396 empty_slide@396"
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 normal@5 normal@6 normal@7 normal@8 normal@9 normal@10 normal@11 normal@12 normal@13 normal@14 normal@15 normal@16 normal@17 normal@18 fill_slide@18 normal@19 normal@20 normal@21 normal@22 normal@23 empty_slide@24 subsection@24 normal@25 normal@26 normal@27 normal@28 normal@29 normal@30 normal@31 normal@32 normal@33 section@33 cover@34 subsection@34 normal@35 normal@36 normal@37 normal@38 normal@39 normal@40 normal@41 normal@42 normal@43 normal@44 normal@45 normal@46 normal@47 normal@48 normal@49 normal@50 normal@51 fill_slide@51 normal@52 normal@53 normal@54 normal@55 normal@56 empty_slide@57 subsection@57 normal@58 normal@59 normal@60 normal@61 normal@62 normal@63 normal@64 normal@65 normal@66 section@66 cover@67 subsection@67 normal@68 normal@69 normal@70 normal@71 normal@72 normal@73 normal@74 normal@75 normal@76 normal@77 normal@78 normal@79 normal@80 normal@81 normal@82 normal@83 normal@84 fill_slide@84 normal@85 normal@86 normal@87 normal@88 normal@89 empty_slide@90 subsection@90 normal@91 normal@92 normal@93 normal@94 normal@95 normal@96 normal@97 normal@98 normal@99 section@99 cover@100 subsection@100 normal@101 normal@102 normal@103 normal@104 normal@105 normal@106 normal@107 normal@108 normal@109 normal@110 normal@111 normal@112 normal@113 normal@114 normal@115 normal@116 normal@117 fill_slide@117 normal@118 normal@119 normal@120 normal@121 normal@122 empty_slide@123 subsection@123 normal@124 normal@125 normal@126 normal@127 normal@128 normal@129 normal@130 normal@131 normal@132 section@132 cover@133 subsection@133 normal@134 normal@135 normal@136 normal@137 normal@138 normal@139 normal@140 normal@141 normal@142 normal@143 normal@144 normal@145 normal@146 normal@147 normal@148 normal@149 normal@150 fill_slide@150 normal@151 normal@152 normal@153 normal@154 normal@155 empty_slide@156 subsection@156 normal@157 normal@158 normal@159 normal@160 normal@161 normal@162 normal@163 normal@164 normal@165 section@165 cover@166 subsection@166 normal@167 normal@168 normal@169 normal@170 normal@171 normal@172 normal@173 normal@174 normal@175 normal@176 normal@177 normal@178 normal@179 normal@180 normal@181 normal@182 normal@183 fill_slide@183 normal@184 normal@185 normal@186 normal@187 normal@188 empty_slide@189 subsection@189 normal@190 normal@191 normal@192 normal@193 normal@194 normal@195 normal@196 normal@197 normal@198 section@198 cover@199 subsection@199 normal@200 normal@201 normal@202 normal@203 normal@204 normal@205 normal@206 normal@207 normal@208 normal@209 normal@210 normal@211 normal@212 normal@213 normal@214 normal@215 normal@216 fill_slide@216 normal@217 normal@218 normal@219 normal@220 normal@221 empty_slide@222 subsection@222 normal@223 normal@224 normal@225 normal@226 normal@227 normal@228 normal@229 normal@230 normal@231 section@231 cover@232 subsection@232 normal@233 normal@234 normal@235 normal@236 normal@237 normal@238 normal@239 normal@240 normal@241 normal@242 normal@243 normal@244 normal@245 normal@246 normal@247 normal@248 normal@249 fill_slide@249 normal@250 normal@251 normal@252 normal@253 normal@254 empty_slide@255 subsection@255 normal@256 normal@257 normal@258 normal@259 normal@260 normal@261 normal@262 normal@263 normal@264 section@264 cover@265 subsection@265 normal@266 normal@267 normal@268 normal@269 normal@270 normal@271 normal@272 normal@273 normal@274 normal@275 normal@276 normal@277 normal@278 normal@279 normal@280 normal@281 normal@282 fill_slide@282 normal@283 normal@284 normal@285 normal@286 normal@287 empty_slide@288 subsection@288 normal@289 normal@290 normal@291 normal@292 normal@293 normal@294 normal@295 normal@296 normal@297 section@297 cover@298 subsection@298 normal@299 normal@300 normal@301 normal@302 normal@303 normal@304 normal@305 normal@306 normal@307 normal@308 normal@309 normal@310 normal@311 normal@312 normal@313 normal@314 normal@315 fill_slide@315 normal@316 normal@317 normal@318 normal@319 normal@320 empty_slide@321 subsection@321 normal@322 normal@323 normal@324 normal@325 normal@326 normal@327 normal@328 normal@329 normal@330 section@330 cover@331 subsection@331 normal@332 normal@333 normal@334 normal@335 normal@336 normal@337 normal@338 normal@339 normal@340 normal@341 normal@342 normal@343 normal@344 normal@345 normal@346 normal@347 normal@348 fill_slide@348 normal@349 normal@350 normal@351 normal@352 normal@353 empty_slide@354 subsection@354 normal@355 normal@356 normal@357 normal@358 normal@359 normal@360 normal@361 normal@362 normal@363 section@363 cover@364 subsection@364 normal@365 normal@366 normal@367 normal@368 normal@369 normal@370 normal@371 normal@372 normal@373 normal@374 normal@375 normal@376 normal@377 normal@378 normal@379 normal@380 normal@381 fill_slide@381 normal@382 normal@383 normal@384 normal@385 normal@386 empty_slide@387 subsection@387 normal@388 normal@389 normal@390 normal@391 normal@392 normal@393 normal@394 normal@395 normal@396 empty_slide@397"
 `;
 
 exports[`layout edge cases adversarial/24-sec-short.txt 1`] = `
@@ -4687,7 +4687,7 @@ slide 11 previous-slide-ended [1. Song] image
   tb1 60pt: 行1 | 行2 | 行3 // xing 1 | xing 2 | xing 3
   tb2 60pt: 行4 // xing 4
 sections: 1. Song@0
-lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@3 normal@4 slide_override@4 normal@5 normal@5 normal@5 normal@5 normal@6 slide_override@6 slide_override@6 normal@7 skipped@7 normal@7 skipped@7 normal@8 slide_override@8 empty_slide@8 normal@10 skipped@10 slide_override@10 fill_slide@10 normal@11 skipped@11 skipped@11 normal@11
+lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@3 normal@4 slide_override@4 normal@5 normal@5 normal@5 normal@5 normal@6 slide_override@6 slide_override@6 normal@7 skipped@7 normal@7 skipped@7 normal@8 slide_override@8 empty_slide@9 normal@10 skipped@10 slide_override@10 fill_slide@10 normal@11 skipped@11 skipped@11 normal@11
 
 liveChinesePreset
 slide 1 first-slide [1. Song] image
@@ -4723,7 +4723,7 @@ slide 14 previous-slide-ended [1. Song] image
 slide 15 previous-slide-ended [1. Song] image
   tb1 30pt: 行4 // xing 4
 sections: 1. Song@0
-lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@4 normal@5 slide_override@5 normal@6 normal@6 normal@6 normal@6 normal@7 slide_override@7 slide_override@7 normal@8 skipped@8 normal@9 normal@10 normal@11 slide_override@11 empty_slide@11 normal@13 skipped@13 slide_override@13 fill_slide@13 normal@14 skipped@14 skipped@14 normal@15
+lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@4 normal@5 slide_override@5 normal@6 normal@6 normal@6 normal@6 normal@7 slide_override@7 slide_override@7 normal@8 skipped@8 normal@9 normal@10 normal@11 slide_override@11 empty_slide@12 normal@13 skipped@13 slide_override@13 fill_slide@13 normal@14 skipped@14 skipped@14 normal@15
 
 onsiteEnglishPreset
 slide 1 first-slide [1. Song] image
@@ -4755,7 +4755,7 @@ slide 12 previous-slide-ended [1. Song] image
 slide 13 previous-slide-ended [1. Song] image
   tb1 44pt: 行4
 sections: 1. Song@0
-lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 skipped@3 normal@4 slide_override@4 normal@5 normal@5 normal@5 normal@5 normal@6 slide_override@6 slide_override@6 normal@7 skipped@7 normal@8 skipped@8 normal@9 slide_override@9 empty_slide@9 normal@11 skipped@11 slide_override@11 fill_slide@11 normal@12 skipped@12 skipped@12 normal@13
+lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 skipped@3 normal@4 slide_override@4 normal@5 normal@5 normal@5 normal@5 normal@6 slide_override@6 slide_override@6 normal@7 skipped@7 normal@8 skipped@8 normal@9 slide_override@9 empty_slide@10 normal@11 skipped@11 slide_override@11 fill_slide@11 normal@12 skipped@12 skipped@12 normal@13
 
 liveEnglishPreset
 slide 1 first-slide [1. Song] image
@@ -4791,7 +4791,7 @@ slide 14 previous-slide-ended [1. Song] image
 slide 15 previous-slide-ended [1. Song] image
   tb1 26pt: 行4
 sections: 1. Song@0
-lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@4 normal@5 slide_override@5 normal@6 normal@6 normal@6 normal@6 normal@7 slide_override@7 slide_override@7 normal@8 skipped@8 normal@9 normal@10 normal@11 slide_override@11 empty_slide@11 normal@13 skipped@13 slide_override@13 fill_slide@13 normal@14 skipped@14 skipped@14 normal@15"
+lines: section@0 normal@1 slide_override@1 normal@2 skipped@2 skipped@2 skipped@2 normal@3 normal@4 normal@5 slide_override@5 normal@6 normal@6 normal@6 normal@6 normal@7 slide_override@7 slide_override@7 normal@8 skipped@8 normal@9 normal@10 normal@11 slide_override@11 empty_slide@12 normal@13 skipped@13 slide_override@13 fill_slide@13 normal@14 skipped@14 skipped@14 normal@15"
 `;
 
 exports[`layout edge cases adversarial/29-override-before-song.txt 1`] = `
@@ -5139,7 +5139,7 @@ slide 5 previous-slide-ended [3.2 W] image
   tb1 60pt: 行1 // xing 1
 slide 6 empty-slide-marker [3.2 W] color
 sections: 1. A@0, 2. B@2, 3. C@3, 3.1 V@3, 3.2 W@4, 3.3 X@6
-lines: section@0 empty_slide@0 normal@2 normal@2 section@2 fill_slide@2 normal@3 normal@3 section@3 subsection@3 empty_slide@3 subsection@4 normal@5 empty_slide@5 subsection@6
+lines: section@0 empty_slide@1 normal@2 normal@2 section@2 fill_slide@2 normal@3 normal@3 section@3 subsection@3 empty_slide@4 subsection@4 normal@5 empty_slide@6 subsection@6
 
 liveChinesePreset
 slide 1 empty-slide-marker [1. A] color
@@ -5156,7 +5156,7 @@ slide 7 previous-slide-ended [3.2 W] image
   tb1 30pt: 行1 // xing 1
 slide 8 empty-slide-marker [3.2 W] color
 sections: 1. A@0, 2. B@3, 3. C@5, 3.1 V@5, 3.2 W@6, 3.3 X@8
-lines: section@0 empty_slide@0 normal@2 normal@3 section@3 fill_slide@3 normal@4 normal@5 section@5 subsection@5 empty_slide@5 subsection@6 normal@7 empty_slide@7 subsection@8
+lines: section@0 empty_slide@1 normal@2 normal@3 section@3 fill_slide@3 normal@4 normal@5 section@5 subsection@5 empty_slide@6 subsection@6 normal@7 empty_slide@8 subsection@8
 
 onsiteEnglishPreset
 slide 1 empty-slide-marker [1. A] color
@@ -5169,7 +5169,7 @@ slide 5 previous-slide-ended [3.2 W] image
   tb1 44pt: 行1
 slide 6 empty-slide-marker [3.2 W] color
 sections: 1. A@0, 2. B@2, 3. C@3, 3.1 V@3, 3.2 W@4, 3.3 X@6
-lines: section@0 empty_slide@0 normal@2 skipped@2 section@2 fill_slide@2 normal@3 skipped@3 section@3 subsection@3 empty_slide@3 subsection@4 normal@5 empty_slide@5 subsection@6
+lines: section@0 empty_slide@1 normal@2 skipped@2 section@2 fill_slide@2 normal@3 skipped@3 section@3 subsection@3 empty_slide@4 subsection@4 normal@5 empty_slide@6 subsection@6
 
 liveEnglishPreset
 slide 1 empty-slide-marker [1. A] color
@@ -5186,7 +5186,7 @@ slide 7 previous-slide-ended [3.2 W] image
   tb1 26pt: 行1
 slide 8 empty-slide-marker [3.2 W] color
 sections: 1. A@0, 2. B@3, 3. C@5, 3.1 V@5, 3.2 W@6, 3.3 X@8
-lines: section@0 empty_slide@0 normal@2 normal@3 section@3 fill_slide@3 normal@4 normal@5 section@5 subsection@5 empty_slide@5 subsection@6 normal@7 empty_slide@7 subsection@8"
+lines: section@0 empty_slide@1 normal@2 normal@3 section@3 fill_slide@3 normal@4 normal@5 section@5 subsection@5 empty_slide@6 subsection@6 normal@7 empty_slide@8 subsection@8"
 `;
 
 exports[`layout edge cases adversarial/34-double-cover.txt 1`] = `
@@ -5291,7 +5291,7 @@ slide 2 cover [1.1 ] image
   tb1 cover 80pt: # // 
 slide 3 empty-slide-marker [1.1 ] color
 sections: 1. @1, 1.1 @1
-lines: empty_slide@0 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@2
+lines: empty_slide@1 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@3
 
 liveChinesePreset
 slide 1 empty-slide-marker [] color
@@ -5299,7 +5299,7 @@ slide 2 cover [1.1 ] image
   tb1 cover 34pt: # // 
 slide 3 empty-slide-marker [1.1 ] color
 sections: 1. @1, 1.1 @1
-lines: empty_slide@0 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@2
+lines: empty_slide@1 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@3
 
 onsiteEnglishPreset
 slide 1 empty-slide-marker [] color
@@ -5307,7 +5307,7 @@ slide 2 cover [1.1 ] image
   tb1 cover 72pt: #
 slide 3 empty-slide-marker [1.1 ] color
 sections: 1. @1, 1.1 @1
-lines: empty_slide@0 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@2
+lines: empty_slide@1 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@3
 
 liveEnglishPreset
 slide 1 empty-slide-marker [] color
@@ -5315,7 +5315,7 @@ slide 2 cover [1.1 ] image
   tb1 cover 32pt: #
 slide 3 empty-slide-marker [1.1 ] color
 sections: 1. @1, 1.1 @1
-lines: empty_slide@0 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@2"
+lines: empty_slide@1 fill_slide@1 section@1 subsection@1 cover@2 empty_slide@3"
 `;
 
 exports[`layout edge cases adversarial/36-blank-only.txt 1`] = `
@@ -5425,7 +5425,7 @@ slide 11 empty-slide-marker [2. B] color
 slide 12 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 // xing 1 | xing 2
 sections: 1. A@6, 2. B@8
-lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@10 normal@12 skipped@12
+lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@11 normal@12 skipped@12
 
 liveChinesePreset
 slide 1 first-slide [] image
@@ -5455,7 +5455,7 @@ slide 11 empty-slide-marker [2. B] color
 slide 12 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 // xing 1 | xing 2
 sections: 1. A@6, 2. B@8
-lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@10 normal@12 skipped@12
+lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@11 normal@12 skipped@12
 
 onsiteEnglishPreset
 slide 1 first-slide [] image
@@ -5481,7 +5481,7 @@ slide 9 empty-slide-marker [2. B] color
 slide 10 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 //  | 
 sections: 1. A@4, 2. B@6
-lines: normal@1 skipped@1 normal@2 skipped@2 normal@3 fill_slide@3 normal@4 section@4 normal@5 normal@5 normal@5 normal@6 section@6 cover@7 normal@8 skipped@8 skipped@8 normal@8 empty_slide@8 normal@10 skipped@10
+lines: normal@1 skipped@1 normal@2 skipped@2 normal@3 fill_slide@3 normal@4 section@4 normal@5 normal@5 normal@5 normal@6 section@6 cover@7 normal@8 skipped@8 skipped@8 normal@8 empty_slide@9 normal@10 skipped@10
 
 liveEnglishPreset
 slide 1 first-slide [] image
@@ -5511,7 +5511,7 @@ slide 11 empty-slide-marker [2. B] color
 slide 12 previous-slide-ended [2. B] image
   tb1 60pt: 行1 | 行2 //  | 
 sections: 1. A@6, 2. B@8
-lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@10 normal@12 skipped@12"
+lines: normal@1 normal@2 normal@3 normal@4 normal@5 fill_slide@5 normal@6 section@6 normal@7 normal@7 normal@7 normal@8 section@8 cover@9 normal@10 skipped@10 skipped@10 normal@10 empty_slide@11 normal@12 skipped@12"
 `;
 
 exports[`layout edge cases adversarial/39-subsection-first-then-cover.txt 1`] = `
@@ -5663,7 +5663,7 @@ slide 6 previous-slide-ended [1. Song] color
   tb1 60pt:  // 
   tb2 60pt:  // 
 sections: 1. Song@0
-lines: section@0 normal@1 normal@1 normal@2 normal@2 normal@3 normal@3 empty_slide@3 cover@5 normal@6 normal@6
+lines: section@0 normal@1 normal@1 normal@2 normal@2 normal@3 normal@3 empty_slide@4 cover@5 normal@6 normal@6
 
 liveChinesePreset
 slide 1 first-slide [1. Song] color
@@ -5686,7 +5686,7 @@ slide 9 previous-slide-ended [1. Song] color
 slide 10 previous-slide-ended [1. Song] color
   tb1 30pt:  // 
 sections: 1. Song@0
-lines: section@0 normal@1 normal@2 normal@3 normal@4 normal@5 normal@6 empty_slide@6 cover@8 normal@9 normal@10
+lines: section@0 normal@1 normal@2 normal@3 normal@4 normal@5 normal@6 empty_slide@7 cover@8 normal@9 normal@10
 
 onsiteEnglishPreset
 slide 1 first-slide [1. Song] color
@@ -5701,7 +5701,7 @@ slide 5 cover [1. Song] image
 slide 6 previous-slide-ended [1. Song] color
   tb1 44pt:  | 
 sections: 1. Song@0
-lines: section@0 normal@1 skipped@1 normal@2 skipped@2 normal@3 skipped@3 empty_slide@3 cover@5 normal@6 skipped@6
+lines: section@0 normal@1 skipped@1 normal@2 skipped@2 normal@3 skipped@3 empty_slide@4 cover@5 normal@6 skipped@6
 
 liveEnglishPreset
 slide 1 first-slide [1. Song] color
@@ -5724,7 +5724,7 @@ slide 9 previous-slide-ended [1. Song] color
 slide 10 previous-slide-ended [1. Song] color
   tb1 26pt: 
 sections: 1. Song@0
-lines: section@0 normal@1 normal@2 normal@3 normal@4 normal@5 normal@6 empty_slide@6 cover@8 normal@9 normal@10"
+lines: section@0 normal@1 normal@2 normal@3 normal@4 normal@5 normal@6 empty_slide@7 cover@8 normal@9 normal@10"
 `;
 
 exports[`layout edge cases adversarial/42-sections-autonum-off.txt 1`] = `
@@ -5970,7 +5970,7 @@ slide 3 previous-slide-ended [1. Song] image
   tb2 60pt: 行4 // xing 4
 slide 4 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 normal@2 normal@3 normal@3 empty_slide@3
+lines: section@0 cover@1 normal@2 normal@2 normal@3 normal@3 empty_slide@4
 
 liveChinesePreset
 slide 1 cover [1. Song] image
@@ -5985,7 +5985,7 @@ slide 5 previous-slide-ended [1. Song] image
   tb1 30pt: 行4 // xing 4
 slide 6 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 normal@3 normal@4 normal@5 empty_slide@5
+lines: section@0 cover@1 normal@2 normal@3 normal@4 normal@5 empty_slide@6
 
 onsiteEnglishPreset
 slide 1 cover [1. Song] image
@@ -5996,7 +5996,7 @@ slide 3 previous-slide-ended [1. Song] image
   tb1 44pt: 行3 | 行4
 slide 4 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 skipped@2 normal@3 skipped@3 empty_slide@3
+lines: section@0 cover@1 normal@2 skipped@2 normal@3 skipped@3 empty_slide@4
 
 liveEnglishPreset
 slide 1 cover [1. Song] image
@@ -6011,7 +6011,7 @@ slide 5 previous-slide-ended [1. Song] image
   tb1 26pt: 行4
 slide 6 empty-slide-marker [1. Song] color
 sections: 1. Song@0
-lines: section@0 cover@1 normal@2 normal@3 normal@4 normal@5 empty_slide@5"
+lines: section@0 cover@1 normal@2 normal@3 normal@4 normal@5 empty_slide@6"
 `;
 
 exports[`layout edge cases adversarial/47-mixed-per-song-unnamed.txt 1`] = `
@@ -6348,7 +6348,7 @@ slide 16 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第二行 // di er hang
   tb2 60pt:  // 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
-lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 normal@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 normal@9 normal@10 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
+lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@5 normal@6 normal@6 empty_slide@7 empty_slide@8 subsection@8 normal@9 normal@9 normal@10 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
 
 liveChinesePreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6393,7 +6393,7 @@ slide 21 previous-slide-ended [2. Second Song] image
 slide 22 previous-slide-ended [2. Second Song] color
   tb1 30pt:  // 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@18
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@6 normal@7 normal@8 empty_slide@9 empty_slide@10 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22
 
 onsiteEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6426,7 +6426,7 @@ slide 15 previous-slide-ended [2. Second Song] image
 slide 16 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 skipped@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@5 normal@6 skipped@6 empty_slide@7 empty_slide@8 subsection@8 normal@9 skipped@9 normal@10 skipped@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
 
 liveEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6471,7 +6471,7 @@ slide 21 previous-slide-ended [2. Second Song] image
 slide 22 previous-slide-ended [2. Second Song] color
   tb1 26pt: 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@18
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22"
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@6 normal@7 normal@8 empty_slide@9 empty_slide@10 subsection@10 normal@11 normal@12 normal@13 normal@14 cover@15 normal@16 metadata@16 normal@17 normal@18 section@18 cover@19 normal@20 fill_slide@20 normal@21 normal@22"
 `;
 
 exports[`layout edge cases markers-clean.txt 1`] = `
@@ -6511,7 +6511,7 @@ slide 16 previous-slide-ended [2. Second Song] image
   tb1 60pt: 第二行 // di er hang
   tb2 60pt:  // 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
-lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 normal@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 normal@9 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
+lines: section@0 cover@1 subsection@1 normal@2 normal@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@5 normal@6 normal@6 empty_slide@7 empty_slide@8 subsection@8 normal@9 normal@9 normal@10 cover@11 normal@12 metadata@12 normal@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 normal@16
 
 liveChinesePreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6554,7 +6554,7 @@ slide 20 previous-slide-ended [2. Second Song] image
 slide 21 previous-slide-ended [2. Second Song] color
   tb1 30pt:  // 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@17
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@6 normal@7 normal@8 empty_slide@9 empty_slide@10 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21
 
 onsiteEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6587,7 +6587,7 @@ slide 15 previous-slide-ended [2. Second Song] image
 slide 16 previous-slide-ended [2. Second Song] image
   tb1 44pt: 第二行 | 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@8, 2. Second Song@13
-lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@4 normal@6 skipped@6 empty_slide@6 empty_slide@7 subsection@8 normal@9 skipped@9 normal@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
+lines: section@0 cover@1 subsection@1 normal@2 skipped@2 normal@3 fill_slide@3 fill_slide@3 normal@4 empty_slide@5 normal@6 skipped@6 empty_slide@7 empty_slide@8 subsection@8 normal@9 skipped@9 normal@10 cover@11 normal@12 metadata@12 skipped@12 normal@13 section@13 cover@14 normal@15 fill_slide@15 normal@16 skipped@16
 
 liveEnglishPreset
 slide 1 cover [1. 第一首 First Song] image
@@ -6630,7 +6630,7 @@ slide 20 previous-slide-ended [2. Second Song] image
 slide 21 previous-slide-ended [2. Second Song] color
   tb1 26pt: 
 sections: 1. 第一首 First Song@0, 1.1 Verse@1, 2. Chorus@10, 2. Second Song@17
-lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@5 normal@7 normal@8 empty_slide@8 empty_slide@9 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21"
+lines: section@0 cover@1 subsection@1 normal@2 normal@3 normal@4 fill_slide@4 fill_slide@4 normal@5 empty_slide@6 normal@7 normal@8 empty_slide@9 empty_slide@10 subsection@10 normal@11 normal@12 normal@13 cover@14 normal@15 metadata@15 normal@16 normal@17 section@17 cover@18 normal@19 fill_slide@19 normal@20 normal@21"
 `;
 
 exports[`layout edge cases metadata-mid-textbox.txt 1`] = `
@@ -7431,7 +7431,7 @@ slide 12 empty-slide-marker [4. Song D] color
 slide 13 previous-slide-ended [4. Song D] color
   tb1 60pt:  // 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@11 empty_slide@11 normal@13
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@11 empty_slide@12 normal@13
 
 liveChinesePreset
 slide 1 cover [1. Song A] image
@@ -7464,7 +7464,7 @@ slide 13 empty-slide-marker [4. Song D] color
 slide 14 previous-slide-ended [4. Song D] color
   tb1 30pt:  // 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@12 normal@14
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@13 normal@14
 
 onsiteEnglishPreset
 slide 1 cover [1. Song A] image
@@ -7495,7 +7495,7 @@ slide 12 empty-slide-marker [4. Song D] color
 slide 13 previous-slide-ended [4. Song D] color
   tb1 44pt: 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 skipped@11 empty_slide@11 normal@13
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 skipped@11 empty_slide@12 normal@13
 
 liveEnglishPreset
 slide 1 cover [1. Song A] image
@@ -7528,7 +7528,7 @@ slide 13 empty-slide-marker [4. Song D] color
 slide 14 previous-slide-ended [4. Song D] color
   tb1 26pt: 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@12 normal@14"
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 normal@4 normal@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@13 normal@14"
 `;
 
 exports[`layout edge cases per-song-line-counts.txt 1`] = `
@@ -7561,7 +7561,7 @@ slide 12 empty-slide-marker [4. Song D] color
 slide 13 previous-slide-ended [4. Song D] color
   tb1 60pt:  // 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@11 empty_slide@11 normal@13
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@11 empty_slide@12 normal@13
 
 liveChinesePreset
 slide 1 cover [1. Song A] image
@@ -7593,7 +7593,7 @@ slide 13 empty-slide-marker [4. Song D] color
 slide 14 previous-slide-ended [4. Song D] color
   tb1 30pt:  // 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@12 normal@14
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@13 normal@14
 
 onsiteEnglishPreset
 slide 1 cover [1. Song A] image
@@ -7623,7 +7623,7 @@ slide 12 empty-slide-marker [4. Song D] color
 slide 13 previous-slide-ended [4. Song D] color
   tb1 44pt: 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 skipped@11 empty_slide@11 normal@13
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 skipped@11 empty_slide@12 normal@13
 
 liveEnglishPreset
 slide 1 cover [1. Song A] image
@@ -7655,7 +7655,7 @@ slide 13 empty-slide-marker [4. Song D] color
 slide 14 previous-slide-ended [4. Song D] color
   tb1 26pt: 
 sections: 1. Song A@0, 2. Song B@3, 3. Song C@7, 4. Song D@10
-lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@5 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@12 normal@14"
+lines: section@0 cover@1 normal@2 normal@2 normal@3 section@3 normal@4 skipped@4 skipped@4 normal@5 empty_slide@6 normal@7 section@7 cover@8 normal@9 skipped@9 normal@9 skipped@9 normal@10 section@10 normal@11 normal@12 empty_slide@13 normal@14"
 `;
 
 exports[`layout edge cases prelude.txt 1`] = `
@@ -7673,7 +7673,7 @@ slide 5 previous-slide-ended [1. Song] image
   tb1 60pt: 第三行 // di san hang
   tb2 60pt:  // 
 sections: 1. Song@2
-lines: normal@1 normal@1 metadata@1 empty_slide@1 section@2 cover@3 normal@4 normal@4 normal@5 normal@5
+lines: normal@1 normal@1 metadata@1 empty_slide@2 section@2 cover@3 normal@4 normal@4 normal@5 normal@5
 
 liveChinesePreset
 slide 1 first-slide [] color
@@ -7692,7 +7692,7 @@ slide 7 previous-slide-ended [1. Song] image
 slide 8 previous-slide-ended [1. Song] color
   tb1 30pt:  // 
 sections: 1. Song@3
-lines: normal@1 normal@2 metadata@2 empty_slide@2 section@3 cover@4 normal@5 normal@6 normal@7 normal@8
+lines: normal@1 normal@2 metadata@2 empty_slide@3 section@3 cover@4 normal@5 normal@6 normal@7 normal@8
 
 onsiteEnglishPreset
 slide 1 first-slide [] color
@@ -7705,7 +7705,7 @@ slide 4 previous-slide-ended [1. Song] image
 slide 5 previous-slide-ended [1. Song] image
   tb1 44pt: 第三行 | 
 sections: 1. Song@2
-lines: normal@1 skipped@1 metadata@1 empty_slide@1 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5
+lines: normal@1 skipped@1 metadata@1 empty_slide@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5
 
 liveEnglishPreset
 slide 1 first-slide [] color
@@ -7724,7 +7724,7 @@ slide 7 previous-slide-ended [1. Song] image
 slide 8 previous-slide-ended [1. Song] color
   tb1 26pt: 
 sections: 1. Song@3
-lines: normal@1 normal@2 metadata@2 empty_slide@2 section@3 cover@4 normal@5 normal@6 normal@7 normal@8"
+lines: normal@1 normal@2 metadata@2 empty_slide@3 section@3 cover@4 normal@5 normal@6 normal@7 normal@8"
 `;
 
 exports[`layout edge cases prelude-sections.txt 1`] = `

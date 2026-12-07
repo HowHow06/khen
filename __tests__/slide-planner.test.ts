@@ -134,7 +134,7 @@ describe("planSlides", () => {
     expect(result.slides[0].textboxes[0].isCover).toBe(true);
   });
 
-  it("*** adds an empty slide with the empty-slide background; its line points at the slide before", () => {
+  it("*** adds an empty slide with the empty-slide background; its line points at the empty slide", () => {
     const result = plan(
       onsiteChinesePreset,
       "---- Song\n一\n***\n二",
@@ -159,7 +159,7 @@ describe("planSlides", () => {
     expect(lines(result)).toEqual([
       "section@0",
       "normal@1",
-      "empty_slide@1",
+      "empty_slide@2",
       "normal@3",
     ]);
   });
