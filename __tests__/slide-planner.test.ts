@@ -314,7 +314,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS: an override with no lyric line after it styles the next song's cover", () => {
+    it("an override with no lyric line after it in its song is dropped at the next song", () => {
       const result = plan(
         liveChinesePreset,
         [
@@ -331,8 +331,9 @@ describe("planSlides", () => {
         "cover",
         "previous-slide-ended",
       ]);
-      expect(fontSizes(result)[1]).toEqual([52]);
-      expect(fontSizes(result)[2]).toEqual([30]); // live Chinese's own size
+      // 30: live Chinese's own size.
+      expect(fontSizes(result)[1]).toEqual([30]);
+      expect(fontSizes(result)[2]).toEqual([30]);
     });
 
     it("QUIRK_OVERRIDE_ENDS_AT_ANY_LINE: a metadata line inside the override's slide ends it", () => {

@@ -284,9 +284,6 @@ snapshotted, so a fix shows there as a snapshot diff. In short:
   ends that slide, so the override starts with a fresh slide. Fix: drop the
   move at the override line and let a waiting override start only at a slide
   start.
-- `QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS`: an override with no lyric line after
-  it in its song styles the next song's cover. Fix: drop a waiting override at
-  a song line.
 - `QUIRK_OVERRIDE_LINE_COUNTS`: an override that changes `lineCountPerTextbox`
   or `textboxCountPerContentPerSlide` applies the counts to its first line only,
   which starts a slide only if the cursor happens to be at a slide start for

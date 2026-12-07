@@ -4557,13 +4557,14 @@ slide 7 previous-slide-ended [1. Song] image
   tb1 30pt: 行2 // xing 2
 slide 8 previous-slide-ended [1. Song] image
   tb1 30pt: 行3 // xing 3
-  tb2 60pt: 行1 // xing 1
 slide 9 previous-slide-ended [2. Next] image
-  tb1 30pt: 行2 // xing 2
+  tb1 30pt: 行1 // xing 1
 slide 10 previous-slide-ended [2. Next] image
+  tb1 30pt: 行2 // xing 2
+slide 11 previous-slide-ended [2. Next] image
   tb1 30pt: 行3 // xing 3
 sections: 1. Song@0, 2. Next@8
-lines: section@0 cover@1 normal@2 slide_override@2 normal@2 skipped@2 normal@3 normal@4 slide_override@4 cover@5 normal@6 normal@7 normal@8 slide_override@8 section@8 normal@8 normal@9 normal@10
+lines: section@0 cover@1 normal@2 slide_override@2 normal@2 skipped@2 normal@3 normal@4 slide_override@4 cover@5 normal@6 normal@7 normal@8 slide_override@8 section@8 normal@9 normal@10 normal@11
 
 onsiteEnglishPreset
 slide 1 cover [1. Song] image
@@ -4581,10 +4582,11 @@ slide 6 previous-slide-ended [1. Song] image
 slide 7 previous-slide-ended [1. Song] image
   tb1 44pt: 行3
 slide 8 previous-slide-ended [2. Next] image
-  tb1 60pt: 行1 // 
-  tb1 60pt: 行2 | 行3 //  | 
+  tb1 44pt: 行1 | 行2
+slide 9 previous-slide-ended [2. Next] image
+  tb1 44pt: 行3
 sections: 1. Song@0, 2. Next@7
-lines: section@0 cover@1 normal@2 slide_override@2 normal@3 skipped@3 normal@4 skipped@4 slide_override@4 cover@5 normal@6 skipped@6 normal@7 slide_override@7 section@7 normal@8 normal@8 skipped@8
+lines: section@0 cover@1 normal@2 slide_override@2 normal@3 skipped@3 normal@4 skipped@4 slide_override@4 cover@5 normal@6 skipped@6 normal@7 slide_override@7 section@7 normal@8 skipped@8 normal@9
 
 liveEnglishPreset
 slide 1 cover [1. Song] image
@@ -4604,13 +4606,14 @@ slide 7 previous-slide-ended [1. Song] image
   tb1 26pt: 行2
 slide 8 previous-slide-ended [1. Song] image
   tb1 26pt: 行3
-  tb2 60pt: 行1 // 
 slide 9 previous-slide-ended [2. Next] image
-  tb1 26pt: 行2
+  tb1 26pt: 行1
 slide 10 previous-slide-ended [2. Next] image
+  tb1 26pt: 行2
+slide 11 previous-slide-ended [2. Next] image
   tb1 26pt: 行3
 sections: 1. Song@0, 2. Next@8
-lines: section@0 cover@1 normal@2 slide_override@2 normal@2 skipped@2 normal@3 normal@4 slide_override@4 cover@5 normal@6 normal@7 normal@8 slide_override@8 section@8 normal@8 normal@9 normal@10"
+lines: section@0 cover@1 normal@2 slide_override@2 normal@2 skipped@2 normal@3 normal@4 slide_override@4 cover@5 normal@6 normal@7 normal@8 slide_override@8 section@8 normal@9 normal@10 normal@11"
 `;
 
 exports[`layout edge cases adversarial/28-override-counts.txt 1`] = `
@@ -4808,18 +4811,20 @@ slide 2 previous-slide-ended [1. A] image
   tb1 44pt: 行3
 slide 3 cover [2. B] image
   tb1 cover 72pt: B
-  tb1 12pt: 行1 | 行2
-  tb1 12pt: 行3 | 行4
-slide 4 previous-slide-ended [2.1 V] image
-  tb1 40pt: 行1 | 行2
-slide 5 previous-slide-ended [2.1 V] image
-  tb1 44pt: 行3
+slide 4 previous-slide-ended [2. B] image
+  tb1 44pt: 行1 | 行2
+slide 5 previous-slide-ended [2. B] image
+  tb1 44pt: 行3 | 行4
 slide 6 previous-slide-ended [2.1 V] image
   tb1 40pt: 行1 | 行2
 slide 7 previous-slide-ended [2.1 V] image
   tb1 44pt: 行3
-sections: 1. A@0, 2. B@2, 2.1 V@3
-lines: section@0 normal@1 skipped@1 normal@2 slide_override@2 section@2 cover@3 normal@3 skipped@3 normal@3 skipped@3 slide_override@3 subsection@3 normal@4 skipped@4 normal@5 slide_override@5 metadata@5 normal@6 skipped@6 normal@7
+slide 8 previous-slide-ended [2.1 V] image
+  tb1 40pt: 行1 | 行2
+slide 9 previous-slide-ended [2.1 V] image
+  tb1 44pt: 行3
+sections: 1. A@0, 2. B@2, 2.1 V@5
+lines: section@0 normal@1 skipped@1 normal@2 slide_override@2 section@2 cover@3 normal@4 skipped@4 normal@5 skipped@5 slide_override@5 subsection@5 normal@6 skipped@6 normal@7 slide_override@7 metadata@7 normal@8 skipped@8 normal@9
 
 liveEnglishPreset
 slide 1 first-slide [1. A] image

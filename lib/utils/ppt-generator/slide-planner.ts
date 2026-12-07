@@ -401,7 +401,8 @@ class SlidePlanner {
   // Lifecycle: an override line puts the override in "waiting"; the next
   // cover or lyric line starts it ("styling"), and it styles the lines that
   // follow on the same slide; it ends at the next line that is not on that
-  // slide. Only waitWithSlideOverride and advanceSlideOverride change it.
+  // slide, and at a song line. Only waitWithSlideOverride,
+  // advanceSlideOverride and startSong change it.
   // --------------------------------------------------------------------------
 
   private waitWithSlideOverride(override: SlideOverride) {
@@ -417,10 +418,6 @@ class SlidePlanner {
     const current = this.slideOverride;
 
     if (current?.state === "waiting") {
-      // QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS: a waiting override waits through
-      // every other line, a song header included, so an override with no
-      // lyric line after it in its song styles the next song's cover. Fix:
-      // set `this.slideOverride = null` in startSong.
       if (!isContent) return "none";
       this.slideOverride = {
         state: "styling",
@@ -484,6 +481,8 @@ class SlidePlanner {
   /** `layout`: the counts this header line is read with, i.e. the previous song's. */
   private startSong(index: number, line: PlannerLine, layout: LineSettings["layout"]) {
     this.songCount++;
+    // A slide override belongs to the song it is in.
+    this.slideOverride = null;
     const title = this.numberSection("song", line.text);
     if (this.currentSong.sectionName !== "") {
       this.cursorCountsFrom = index;
