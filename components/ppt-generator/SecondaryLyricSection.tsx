@@ -3,8 +3,9 @@ import { SCREEN_SIZE } from "@/lib/constant/general";
 import useCursorPosition from "@/lib/hooks/use-cursor-position";
 import { useScreenSize } from "@/lib/hooks/use-screen-size";
 import { TextareaRefType } from "@/lib/types";
+import { moveCaretToLine } from "@/lib/utils/general";
 import { AlertTriangle } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import ClearTextButton from "../ClearTextButton";
 import CopyToClipboardButton from "../CopyToClipboardButton";
 import FindAndReplaceButton from "../FindAndReplaceButton";
@@ -12,12 +13,18 @@ import TextTransformDropdown from "../TextTransformDropdown";
 import { useLineToSlideMapperContext } from "../context/LineToSlideMapperContext";
 import { usePptGeneratorFormContext } from "../context/PptGeneratorFormContext";
 import { LineNumberedTextarea } from "../ui/line-numbered-textarea";
+import LyricDiagnosticsPanel from "./LyricDiagnosticsPanel";
 
 type SecondaryLyricSectionProps = {};
 
 const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
-  const { secondaryText, setSecondaryText, secondaryOverflowWarnings } =
-    usePptGeneratorFormContext();
+  const {
+    secondaryText,
+    setSecondaryText,
+    secondaryOverflowWarnings,
+    secondaryLyricDiagnostics,
+    isSecondaryLyricDiagnosticsCurrent,
+  } = usePptGeneratorFormContext();
 
   const { scrollPreviewToCursorPosition } = useLineToSlideMapperContext();
   const screenSize = useScreenSize();
@@ -26,9 +33,27 @@ const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
   const textAreaRef = useRef<TextareaRefType>(null);
   const {
     cursorPosition,
+    setCursorPosition,
     handleSelect: cursorHandleSelect,
     handleTextChange: cursorHandleTextChange,
   } = useCursorPosition();
+
+  const goToLine = useCallback(
+    (lineNumber: number) => {
+      if (textAreaRef.current) {
+        const offset = moveCaretToLine(textAreaRef.current, lineNumber);
+        setCursorPosition(offset, offset);
+        if (!isExtraSmallScreen)
+          scrollPreviewToCursorPosition(secondaryText, offset);
+      }
+    },
+    [
+      setCursorPosition,
+      isExtraSmallScreen,
+      scrollPreviewToCursorPosition,
+      secondaryText,
+    ],
+  );
 
   // Build highlight set from overflow warnings for the line number gutter
   const overflowLineNumbers = useMemo(
@@ -90,6 +115,12 @@ const SecondaryLyricSection = ({}: SecondaryLyricSectionProps) => {
         onSelect={cursorHandleSelect}
         highlightLines={overflowLineNumbers}
         noWrap
+      />
+
+      <LyricDiagnosticsPanel
+        diagnostics={secondaryLyricDiagnostics}
+        // Line numbers are only safe to follow when the list matches the text.
+        onSelectLine={isSecondaryLyricDiagnosticsCurrent ? goToLine : undefined}
       />
 
       {/* Overflow warnings */}

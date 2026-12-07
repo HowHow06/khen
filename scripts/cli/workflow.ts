@@ -33,7 +33,6 @@ export type WorkflowOptions = {
   main: string;
   secondary?: string;
   autoPinyin: boolean;
-  config?: string;
   output: string;
   filename?: string;
   preset?: string;
@@ -124,7 +123,6 @@ async function loadRuntimeModules() {
     await import("../../lib/utils/ppt-generator/settings-generator");
   const { parsePptFilename } =
     await import("../../lib/utils/ppt-generator/settings-utils");
-  const { deepMerge } = await import("../../lib/utils/general");
   const presets = await import("../../lib/presets/ppt-generator");
 
   return {
@@ -137,7 +135,6 @@ async function loadRuntimeModules() {
     mergeOverwritesWithSettings,
     combineWithDefaultSettings,
     parsePptFilename,
-    deepMerge,
     presets: presets as unknown as Record<string, PptSettingsStateType>,
   };
 }
@@ -146,16 +143,13 @@ type Runtime = Awaited<ReturnType<typeof loadRuntimeModules>>;
 
 async function loadSettings(
   runtime: Runtime,
-  configPath: string | undefined,
   presetName: string | undefined,
 ): Promise<{
   settings: PptSettingsStateType;
   presetId: string | null;
-  diagnostics: Diagnostic[];
 }> {
   let settings = runtime.combineWithDefaultSettings({} as PptSettingsStateType);
   let presetId: string | null = null;
-  const diagnostics: Diagnostic[] = [];
 
   if (presetName) {
     presetId = resolvePresetId(presetName);
@@ -168,31 +162,7 @@ async function loadSettings(
     settings = runtime.combineWithDefaultSettings(preset);
   }
 
-  if (configPath) {
-    const userSettings = JSON.parse(
-      await readFile(configPath, "utf-8"),
-    ) as PptSettingsStateType;
-    settings = runtime.deepMerge(
-      settings,
-      userSettings,
-    ) as PptSettingsStateType;
-
-    // The config's values are merged over the preset's, but its presetChosen
-    // would only rename the preset: the slides still start from --preset.
-    const configPreset = userSettings.general?.presetChosen;
-    if (presetId && configPreset && configPreset !== presetId) {
-      settings.general.presetChosen = presetId;
-      diagnostics.push({
-        type: "warning",
-        code: "PRESET_CONFLICT_WITH_CONFIG",
-        message: `--preset asks for ${presetId}, but --config sets presetChosen to ${configPreset}, and --preset wins: the slides start from ${presetId} with the config's other values on top.`,
-        suggestion:
-          "Pass the preset the config names, or remove presetChosen from the config file.",
-      });
-    }
-  }
-
-  return { settings, presetId, diagnostics };
+  return { settings, presetId };
 }
 
 async function loadLyrics(
@@ -404,12 +374,8 @@ async function prepareWorkflow(
   );
   diagnostics.push(...sectionPresets.diagnostics);
 
-  const {
-    settings: baseSettings,
-    presetId: globalPresetId,
-    diagnostics: settingsDiagnostics,
-  } = await loadSettings(runtime, options.config, options.preset);
-  diagnostics.push(...settingsDiagnostics);
+  const { settings: baseSettings, presetId: globalPresetId } =
+    await loadSettings(runtime, options.preset);
   await hydrateCliImageSettings(baseSettings, PROJECT_ROOT);
   if (options.sectionPresets.length > 0) {
     baseSettings.general.useDifferentSettingForEachSection = true;

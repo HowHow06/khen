@@ -51,6 +51,15 @@ describe("khen-ppt CLI args", () => {
     expect(parsed.detail).toBe(false);
   });
 
+  it("rejects --config, which was removed in favour of presets and inline JSON", () => {
+    expect(() =>
+      parseCliArgs(["check", "--main", "lyrics.txt", "--config", "settings.json"]),
+    ).toThrow(/Unknown option '--config'/);
+    expect(() =>
+      parseCliArgs(["check", "--main", "lyrics.txt", "-c", "settings.json"]),
+    ).toThrow(/Unknown option '-c'/);
+  });
+
   it("parses override-schema --detail flag", () => {
     const parsed = parseCliArgs(["override-schema", "--detail"]);
 

@@ -3,6 +3,7 @@ import { PPT_GENERATION_SETTINGS_META } from "@/lib/constant";
 import { DIALOG_RESULT } from "@/lib/constant/general";
 import useAutoOutputOverwrite from "@/lib/hooks/use-auto-output-overwrite";
 import { useLocalStoragePersistence } from "@/lib/hooks/use-local-storage-persistence";
+import { useLyricDiagnostics } from "@/lib/hooks/use-lyric-diagnostics";
 import useMemoizedSettingsValues from "@/lib/hooks/use-memoized-settings-values";
 import usePptSettingsDynamicTextboxCount from "@/lib/hooks/use-ppt-settings-dynamic-textbox-count";
 import usePptSettingsSections from "@/lib/hooks/use-ppt-settings-sections";
@@ -13,7 +14,6 @@ import { toNormalCase, traverseAndCollect } from "@/lib/utils/general";
 import {
   LyricWarning,
   getLyricsSummary,
-  validateLyrics,
 } from "@/lib/utils/ppt-generator/lyric-validation";
 import { generatePpt } from "@/lib/utils/ppt-generator/ppt-generation";
 import {
@@ -66,7 +66,12 @@ type PptGeneratorFormContextType = {
   submit: () => void;
   // UX improvements
   lyricsSummary: LyricsSummary;
-  lyricWarnings: LyricWarning[];
+  /** Lyric errors and warnings to list under each editor, checked after typing pauses. */
+  mainLyricDiagnostics: LyricWarning[];
+  secondaryLyricDiagnostics: LyricWarning[];
+  /** False while the editor's text has changed since its list was computed. */
+  isMainLyricDiagnosticsCurrent: boolean;
+  isSecondaryLyricDiagnosticsCurrent: boolean;
   clearSavedSession: () => void;
   saveLastPreset: (presetName: string) => void;
   getLastPreset: () => string | null;
@@ -137,10 +142,29 @@ export const PptGeneratorFormProvider: React.FC<
     formReset: form.reset,
   });
 
-  // Lyrics summary and warnings (memoized for performance)
+  // Lyrics summary (memoized for performance)
   const lyricsSummary = useMemo(() => getLyricsSummary(mainText), [mainText]);
 
-  const lyricWarnings = useMemo(() => validateLyrics(mainText), [mainText]);
+  const {
+    general: { ignoreSubcontent, useDifferentSettingForEachSection },
+  } = settingsValues;
+  // Ignored secondary lyrics are never paired with the main lyrics. With
+  // auto-generated pinyin the check stays on: generation uses whatever the
+  // secondary editor holds, and useLyricDiagnostics compares the two texts
+  // only after the pinyin has caught up.
+  const checkSecondaryAlignment = !(
+    ignoreSubcontent && !useDifferentSettingForEachSection
+  );
+  const {
+    main: mainLyricDiagnostics,
+    secondary: secondaryLyricDiagnostics,
+    isMainCurrent: isMainLyricDiagnosticsCurrent,
+    isSecondaryCurrent: isSecondaryLyricDiagnosticsCurrent,
+  } = useLyricDiagnostics({
+    mainText,
+    secondaryText,
+    checkSecondary: checkSecondaryAlignment,
+  });
 
   // Overflow detection state (set by HiddenOverflowDetector in PptGeneratorContent)
   const [overflowWarnings, setOverflowWarnings] = useState<LyricWarning[]>([]);
@@ -260,7 +284,10 @@ export const PptGeneratorFormProvider: React.FC<
         submit,
         // UX improvements
         lyricsSummary,
-        lyricWarnings,
+        mainLyricDiagnostics,
+        secondaryLyricDiagnostics,
+        isMainLyricDiagnosticsCurrent,
+        isSecondaryLyricDiagnosticsCurrent,
         clearSavedSession,
         saveLastPreset,
         getLastPreset,

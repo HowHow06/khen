@@ -43,9 +43,7 @@ layout. It is shared by all three report commands:
    `NO_CONTENT` when the main file has no cover and no lyric line, errors from
    the secondary file, and `validateSecondaryAlignment`.
 3. Resolve `--section-preset` selectors to song numbers (no match or several
-   matches is an error), load preset and `--config` (a config `presetChosen`
-   that differs from `--preset` is `PRESET_CONFLICT_WITH_CONFIG`, and the
-   report names the `--preset` id), merge deck and song JSON,
+   matches is an error), load the `--preset`, merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
 
@@ -92,9 +90,15 @@ be mirrored. The CLI uses `getRenderedLines`; the web generator
 is the same rule on text. `removeAllOverwritesFromLyrics` removes only the JSON
 settings lines, because the web editor uses it to rewrite the text in place.
 
-The web app uses `lib/lyrics` for parsing and settings overrides. It also
-computes `lyricWarnings` with `validateLyricsDocument`
-(`lib/utils/ppt-generator/lyric-validation.ts`), but does not display them yet.
+The web app uses `lib/lyrics` for parsing and settings overrides. Its editors
+list lyric errors and warnings (`LyricDiagnosticsPanel`) from
+`validateEditorLyrics` in `lib/utils/ppt-generator/lyric-validation.ts`:
+`validateLyricsDocument` without `serviceConventions`, plus
+`validateSecondaryAlignment` unless the settings ignore the secondary lyrics.
+`useLyricDiagnostics` checks the main and secondary text together, only after
+neither has changed for 500 ms, so auto-generated pinyin (300 ms behind the
+main text) is never compared with newer main text. The list only informs; the
+web app generates regardless.
 
 One place still matches a prefix directly and should move to `lib/lyrics` when
 touched: the secondary cover-title split in
