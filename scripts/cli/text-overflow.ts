@@ -568,7 +568,11 @@ export async function detectTextOverflowWarnings({
   presetIdBySlideIdx,
 }: DetectTextOverflowOptions): Promise<BrowserDetectionResult> {
   const { html, missingFonts } = await measuringPageHtml();
-  const browser = await chromium.launch();
+  // Without this, Chromium on Linux hints glyphs and text comes out up to
+  // 1.6% wider or narrower than on macOS and in PowerPoint.
+  const browser = await chromium.launch({
+    args: ["--font-render-hinting=none"],
+  });
 
   try {
     const page = await browser.newPage();

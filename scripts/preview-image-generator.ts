@@ -563,7 +563,11 @@ export async function generatePreviewImage(
   const html = generatePreviewHtml(config, fontCSS, options);
 
   // Launch browser and capture screenshot
-  const browser = await chromium.launch();
+  // Without this, Chromium on Linux hints glyphs and text comes out up to
+  // 1.6% wider or narrower than on macOS and in PowerPoint.
+  const browser = await chromium.launch({
+    args: ["--font-render-hinting=none"],
+  });
   const page = await browser.newPage();
 
   // Set content and wait for rendering
