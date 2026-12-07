@@ -76,6 +76,11 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
   });
 
   const previewSlides = values["preview-slides"] as string | undefined;
+  if (previewSlides !== undefined && command === "batch") {
+    throw new Error(
+      "--preview-slides does not work with batch: each variant numbers its slides differently. Run analyze once per variant with --preview-slides.",
+    );
+  }
   if (previewSlides !== undefined && !values["preview-grid"]) {
     throw new Error(
       "--preview-slides needs --preview-grid <path> for the image to write.",

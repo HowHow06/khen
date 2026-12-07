@@ -444,8 +444,6 @@ function generatePreviewHtml(
   const columns = chosen
     ? Math.min(ENLARGED_COLUMNS, chosen.size)
     : GRID_COLUMNS;
-  const pageWidth =
-    columns * slideWidth + (columns - 1) * COLUMN_GAP + 2 * PAGE_PADDING;
 
   // Group slides by section; enlarged slides share one group, so that they
   // fill the columns, and carry their section name in their label.
@@ -551,7 +549,8 @@ function generatePreviewHtml(
           font-family: system-ui, -apple-system, sans-serif;
           background-color: #09090b;
           padding: ${PAGE_PADDING}px;
-          width: ${pageWidth}px;
+          /* As wide as the slide grid; the screenshot takes the page width. */
+          width: max-content;
         }
       </style>
     </head>

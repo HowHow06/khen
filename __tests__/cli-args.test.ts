@@ -53,7 +53,13 @@ describe("khen-ppt CLI args", () => {
 
   it("rejects --config, which was removed in favour of presets and inline JSON", () => {
     expect(() =>
-      parseCliArgs(["check", "--main", "lyrics.txt", "--config", "settings.json"]),
+      parseCliArgs([
+        "check",
+        "--main",
+        "lyrics.txt",
+        "--config",
+        "settings.json",
+      ]),
     ).toThrow(/Unknown option '--config'/);
     expect(() =>
       parseCliArgs(["check", "--main", "lyrics.txt", "-c", "settings.json"]),
@@ -106,5 +112,23 @@ describe("--preview-slides", () => {
         "3-x",
       ]),
     ).toThrow(/--preview-slides/);
+  });
+});
+
+describe("--preview-slides with batch", () => {
+  it("is rejected, because each variant numbers its slides differently", () => {
+    expect(() =>
+      parseCliArgs([
+        "batch",
+        "--main",
+        "a.txt",
+        "--variant",
+        "onsite=onsite-chinese",
+        "--preview-grid",
+        "z.png",
+        "--preview-slides",
+        "3",
+      ]),
+    ).toThrow("--preview-slides does not work with batch");
   });
 });
