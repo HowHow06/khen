@@ -19,6 +19,7 @@ import {
 } from "../scripts/cli/workflow";
 import type { CliReport, WorkflowOptions } from "../scripts/cli/workflow";
 import { buildTextOverlapWarnings } from "../scripts/cli/text-overlap";
+import { applyFixText } from "./helpers/apply-fix";
 import { buildVariantWorkflowOptions } from "../scripts/cli/batch";
 
 type Detector = NonNullable<WorkflowOptions["textOverflowDetector"]>;
@@ -397,7 +398,8 @@ describe("overflow warnings", () => {
     await analyzeWorkflow(
       await options(HARBOR, { textOverflowDetector: wrapWarningOn(4, calls) }),
     );
-    expect(calls).toHaveLength(1);
+    // Later calls measure candidate font sizes (wrapOnly) for fontSuggestions.
+    expect(calls.filter((call) => !call.wrapOnly)).toHaveLength(1);
     expect(calls[0].mainLines).toEqual([
       "---- Harbor",
       "# Harbor",
@@ -822,6 +824,7 @@ describe("summarizeReport", () => {
       [
         "acknowledged",
         "errors",
+        "fontSuggestions",
         "notes",
         "ok",
         "outputs",
@@ -892,7 +895,7 @@ describe("summarizeReport", () => {
 
   describe("--preset against the file's own deck preset", () => {
     const deck = (preset: string) =>
-      `{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"${preset}"}}\n---- A\n# A\n--- Verse\nla\n***`;
+      `{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"${preset}"}}\n---- A\n# A\n--- Verse\n清晨的光\n***`;
 
     it("warns when the file names a different preset, because the file wins", async () => {
       const dir = await mkdtemp(path.join(os.tmpdir(), "khen-preset-"));
@@ -931,5 +934,242 @@ describe("summarizeReport", () => {
 
       expect(report.warnings).toEqual([]);
     });
+  });
+});
+
+describe("ENGLISH_SONG_CHINESE_PRESET", () => {
+  const ENGLISH_ONLY = text(
+    "---- 晨光之歌", // 1
+    "# 晨光之歌", // 2
+    "--- Verse", // 3
+    "清晨的光", // 4
+    "***", // 5
+    "---- Harbor", // 6
+    "# Harbor", // 7
+    "--- Verse", // 8
+    "The harbor lights are shining", // 9
+    "***", // 10
+  );
+
+  const englishWarnings = (report: CliReport) =>
+    report.warnings.filter(
+      (warning) => warning.code === "ENGLISH_SONG_CHINESE_PRESET",
+    );
+
+  /** Applies every ENGLISH_SONG_CHINESE_PRESET fix, one after another, as written. */
+  const applyAll = (content: string, report: CliReport) =>
+    englishWarnings(report).reduce(
+      (current, warning) => applyFixText(current, warning.suggestion!),
+      content,
+    );
+
+  it("warns on the song line of an all-English song laid out with a Chinese preset", async () => {
+    const report = await checkWorkflow(
+      await options(ENGLISH_ONLY, {
+        preset: "onsite-chinese",
+        textOverflowDetector: mustNotRun,
+      }),
+    );
+    expect(report.ok).toBe(true);
+    expect(report.warnings).toEqual([
+      expect.objectContaining({
+        type: "warning",
+        code: "ENGLISH_SONG_CHINESE_PRESET",
+        lineNumber: 6,
+        contentType: "main",
+      }),
+    ]);
+    const { message, suggestion } = report.warnings[0];
+    expect(message).toContain("Harbor");
+    expect(message).toContain("onsiteChinesePreset");
+    expect(suggestion).toContain(
+      'Make the line directly below "---- Harbor" (line 6) this settings line, replacing the settings line there if there is one: {"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"}}',
+    );
+    expect(suggestion).toContain(
+      'If the first line of the file is not a settings line, add this as its first line: {"general":{"useDifferentSettingForEachSection":true}}',
+    );
+  });
+
+  it.each([
+    ["no deck line", ENGLISH_ONLY, "onsite-chinese"],
+    [
+      "a deck line without per-song settings",
+      text('{"general":{"presetChosen":"liveChinesePreset"}}', ENGLISH_ONLY),
+      undefined,
+    ],
+    [
+      "a song settings line that uses the deck settings",
+      text(
+        DECK_JSON,
+        "---- Harbor",
+        '{"general":{"useMainSectionSettings":true}}',
+        "# Harbor",
+        "--- Verse",
+        "The harbor lights are shining",
+        "***",
+      ),
+      undefined,
+    ],
+    [
+      "a song with its own Chinese settings",
+      text(
+        DECK_JSON,
+        "---- Harbor",
+        '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":50}}}}',
+        "# Harbor",
+        "--- Verse",
+        "The harbor lights are shining",
+        "***",
+      ),
+      undefined,
+    ],
+  ])(
+    "gives a fix that, applied as written, switches the song to the English preset (%s)",
+    async (_label, content, preset) => {
+      const report = await checkWorkflow(await options(content, { preset }));
+      expect(englishWarnings(report)).toHaveLength(1);
+      const fixed = await checkWorkflow(
+        await options(applyAll(content, report), { preset }),
+      );
+      expect(fixed.errors).toEqual([]);
+      expect(fixed.warnings).toEqual([]);
+      expect(
+        fixed.sections.find((section) => section.name === "Harbor")?.preset,
+      ).toMatch(/EnglishPreset$/);
+    },
+  );
+
+  it("keeps the song's other settings when it rewrites its settings line", async () => {
+    const report = await checkWorkflow(
+      await options(
+        text(
+          DECK_JSON,
+          "---- Harbor",
+          '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":50}}}}',
+          "# Harbor",
+          "--- Verse",
+          "The harbor lights are shining",
+          "***",
+        ),
+      ),
+    );
+    expect(report.warnings[0].suggestion).toContain(
+      ': {"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"},"content":{"main":{"text":{"fontSize":50}}}}',
+    );
+    expect(report.warnings[0].suggestion).not.toContain("first line");
+  });
+
+  it("gives fixes for several songs that can be applied one after another", async () => {
+    const content = text(
+      ENGLISH_ONLY,
+      "---- Sea",
+      "# Sea",
+      "--- Verse",
+      "The sea is calm tonight",
+      "***",
+    );
+    const report = await checkWorkflow(
+      await options(content, { preset: "live-chinese" }),
+    );
+    expect(englishWarnings(report)).toHaveLength(2);
+    const fixed = await checkWorkflow(
+      await options(applyAll(content, report), { preset: "live-chinese" }),
+    );
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.warnings).toEqual([]);
+    expect(fixed.sections.map((section) => section.preset)).toEqual([
+      "liveChinesePreset",
+      "liveEnglishPreset",
+      "liveEnglishPreset",
+    ]);
+  });
+
+  it("names the --section-preset option when that is what chose the Chinese preset", async () => {
+    const report = await checkWorkflow(
+      await options(ENGLISH_ONLY, {
+        preset: "onsite-english",
+        sectionPresets: ["Harbor=onsite-chinese"],
+      }),
+    );
+    expect(englishWarnings(report)).toHaveLength(1);
+    expect(englishWarnings(report)[0].suggestion).toContain(
+      '--section-preset "Harbor=onsite-chinese"',
+    );
+  });
+
+  it.each([
+    ["a Chinese song", text("---- A", "# A", "--- V", "清晨的光", "***")],
+    [
+      "a song with one Chinese line",
+      text("---- A", "# A", "--- V", "Hosanna", "和散那", "***"),
+    ],
+    ["a song without lyric lines", text("---- A", "# A", "***")],
+    [
+      "a song of digits and punctuation only",
+      text("---- A", "# A", "--- V", "1 2 3 4", "!!! ...", "***"),
+    ],
+  ])("does not warn for %s", async (_label, content) => {
+    const report = await checkWorkflow(
+      await options(content, { preset: "onsite-chinese" }),
+    );
+    expect(codes(report.warnings)).toEqual([]);
+  });
+
+  it("does not warn for a song whose settings are already reported as ignored", async () => {
+    const report = await checkWorkflow(
+      await options(
+        text(
+          '{"general":{"presetChosen":"onsiteChinesePreset"}}',
+          "---- Harbor",
+          '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteEnglishPreset"},"content":{"main":{"text":{"fontSize":40}}}}',
+          "# Harbor",
+          "--- Verse",
+          "The harbor lights are shining",
+          "***",
+        ),
+      ),
+    );
+    expect(codes(report.errors)).toEqual(["SONG_SETTINGS_IGNORED"]);
+    expect(codes(report.warnings)).toEqual([]);
+  });
+
+  it("does not warn for an English song on an English preset", async () => {
+    const report = await checkWorkflow(await options(HARBOR));
+    expect(codes(report.warnings)).toEqual([]);
+    const english = await checkWorkflow(
+      await options(ENGLISH_ONLY, {
+        preset: "onsite-chinese",
+        sectionPresets: ["2=onsite-english"],
+      }),
+    );
+    expect(codes(english.warnings)).toEqual([]);
+  });
+
+  it("blocks with failOnWarning and is accepted by @khen-allow", async () => {
+    const blocked = await checkWorkflow(
+      await options(ENGLISH_ONLY, {
+        preset: "live-chinese",
+        failOnWarning: true,
+      }),
+    );
+    expect(blocked.ok).toBe(false);
+
+    const accepted = await checkWorkflow(
+      await options(
+        text(
+          "---- Hallelujah",
+          "# Hallelujah",
+          "@khen-allow: ENGLISH_SONG_CHINESE_PRESET -- one word, sung with the Chinese set",
+          "--- Verse",
+          "Hallelujah",
+          "***",
+        ),
+        { preset: "live-chinese", failOnWarning: true },
+      ),
+    );
+    expect(accepted.ok).toBe(true);
+    expect(codes(accepted.acknowledged)).toEqual([
+      "ENGLISH_SONG_CHINESE_PRESET",
+    ]);
   });
 });

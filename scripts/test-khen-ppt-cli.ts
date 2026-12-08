@@ -1,8 +1,9 @@
 import { execFile } from "child_process";
-import { mkdir, readFile, stat } from "fs/promises";
+import { mkdir, readFile, stat, writeFile } from "fs/promises";
 import path from "path";
 import { promisify } from "util";
 import { inflateSync } from "zlib";
+import { applyFixText } from "../__tests__/helpers/apply-fix";
 
 const execFileAsync = promisify(execFile);
 
@@ -587,6 +588,173 @@ async function runTextOverlapSmoke() {
   }
 }
 
+/** Number of green (live preset) slides crossed by the vertical line at x. */
+function countGreenSlidesAt(png: ReturnType<typeof decodePngRgb>, x: number) {
+  let runs = 0;
+  let inGreen = false;
+  for (let y = 0; y < png.height; y++) {
+    const pixel = png.getPixel(x, y);
+    const green = pixel.r < 10 && pixel.g > 240 && pixel.b < 10;
+    if (green && !inGreen) runs++;
+    inGreen = green;
+  }
+  return runs;
+}
+
+/**
+ * --preview-slides draws only the chosen slides, 960px wide, two to a row
+ * (one column for a single slide).
+ */
+async function runPreviewSlidesSmoke() {
+  const cases = [
+    { slides: "1,3-4", width: 2 * 960 + 20 + 80, perColumn: [2, 1] },
+    { slides: "2", width: 960 + 80, perColumn: [1] },
+  ];
+  for (const { slides, width, perColumn } of cases) {
+    const previewPath = path.join(outputDir, `preview-slides-${slides}.png`);
+    await runCli([
+      "analyze",
+      "--main",
+      "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+      "--preset",
+      "Default Live Chinese",
+      "--auto-pinyin",
+      "--preview-grid",
+      previewPath,
+      "--preview-slides",
+      slides,
+      "--report",
+      path.join(outputDir, `preview-slides-${slides}.json`),
+    ]);
+    const png = decodePngRgb(await readFile(previewPath));
+    assert(
+      png.width === width,
+      `--preview-slides ${slides}: expected an image ${width}px wide, got ${png.width}px.`,
+    );
+    // 10px inside the left edge of each column, left of the live lyric bar.
+    const counted = perColumn.map((_, column) =>
+      countGreenSlidesAt(png, 40 + column * (960 + 20) + 10),
+    );
+    assert(
+      JSON.stringify(counted) === JSON.stringify(perColumn),
+      `--preview-slides ${slides}: expected slides per column ${JSON.stringify(perColumn)}, got ${JSON.stringify(counted)}.`,
+    );
+    assert(
+      png.height > 540 * perColumn[0] && png.height < 640 * perColumn[0] + 300,
+      `--preview-slides ${slides}: unexpected image height ${png.height}px.`,
+    );
+  }
+}
+
+type FontSuggestion = {
+  song: number;
+  file: string;
+  setting: string;
+  slideOverrideLine?: number;
+  currentSize: number;
+  fitSize: number | null;
+  slides: number[];
+  fix: string;
+};
+
+const fontWarnings = (report: CliReport) =>
+  (report.warnings ?? []).filter((warning) =>
+    OVERFLOW_CODES.includes(warning.code),
+  );
+
+/**
+ * fontSuggestions must agree with a real run: the lyrics with the entry's
+ * `fix` applied as written give no TEXT_WRAP / TEXT_NEAR_BOUNDARY, and with
+ * one point more they still do.
+ */
+const FONT_SUGGESTION_CASES: Array<{
+  name: string;
+  main: string;
+  preset: string;
+  expected: Omit<FontSuggestion, "fitSize" | "slides" | "fix">;
+}> = [
+  {
+    // Pinyin near the edge of the live lyric bar; shares its slide with a
+    // second line. The song has no settings line yet.
+    name: "near-boundary-pinyin-spacing",
+    main: "__tests__/fixtures/cli/near-boundary-pinyin-spacing.txt",
+    preset: "Default Live Chinese",
+    expected: {
+      song: 1,
+      file: "secondary",
+      setting: "content.secondary.text.fontSize",
+      currentSize: 18,
+    },
+  },
+  {
+    // An English line that wraps as the second line of a slide; the song
+    // already has a settings line with the English preset.
+    name: "wrap-merged-line",
+    main: "__tests__/fixtures/cli/wrap-merged-line.txt",
+    preset: "Default Onsite Chinese",
+    expected: {
+      song: 1,
+      file: "main",
+      setting: "content.main.text.fontSize",
+      currentSize: 44,
+    },
+  },
+];
+
+async function runFontSuggestionSmoke() {
+  for (const { name, main, preset, expected } of FONT_SUGGESTION_CASES) {
+    const analyze = async (mainPath: string, label: string) => {
+      const reportPath = path.join(outputDir, `font-${name}-${label}.json`);
+      await runCli([
+        "analyze",
+        "--main",
+        mainPath,
+        "--preset",
+        preset,
+        "--auto-pinyin",
+        "--report",
+        reportPath,
+      ]);
+      return readJson<CliReport & { fontSuggestions?: FontSuggestion[] }>(
+        reportPath,
+      );
+    };
+
+    const report = await analyze(main, "original");
+    const suggestions = report.fontSuggestions ?? [];
+    const suggestion = suggestions[0];
+    assert(
+      suggestions.length === 1 &&
+        Object.entries(expected).every(
+          ([key, value]) => suggestion[key as keyof FontSuggestion] === value,
+        ) &&
+        typeof suggestion.fitSize === "number",
+      `${name}: expected one font suggestion like ${JSON.stringify(expected)} with a fitSize, got ${JSON.stringify(suggestions)}`,
+    );
+    const fitSize = suggestion.fitSize as number;
+    const fixed = applyFixText(await readFile(main, "utf-8"), suggestion.fix);
+    const sizeIn = `"fontSize":${fitSize}}`;
+    assert(
+      fixed.includes(sizeIn),
+      `${name}: the fix does not write ${sizeIn}: ${suggestion.fix}`,
+    );
+
+    for (const [size, text, shouldWarn] of [
+      [fitSize, fixed, false],
+      [fitSize + 1, fixed.replace(sizeIn, `"fontSize":${fitSize + 1}}`), true],
+    ] as const) {
+      const mainPath = path.join(outputDir, `font-${name}-${size}.txt`);
+      await writeFile(mainPath, text);
+      const rerun = await analyze(mainPath, String(size));
+      assert(
+        fontWarnings(rerun).length > 0 === shouldWarn &&
+          (rerun.errors ?? []).length === 0,
+        `${name}: at ${size}pt (fitSize ${fitSize}) expected ${shouldWarn ? "a" : "no"} TEXT_WRAP / TEXT_NEAR_BOUNDARY and no errors, got ${JSON.stringify([...(rerun.errors ?? []), ...fontWarnings(rerun)])}`,
+      );
+    }
+  }
+}
+
 async function runBatchSmoke() {
   const reportPath = path.join(outputDir, "batch-report.json");
   const previewPath = path.join(outputDir, "batch-preview.png");
@@ -665,6 +833,8 @@ async function main() {
   await runMergedLineWrapSmoke();
   await runPinyinSpacingNearBoundarySmoke();
   await runHintingIndependentWidthSmoke();
+  await runPreviewSlidesSmoke();
+  await runFontSuggestionSmoke();
   await runBatchSmoke();
   console.log(`CLI smoke tests passed. Outputs: ${outputDir}`);
 }

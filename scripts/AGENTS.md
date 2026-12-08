@@ -26,6 +26,9 @@ scripts/
   cli/inline-overrides.ts      Key/value checks for inline JSON overrides; override-schema output
   cli/text-overflow.ts         Playwright measurement for TEXT_WRAP / TEXT_NEAR_BOUNDARY, and the
                                glyph ink rectangles for TEXT_OVERLAP
+  cli/font-fit.ts              fontSuggestions: which setting sizes a warned line, writing a size
+                               into the lyrics text, the one-point-per-round search
+  cli/settings-fix.ts          Song / deck / slide override settings line changes, as edits and as `fix` text
   cli/text-overlap.ts          TEXT_OVERLAP: which glyphs of two text boxes overlap (tolerance),
                                and the warning with its line number and suggestion
   cli/derive-live.ts           derive-live: onsite lyrics file -> live baseline (drops @khen-allow, @khen-onsite-*,
@@ -33,6 +36,7 @@ scripts/
   cli/batch.ts                 --variant parsing and per-variant options
   cli/presets.ts               Preset IDs, display names, aliases
   cli/assets.ts                Embeds background images from public/ into settings
+  cli/preview.ts               Preview grid badges (WRAP / NEAR EDGE); --preview-slides list parsing and check
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
   layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)
@@ -56,6 +60,9 @@ layout. It is shared by all three report commands:
    matches is an error), load the `--preset`, merge deck and song JSON,
    and record the preset each song is laid out with. Song JSON that is ignored
    (and does more than repeat the deck preset) is `SONG_SETTINGS_IGNORED`.
+   A song whose lyric lines have letters but no CJK character and whose
+   preset is `onsiteChinesePreset` or `liveChinesePreset` is
+   `ENGLISH_SONG_CHINESE_PRESET` (not for a song with `SONG_SETTINGS_IGNORED`).
 
 Then:
 
@@ -66,7 +73,9 @@ Then:
   returned plan, runs the overflow detector,
   turns its warnings into report diagnostics (`toReportDiagnostic`: file line
   numbers, and a suggestion for `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` when the
-  detector gave none) and optionally renders the preview grid. The detector
+  detector gave none) and optionally renders the preview grid (only the
+  `--preview-slides`, enlarged, when given; they are checked against the slide
+  count before the detector runs). The detector
   also returns `TEXT_OVERLAP` warnings (with their own suggestion). Both
   checks run in one page that embeds the fonts from `public/fonts` (without
   `local()` sources) and share the helpers in `browserHelpers`: the wrap check
@@ -76,6 +85,26 @@ Then:
   that wrapped. A failure in the overlap stage becomes the info
   `TEXT_OVERLAP_SKIPPED`; an unreadable bundled font becomes
   `TEXT_FONT_MISSING`. `TEXT_OVERLAP` does not add to `overflowSlideIndices`.
+- With unaccepted `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` on lyric lines,
+  `suggestFontSizes` then fills `fontSuggestions`: `findFontTargets` groups
+  the warnings by the setting that sizes their text (song or slide override,
+  `text.fontSize` or the textbox's `textboxFontSize`, read from the plan's
+  textbox styles), and `searchFitSizes` lowers every group one point per
+  round. Each round `applyFontSizes` writes the sizes into a copy of the main
+  text and that copy goes through `prepareLyrics`, `layOut` and `measure`
+  (`wrapOnly`, no overlap stage) in the same measuring page
+  (`openTextMeasurer`). A group clears when its warnings are gone and its
+  song has no warning the original run did not have (`stillWarningTargets`).
+  Measuring the real layout, not scaling, is what makes `fitSize` agree with
+  a re-run. A failure here becomes the info `FONT_SUGGESTIONS_SKIPPED`.
+- `cli/settings-fix.ts` builds a settings-line change both as edits and as
+  the instruction text an agent applies (`fix`), for `fontSuggestions` and
+  `ENGLISH_SONG_CHINESE_PRESET` alike, so the agent is told exactly what was
+  measured. An instruction names a line by its text, and by which occurrence
+  in the file when the text is not unique (fixes change only settings lines,
+  so the count holds while they are applied). Change the wording there and in
+  `__tests__/helpers/apply-fix.ts`, which applies a fix text word for word in
+  tests and throws on an anchor that is not unique.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
   A blocked run writes no PPTX and leaves `outputs.pptx` absent; a file that an
   earlier run wrote to the same path is left untouched.
@@ -211,7 +240,9 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`,
 `npm run type-check` and `npm test` on Node 22. Jest tests replace the
 Playwright overflow detector with a stub (`textOverflowDetector` option,
 `noOverflowDetector` in `__tests__/helpers/slide-digest.ts`), so they do not
-need a browser.
+need a browser. A stub that returns lyric-line warnings is called again, with
+`wrapOnly: true`, for each round of the font size search;
+`__tests__/cli-font-fit.test.ts` has a stub that warns by font size.
 
 CI then installs Playwright's `chromium-headless-shell` and runs
 `npm run test:cli` (about 30 seconds).

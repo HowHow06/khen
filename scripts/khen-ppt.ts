@@ -67,6 +67,7 @@ async function main() {
     filename: options.filename,
     preset: options.preset,
     previewGrid: options.previewGrid,
+    previewSlides: options.previewSlides,
     report: options.report,
     sectionPresets: options.sectionPresets,
     strict: options.strict,

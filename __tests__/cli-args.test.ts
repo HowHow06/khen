@@ -53,7 +53,13 @@ describe("khen-ppt CLI args", () => {
 
   it("rejects --config, which was removed in favour of presets and inline JSON", () => {
     expect(() =>
-      parseCliArgs(["check", "--main", "lyrics.txt", "--config", "settings.json"]),
+      parseCliArgs([
+        "check",
+        "--main",
+        "lyrics.txt",
+        "--config",
+        "settings.json",
+      ]),
     ).toThrow(/Unknown option '--config'/);
     expect(() =>
       parseCliArgs(["check", "--main", "lyrics.txt", "-c", "settings.json"]),
@@ -65,5 +71,64 @@ describe("khen-ppt CLI args", () => {
 
     expect(parsed.command).toBe("override-schema");
     expect(parsed.detail).toBe(true);
+  });
+});
+
+describe("--preview-slides", () => {
+  it("parses the slide list", () => {
+    const parsed = parseCliArgs([
+      "analyze",
+      "--main",
+      "lyrics.txt",
+      "--preview-grid",
+      "zoom.png",
+      "--preview-slides",
+      "3,7-9",
+    ]);
+    expect(parsed.previewSlides).toEqual([3, 7, 8, 9]);
+  });
+
+  it("is undefined when not given", () => {
+    expect(parseCliArgs(["analyze", "--main", "a.txt"]).previewSlides).toBe(
+      undefined,
+    );
+  });
+
+  it("needs --preview-grid for the image path", () => {
+    expect(() =>
+      parseCliArgs(["analyze", "--main", "a.txt", "--preview-slides", "3"]),
+    ).toThrow("--preview-slides needs --preview-grid <path>");
+  });
+
+  it("rejects a malformed list", () => {
+    expect(() =>
+      parseCliArgs([
+        "analyze",
+        "--main",
+        "a.txt",
+        "--preview-grid",
+        "z.png",
+        "--preview-slides",
+        "3-x",
+      ]),
+    ).toThrow(/--preview-slides/);
+  });
+});
+
+describe("--preview-slides with batch", () => {
+  it("is rejected, because each variant numbers its slides differently", () => {
+    expect(() =>
+      parseCliArgs([
+        "batch",
+        "--main",
+        "a.txt",
+        "--variant",
+        "onsite=onsite-chinese",
+        "--preview-grid",
+        "z.png",
+        "--preview-slides",
+        "3",
+      ]),
+    ).toThrow("--preview-slides does not work with batch");
   });
 });

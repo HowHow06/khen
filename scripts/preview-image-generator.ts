@@ -136,6 +136,20 @@ interface InternalPresentation {
 
 const POINTS_TO_INCHES = 1 / 72;
 
+type PreviewImageOptions = {
+  /** Text of the badge drawn on a slide, by 1-based slide number. */
+  badges?: Map<number, string>;
+  /** Draw only these 1-based slides, enlarged, instead of the whole deck. */
+  slides?: number[];
+};
+
+const GRID_SLIDE_WIDTH = 480;
+const GRID_COLUMNS = 4;
+const ENLARGED_SLIDE_WIDTH = 960;
+const ENLARGED_COLUMNS = 2;
+const COLUMN_GAP = 20;
+const PAGE_PADDING = 40;
+
 function layoutToInches(layout: string): [number, number] {
   switch (layout) {
     case "16x10":
@@ -345,7 +359,7 @@ function renderSlide(
   masterSlide: InternalMasterSlide | undefined,
   dimensions: [number, number],
   slideWidth: number,
-  hasOverflow = false,
+  badge?: string,
 ): string {
   // Get background from slide or master slide
   const backgroundColor = slide.backgroundColor ?? masterSlide?.backgroundColor;
@@ -382,7 +396,7 @@ function renderSlide(
       white-space: pre-wrap;
       overflow: hidden;
       border-radius: 8px;
-      box-shadow: ${hasOverflow ? "0 0 0 4px rgba(245, 158, 11, 0.95), 0 0 0 1px rgba(0,0,0,0.1)" : "0 0 0 1px rgba(0,0,0,0.1)"};
+      box-shadow: ${badge ? "0 0 0 4px rgba(245, 158, 11, 0.95), 0 0 0 1px rgba(0,0,0,0.1)" : "0 0 0 1px rgba(0,0,0,0.1)"};
     ">
       ${
         bgImageUrl
@@ -398,7 +412,7 @@ function renderSlide(
       ${masterObjects}
       ${slideObjects}
       ${
-        hasOverflow
+        badge
           ? `<div style="
               position: absolute;
               right: 10px;
@@ -412,7 +426,7 @@ function renderSlide(
               padding: 7px 9px;
               border-radius: 9999px;
               box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-            ">WRAP</div>`
+            ">${badge}</div>`
           : ""
       }
     </div>
@@ -422,18 +436,26 @@ function renderSlide(
 function generatePreviewHtml(
   config: InternalPresentation,
   fontCSS: string,
-  options: { overflowSlideIndices?: Set<number> } = {},
+  options: PreviewImageOptions = {},
 ): string {
   const dimensions = layoutToInches(config.layout);
-  const slideWidth = 480; // Increased from 320 for better visibility
+  const chosen = options.slides ? new Set(options.slides) : null;
+  const slideWidth = chosen ? ENLARGED_SLIDE_WIDTH : GRID_SLIDE_WIDTH;
+  const columns = chosen
+    ? Math.min(ENLARGED_COLUMNS, chosen.size)
+    : GRID_COLUMNS;
 
-  // Group slides by section
+  // Group slides by section; enlarged slides share one group, so that they
+  // fill the columns, and carry their section name in their label.
   const slidesBySection: Record<
     string,
     Array<{ slide: InternalSlide; index: number }>
   > = {};
   config.slides.forEach((slide, index) => {
-    const sectionName = slide.sectionName || "Slides";
+    if (chosen && !chosen.has(index + 1)) return;
+    const sectionName = chosen
+      ? "Selected slides"
+      : slide.sectionName || "Slides";
     if (!slidesBySection[sectionName]) {
       slidesBySection[sectionName] = [];
     }
@@ -449,7 +471,7 @@ function generatePreviewHtml(
           const masterSlide = slide.masterName
             ? config.masterSlides[slide.masterName]
             : undefined;
-          const hasOverflow = options.overflowSlideIndices?.has(index) ?? false;
+          const badge = options.badges?.get(index);
 
           return `
             <div style="
@@ -463,7 +485,7 @@ function generatePreviewHtml(
                 border-radius: 8px;
                 overflow: hidden;
               ">
-                ${renderSlide(slide, masterSlide, dimensions, slideWidth, hasOverflow)}
+                ${renderSlide(slide, masterSlide, dimensions, slideWidth, badge)}
               </div>
               <span style="
                 font-size: 11px;
@@ -471,7 +493,7 @@ function generatePreviewHtml(
                 background-color: #18181b;
                 padding: 4px 10px;
                 border-radius: 6px;
-              ">Slide ${index}</span>
+              ">Slide ${index}${chosen && slide.sectionName ? ` · ${escapeHtml(removeNumbering(slide.sectionName.trim()))}` : ""}</span>
             </div>
           `;
         })
@@ -503,8 +525,8 @@ function generatePreviewHtml(
           </div>
           <div style="
             display: grid;
-            grid-template-columns: repeat(4, ${slideWidth}px);
-            gap: 20px;
+            grid-template-columns: repeat(${columns}, ${slideWidth}px);
+            gap: ${COLUMN_GAP}px;
           ">
             ${slidesHtml}
           </div>
@@ -526,8 +548,9 @@ function generatePreviewHtml(
         body {
           font-family: system-ui, -apple-system, sans-serif;
           background-color: #09090b;
-          padding: 40px;
-          width: 2100px;
+          padding: ${PAGE_PADDING}px;
+          /* As wide as the slide grid; the screenshot takes the page width. */
+          width: max-content;
         }
       </style>
     </head>
@@ -544,7 +567,7 @@ function generatePreviewHtml(
           background-clip: text;
         ">Khen PPT Preview</h1>
         <p style="font-size: 14px; color: #71717a; margin: 0;">
-          ${config.slides.length} slides • Generated ${new Date().toLocaleDateString()}
+          ${chosen ? `Slides ${options.slides!.join(", ")} of ${config.slides.length}` : `${config.slides.length} slides`} • Generated ${new Date().toLocaleDateString()}
         </p>
       </div>
       ${sectionsHtml}
@@ -556,7 +579,7 @@ function generatePreviewHtml(
 export async function generatePreviewImage(
   config: InternalPresentation,
   outputPath: string,
-  options: { overflowSlideIndices?: Set<number> } = {},
+  options: PreviewImageOptions = {},
 ): Promise<string> {
   // Load font CSS with embedded base64 fonts
   const fontCSS = await loadFontCSS();
@@ -572,6 +595,11 @@ export async function generatePreviewImage(
 
   // Set content and wait for rendering
   await page.setContent(html, { waitUntil: "domcontentloaded" });
+  // The full-page screenshot is never narrower than the viewport (1280px).
+  await page.setViewportSize({
+    width: await page.evaluate(() => document.body.scrollWidth),
+    height: 720,
+  });
 
   await page.evaluate(async () => {
     await Promise.all(

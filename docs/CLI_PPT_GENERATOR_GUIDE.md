@@ -174,6 +174,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added.                                                             |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
+| `--preview-slides`    | `analyze`, `generate`                   | With `--preview-grid`: the PNG shows only these slides, 960px wide (twice the grid size), two per row. Format: `3,7-9`; numbers are the `slide` numbers of warnings. A slide the deck does not have stops the run (exit `1`) before text is measured. Not with `batch`, whose variants number their slides differently. |
 | `--report`            | `check`, `analyze`, `generate`, `batch`, `override-schema` | Writes the full JSON report to this file. Parent directories are created.                               |
 | `--summary`           | `check`, `analyze`, `generate`          | Prints the short summary instead of the full report when `--report` is not set.                                           |
 | `--strict`            | `check`, `analyze`, `generate`, `batch` | Also enforces the [service-file conventions](#service-file-conventions---strict).                                         |
@@ -222,7 +223,7 @@ Summary printed by the `analyze` example above:
 }
 ```
 
-Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Candara` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
+Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Candara` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
 
 ## Presets
 
@@ -643,7 +644,19 @@ Use the preview grid when an agent needs visual feedback before creating the fin
 - Verify English songs ignore pinyin when an English preset is applied.
 - Locate the slide number that needs lyric edits.
 
-When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and `WRAP` badge. The JSON report remains the source of truth for the exact line numbers.
+When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and a badge: `WRAP` when text on the slide wraps (`TEXT_WRAP`), `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY` and no `TEXT_WRAP`). Accepted warnings are badged too. `TEXT_OVERLAP` gets no badge. The JSON report remains the source of truth for the exact line numbers.
+
+To look closely at a few slides, add `--preview-slides` with their numbers (the `slide` of a warning). The image at the `--preview-grid` path then holds only those slides, enlarged, each labelled with its number and section, and with the same badges:
+
+```bash
+npx tsx scripts/khen-ppt.ts analyze \
+  --main __tests__/fixtures/lyrics/service-onsite.txt \
+  --preset "Default Onsite Chinese" \
+  --auto-pinyin \
+  --preview-grid /tmp/khen/onsite-slides.png \
+  --preview-slides 2,19-20 \
+  --report /tmp/khen/onsite-report.json
+```
 
 No preview grid is written when the input has errors, because no slides are laid out.
 
@@ -664,6 +677,7 @@ Top-level fields:
 | `summary`              | `mainLineCount`, `secondaryLineCount` (lines the generator sees, without settings and `@khen-*` lines), `songCount`, `subsectionCount`, `slideCount`, `hasCover`. |
 | `outputs`              | Paths written by the command: `pptx`, `previewGrid`, `report`.                                                                       |
 | `overflowSlideIndices` | Slide numbers where wrapped text was detected, in lyric, pinyin, translation, or cover text.                                        |
+| `fontSuggestions`      | For each song and setting with unaccepted `TEXT_WRAP` / `TEXT_NEAR_BOUNDARY` on lyric or secondary lines, the largest font size that clears them. See [Font Size Suggestions](#font-size-suggestions). Empty for `check`. |
 | `sections`             | One entry per song: `index`, `name`, `preset` (the preset the song was actually laid out with), `slideIndices`.                      |
 | `notes`                | `@khen-note` / `@khen-onsite-note` / `@khen-live-note` lines: `songIndex`, `songName`, `key`, `text`, `lineNumber`.                  |
 | `lineMappings`         | Each rendered line of the main file mapped to a slide: `lineNumber`, `slideIndex`, `lineType`, `sectionName`, `isSpecialLine`.       |
@@ -715,13 +729,52 @@ Agents should use `lineNumber`, `lineType`, `contentType`, `text`, and `sourceTe
 
 Text is measured in Chromium with the Microsoft YaHei and Ebrima files bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Candara` on English covers, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
 
+### Font Size Suggestions
+
+When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyric or secondary lines (not covers) that no `@khen-allow` accepts, the same run also works out the largest whole-point font size at which those warnings are gone, and reports it in `fontSuggestions`, in the full report and in the summary. There is one entry per song, file and setting. A real entry (`20260816_choir_onsite.txt` with its song size removed):
+
+```json
+"fontSuggestions": [
+  {
+    "song": 1,
+    "file": "main",
+    "setting": "content.main.text.fontSize",
+    "currentSize": 44,
+    "fitSize": 41,
+    "slides": [7, 14, 15, 21],
+    "fix": "Make the line directly below \"---- Faith to Carry On\" (line 2) this settings line, replacing the settings line there if there is one: {\"general\":{\"useMainSectionSettings\":false,\"presetChosen\":\"onsiteEnglishPreset\"},\"content\":{\"main\":{\"text\":{\"fontSize\":41}}}}."
+  }
+]
+```
+
+| Field               | Meaning                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `song`              | Song number (`---- ` lines counted from 1), as in `songs[].index`.                                        |
+| `file`              | `main` (lyrics) or `secondary` (pinyin or translation).                                                   |
+| `setting`           | The setting that sizes the lines: `content.<file>.text.fontSize`, or `content.<file>.textbox.textboxN.textboxFontSize` when the lines are in a textbox with its own size. |
+| `slideOverrideLine` | Only when the lines are styled by a slide override: the line of that `{"$scope":"slide",...}` JSON. The size goes there, not on the song's line. |
+| `currentSize`       | The size the lines are drawn at now, after deck, song, slide and textbox settings.                        |
+| `fitSize`           | The largest size at which none of that song's lines sized by this setting warns, and no other line of the song starts to. `null` when nothing down to 10 points below `currentSize` does: split the line instead. |
+| `slides`            | The slides with the warnings.                                                                             |
+| `fix`               | What to change, word for word. Each instruction ends with the exact line to write. With `fitSize: null` it says to split the line. |
+
+Apply `fix` as written. Its instructions are:
+
+- `Make the line directly below "---- Name" (line N) this settings line, replacing the settings line there if there is one: {...}.` The song's settings line. It keeps what the song line had and, for a song that used the deck's settings, what the deck line sets (sizes, colours), with `"useMainBackgroundColor":true` / `"useMainBackgroundImage":true` when the deck line sets `mainBackgroundColor` / `mainBackgroundImage`, so only the suggested size changes.
+- `If the first line of the file is not a settings line, add this as its first line: {...}.` or `Replace the first line of the file with: {...}.` Per-song settings must be on in the deck line for a song line to apply.
+- `Replace the slide override line directly above "lyric line" (line N) with: {...}.`
+
+Entries that change the same line share one `fix` that sets all of their sizes (a song's main and secondary sizes are one song line). Every instruction finds its place by the text of a nearby line; when several lines of the file have that text, it says which one, e.g. `directly below the 2nd line "---- Same Title"` or `directly above the 2nd line "主祢真伟大"` (counted from the top of the file, among lines with exactly that text). Every instruction and gives the same file when applied again, so the fixes of all entries can be applied one after another; the line numbers in brackets are those of the file as analyzed. A warning that an entry clears says so in its own `fix` (`Lower the font size to 41 ...`).
+
+The size is not estimated: each candidate is written into a copy of the lyrics file with these same edits, and the copy is laid out and measured with the same check that gives the warnings, in the same browser. So `fitSize` clears the warnings when the `fix` is applied, and `fitSize + 1` does not. All entries go down one point per round; a round lays the deck out again and runs the wrap and edge check (not the overlap check), at most 10 rounds, plus one when an entry is `null`, to measure the found sizes alone. On a laptop a round of an 88-slide deck takes about 30 ms, so the search adds up to about 0.3 to 0.5 s; expect several times that on a small host. Overlap (`TEXT_OVERLAP`) is not part of the search: rerun `analyze` after the change. A song with an unaccepted `ENGLISH_SONG_CHINESE_PRESET` gets no entry: its fix is the English preset. If the search itself fails, the warnings are still complete and `info[]` has `FONT_SUGGESTIONS_SKIPPED`.
+
 ### Repair Loop For Agents
 
 When `warnings[]` contains `TEXT_WRAP`:
 
 1. Read `lineNumber`, `lineType`, `contentType`, `text`, and `sourceText`.
 2. Inspect the preview grid slide if `outputs.previewGrid` exists.
-3. If the wrap is visually bad, edit the source line by adding a manual line break.
+3. If the wrap is visually bad and the line should stay whole, set the size from `fontSuggestions`; otherwise edit the source line by adding a manual line break.
 4. For normal lyrics, split the long lyric line into two lyric lines.
 5. For cover text, split the title/subtitle in the cover source line, for example by inserting `\n` where the title should break.
 6. If the wrap looks fine, accept it with `@khen-allow: TEXT_WRAP -- reason` in that song.
@@ -764,7 +817,7 @@ To fix a cover overlap, do both: split the title with a literal `\n` at a natura
 
 Tune `cover.main.coverTitlePositionY`, `cover.main.coverTitleFontSize`, `cover.secondary.coverTitlePositionY` and `cover.secondary.coverTitleFontSize` further if the warning stays. To fix a content overlap, split the lyric line into two physical lines; when the secondary text wrapped (`contentType: "secondary"`), shorten the translation or split the line at the same place in both files. If the overlap is acceptable, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.
 
-A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices` or to the preview grid's `WRAP` badge: that field lists slides with text that does not fit its box.
+A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices` or give a slide a badge in the preview grid: that field lists slides with text that does not fit its box.
 
 ### Repair Loop For Long Titles And Cover Slides
 
@@ -839,6 +892,7 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
 | `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` | warning | Song JSON without `general.useMainSectionSettings`.                                        |
+| `ENGLISH_SONG_CHINESE_PRESET`            | warning | A song whose lyric lines have letters but no Chinese (CJK) character is laid out with `onsiteChinesePreset` or `liveChinesePreset`. `fix` gives the exact song settings line that switches it to the matching English preset (keeping a `mainBackgroundColor` / `mainBackgroundImage` the deck line sets; otherwise the song gets the English preset's background), and the deck line change it needs, in the words of a `fontSuggestions` fix (see [Font Size Suggestions](#font-size-suggestions)), so the fixes of several songs can be applied one after another. When `--section-preset` chose the Chinese preset, `fix` says to change that option. Not reported for a song with `SONG_SETTINGS_IGNORED`. A song that is meant to use the Chinese preset (for example a song of only `Hallelujah` lines) can be accepted with `@khen-allow`. |
 
 Rendered slides (`analyze`, `generate`, `batch`; `scripts/cli/text-overflow.ts`):
 
@@ -848,6 +902,7 @@ Rendered slides (`analyze`, `generate`, `batch`; `scripts/cli/text-overflow.ts`)
 | `TEXT_NEAR_BOUNDARY` | warning | A line may extend past the visible content area of the preset. |
 | `TEXT_OVERLAP`       | warning | The text of two different text boxes on one slide is drawn over each other, typically a long cover title wrapping into the secondary title. |
 | `TEXT_OVERLAP_SKIPPED` | info  | The overlap check failed and was skipped; the message says why. The other warnings are complete. |
+| `FONT_SUGGESTIONS_SKIPPED` | info | The font size search for `fontSuggestions` failed; the message says why. The warnings are complete. |
 | `TEXT_FONT_MISSING`  | info    | A bundled font file in `public/fonts` could not be read; text in it was measured with an installed font. |
 
 Inline `general.presetChosen` and slide `preset` must use internal preset IDs such as `onsiteChinesePreset`, not display names like `Default Onsite Chinese` and not CLI aliases like `onsite-chinese`. Dump the valid shape whenever unsure:

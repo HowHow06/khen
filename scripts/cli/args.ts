@@ -1,4 +1,5 @@
 import { parseArgs } from "util";
+import { parseSlideList } from "./preview";
 
 export type CliCommand =
   | "check"
@@ -19,6 +20,8 @@ export type ParsedCliArgs = {
   filename?: string;
   preset?: string;
   previewGrid?: string;
+  /** Slides the preview image shows, enlarged, instead of the whole deck. */
+  previewSlides?: number[];
   report?: string;
   sectionPresets: string[];
   variants: string[];
@@ -58,6 +61,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       filename: { type: "string", short: "f" },
       preset: { type: "string" },
       "preview-grid": { type: "string" },
+      "preview-slides": { type: "string" },
       report: { type: "string" },
       "section-preset": { type: "string", multiple: true, default: [] },
       variant: { type: "string", multiple: true, default: [] },
@@ -71,6 +75,18 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     strict: true,
   });
 
+  const previewSlides = values["preview-slides"] as string | undefined;
+  if (previewSlides !== undefined && command === "batch") {
+    throw new Error(
+      "--preview-slides does not work with batch: each variant numbers its slides differently. Run analyze once per variant with --preview-slides.",
+    );
+  }
+  if (previewSlides !== undefined && !values["preview-grid"]) {
+    throw new Error(
+      "--preview-slides needs --preview-grid <path> for the image to write.",
+    );
+  }
+
   return {
     command,
     main: values.main as string | undefined,
@@ -81,6 +97,8 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     filename: values.filename as string | undefined,
     preset: values.preset as string | undefined,
     previewGrid: values["preview-grid"] as string | undefined,
+    previewSlides:
+      previewSlides === undefined ? undefined : parseSlideList(previewSlides),
     report: values.report as string | undefined,
     sectionPresets: values["section-preset"] as string[],
     variants: values.variant as string[],
@@ -120,6 +138,8 @@ Options:
   --filename, -f          Output filename without extension
   --out                   (derive-live) File to write the live lyrics to (default: stdout)
   --preview-grid          Path to write preview PNG
+  --preview-slides        Only these slides, enlarged, in the --preview-grid PNG,
+                          e.g. 3,7-9 (numbers as "slide" in warnings)
   --report                Path to write report JSON
   --json                  Print report JSON to stdout only when --report is not set
   --summary               Print the short summary to stdout instead of the full report
