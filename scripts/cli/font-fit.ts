@@ -449,7 +449,8 @@ export function toFontSuggestions(
             slideOverrideLine:
               context.renderedLines[target.slideOverrideIndex].lineNumber,
           }),
-      ...(target.insertAboveIndex === undefined
+      // With no size, the fix says to split the line: no line is placed.
+      ...(target.insertAboveIndex === undefined || fitSize === null
         ? {}
         : {
             insertAboveLine:

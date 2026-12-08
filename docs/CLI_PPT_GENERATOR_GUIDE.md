@@ -762,7 +762,7 @@ A real entry (`20260816_choir_onsite.txt` with its song size removed), with warn
 | `setting`           | The setting that sizes the lines: `content.<file>.text.fontSize`, or `content.<file>.textbox.textboxN.textboxFontSize` when the lines are in a textbox with its own size. |
 | `scope`             | Where `fix` writes the size: `song` (the song's settings line, the whole song) or `slide` (a slide override line, that slide only). |
 | `slideOverrideLine` | Only when the lines are styled by a slide override that is already in the file: the line of that `{"$scope":"slide",...}` JSON. The size goes there, not on the song's line. |
-| `insertAboveLine`   | Only when one slide without a slide override is too wide: the line number of that slide's first lyric line. `fix` inserts a new slide override line directly above it. |
+| `insertAboveLine`   | Only when one slide without a slide override is too wide: the line number of that slide's first lyric line. `fix` inserts a new slide override line directly above it. Not given with `fitSize: null`. |
 | `currentSize`       | The size the lines are drawn at now, after deck, song, slide and textbox settings.                        |
 | `fitSize`           | The largest size at which none of that song's lines sized by this setting warns, and no other line of the song starts to. `null` when nothing down to 10 points below `currentSize` does: split the line instead. |
 | `slides`            | The slides with the warnings.                                                                             |

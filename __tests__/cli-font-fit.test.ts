@@ -218,6 +218,9 @@ describe("fontSuggestions", () => {
     expect(report.fontSuggestions).toEqual([
       expect.objectContaining({ currentSize: 60, fitSize: null }),
     ]);
+    // The fix says to split the line: no slide override line is placed.
+    expect(report.fontSuggestions[0].scope).toBe("slide");
+    expect(report.fontSuggestions[0]).not.toHaveProperty("insertAboveLine");
   });
 
   it("measures candidates without the overlap check, in as many runs as points lowered", async () => {
