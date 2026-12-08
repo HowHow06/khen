@@ -181,8 +181,8 @@ moves it on; it starts a new slide when the slot is 0. Covers and `***` always
 start a slide; `**`, section lines, song lines, slide override lines and covers
 end the slide (slot 0); metadata lines do nothing. Slide overrides style the
 slide that starts at the next cover or lyric line, laid out with the
-override's counts; a second override line before that slide replaces the
-waiting one. `validateSlideOverridesUsed` in `lib/lyrics/validate.ts`
+override's counts; a second valid override line before that slide
+replaces the waiting one (one with broken JSON does not). `validateSlideOverridesUsed` in `lib/lyrics/validate.ts`
 reports an override that styles nothing (no cover or lyric line after it in
 its song, or replaced that way) as `SLIDE_OVERRIDE_UNUSED`; keep it in step
 with the planner. The slide size changes only where the slot is 0 (a song

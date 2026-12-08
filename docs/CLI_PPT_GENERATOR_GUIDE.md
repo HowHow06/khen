@@ -488,7 +488,7 @@ Rules:
 - `"$scope":"slide"` is required. JSON without it in the middle of lyrics is the error `JSON_MISPLACED`.
 - A slide override directly below a `---- ` line is applied to the whole song and reported as `SLIDE_OVERRIDE_MISPLACED`.
 - A slide override with no lyric or title line after it in its song styles nothing and is reported as `SLIDE_OVERRIDE_UNUSED`.
-- Of two slide overrides in a row (with no lyric, title or blank line between them), only the second styles the slide; the first is dropped, not merged, and is reported as `SLIDE_OVERRIDE_UNUSED` on its line, with a `fix` to merge the two into one JSON line.
+- Of two valid slide overrides in a row (with no lyric, title or blank line between them; a line with broken JSON is `JSON_INVALID` and does not count), only the second styles the slide; the first is dropped, not merged, and is reported as `SLIDE_OVERRIDE_UNUSED` on its line, with a `fix` to merge the two into one JSON line.
 - `preset` must be an internal preset ID such as `onsiteEnglishPreset`, not `Default Onsite English` or `onsite-english`.
 - The directive is consumed and does not render as lyric text.
 - The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.

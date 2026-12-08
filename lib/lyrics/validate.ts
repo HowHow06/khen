@@ -183,6 +183,12 @@ function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
     if (line.kind === "song") {
       reportWaiting();
     } else if (line.kind === "json" && line.jsonRole === "slide") {
+      // Like the planner (parseSlideOverride), only valid JSON replaces the
+      // waiting override; broken JSON is JSON_INVALID.
+      if (!line.json) {
+        waiting.push(line);
+        continue;
+      }
       if (pending) {
         const dropped = pending;
         report(

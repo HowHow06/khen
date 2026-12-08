@@ -618,6 +618,15 @@ describe("validateLyricsDocument", () => {
       ]);
     });
 
+    it("does not let a slide override with broken JSON replace the one before it", () => {
+      const broken = '{"$scope":"slide","general":{"lineCountPerTextbox":2}';
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", SLIDE_JSON, broken, "la", "la"),
+      );
+      expect(diagnostics.map((d) => d.code)).not.toContain("SLIDE_OVERRIDE_UNUSED");
+      expect(single(diagnostics, "JSON_INVALID")).toMatchObject({ lineNumber: 6 });
+    });
+
     it("reports each dropped override of three in a row, and an unused last one once", () => {
       const diagnostics = validate(
         text("---- A", "# A", "--- V", "la", SLIDE_JSON, SLIDE_JSON, SLIDE_JSON, "---- B", "# B"),
