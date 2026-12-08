@@ -90,6 +90,8 @@ npx tsx scripts/khen-ppt.ts generate \
 
 This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx`. The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
 
+The name must be one plain file name: spaces, dots inside the name (`20261108_pnw_onsite.v2`), brackets and Chinese characters are fine. A `--filename` that is empty or only spaces, contains `/` or `\`, is `.` or `..`, or contains a control character (a tab or a line break) stops the CLI before anything is read, with `Invalid --filename "...": <reason>` on stderr and exit code `1`; put the folder in `--output`. The same rule applies to a non-empty `file.filename` in the deck settings line, which is then the error `INLINE_OVERRIDE_VALUE_INVALID` on that line (`check`, `analyze` and `generate` alike; `""` still means the default name).
+
 ### `batch`
 
 Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path.
@@ -171,7 +173,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
 | `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
 | `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
-| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added.                                                             |
+| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added. No `/`, `\`, control characters, `.`/`..` or blank name.    |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
 | `--preview-slides`    | `analyze`, `generate`                   | With `--preview-grid`: the PNG shows only these slides, 960px wide (twice the grid size), two per row. Format: `3,7-9`; numbers are the `slide` numbers of warnings. A slide the deck does not have stops the run (exit `1`) before text is measured. Not with `batch`, whose variants number their slides differently. |
@@ -889,7 +891,7 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `NO_CONTENT`                             | error   | The main file has no cover line and no lyric line, so there is nothing to put on a slide.   |
 | `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
 | `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
-| `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
+| `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format, or `file.filename` is not a plain file name (see [`generate`](#generate)). |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
 | `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` | warning | Song JSON without `general.useMainSectionSettings`.                                        |
 | `ENGLISH_SONG_CHINESE_PRESET`            | warning | A song whose lyric lines have letters but no Chinese (CJK) character is laid out with `onsiteChinesePreset` or `liveChinesePreset`. `fix` gives the exact song settings line that switches it to the matching English preset (keeping a `mainBackgroundColor` / `mainBackgroundImage` the deck line sets; otherwise the song gets the English preset's background), and the deck line change it needs, in the words of a `fontSuggestions` fix (see [Font Size Suggestions](#font-size-suggestions)), so the fixes of several songs can be applied one after another. When `--section-preset` chose the Chinese preset, `fix` says to change that option. Not reported for a song with `SONG_SETTINGS_IGNORED`. A song that is meant to use the Chinese preset (for example a song of only `Hallelujah` lines) can be accepted with `@khen-allow`. |

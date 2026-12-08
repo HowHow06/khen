@@ -132,3 +132,51 @@ describe("--preview-slides with batch", () => {
     ).toThrow("--preview-slides does not work with batch");
   });
 });
+
+describe("--filename", () => {
+  const parseFilename = (filename: string) =>
+    parseCliArgs(["generate", "--main", "a.txt", "--filename", filename])
+      .filename;
+
+  it.each([
+    "20261108_pnw_onsite.v2",
+    "20240101 PNW",
+    "Christmas (live)",
+    "圣诞崇拜 2026",
+  ])("keeps %p as it is", (filename) => {
+    expect(parseFilename(filename)).toBe(filename);
+  });
+
+  it.each([
+    ["", /--filename/],
+    ["   ", /--filename/],
+    [".", /--filename/],
+    ["..", /--filename/],
+    [" .. ", /--filename/],
+    ["out/deck", /--filename/],
+    ["../deck", /--filename/],
+    ["..\\deck", /--filename/],
+    ["/tmp/deck", /--filename/],
+    ["deck\nname", /--filename/],
+    ["deck\tname", /--filename/],
+    ["deck\u0000", /--filename/],
+    ["deck\u007f", /--filename/],
+  ])("rejects %p", (filename, message) => {
+    expect(() => parseFilename(filename)).toThrow(message);
+  });
+
+  it("says what is wrong and that --output picks the folder", () => {
+    expect(() => parseFilename("out/deck")).toThrow(
+      'Invalid --filename "out/deck": a file name cannot contain "/" or "\\". Put the folder in --output.',
+    );
+    expect(() => parseFilename("  ")).toThrow(
+      'Invalid --filename "  ": the name is empty.',
+    );
+    expect(() => parseFilename("..")).toThrow(
+      'Invalid --filename "..": "." and ".." are not file names.',
+    );
+    expect(() => parseFilename("a\tb")).toThrow(
+      'Invalid --filename "a\\tb": the name contains a control character (such as a tab or a line break).',
+    );
+  });
+});

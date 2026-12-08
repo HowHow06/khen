@@ -1,4 +1,5 @@
 import { parseArgs } from "util";
+import { pptxFilenameProblem } from "./output";
 import { parseSlideList } from "./preview";
 
 export type CliCommand =
@@ -87,6 +88,15 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     );
   }
 
+  const filename = values.filename as string | undefined;
+  const filenameProblem =
+    filename === undefined ? undefined : pptxFilenameProblem(filename);
+  if (filenameProblem) {
+    throw new Error(
+      `Invalid --filename ${JSON.stringify(filename)}: ${filenameProblem}`,
+    );
+  }
+
   return {
     command,
     main: values.main as string | undefined,
@@ -94,7 +104,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     autoPinyin: values["auto-pinyin"] as boolean,
     output: values.output as string,
     out: values.out as string | undefined,
-    filename: values.filename as string | undefined,
+    filename,
     preset: values.preset as string | undefined,
     previewGrid: values["preview-grid"] as string | undefined,
     previewSlides:
@@ -135,7 +145,7 @@ Options:
   --preset                Preset for all sections, e.g. "Default Onsite Chinese"
   --section-preset        Section override, e.g. 2=Default Onsite English
   --output, -o            Output directory (default: current directory)
-  --filename, -f          Output filename without extension
+  --filename, -f          Output filename without extension and without a folder
   --out                   (derive-live) File to write the live lyrics to (default: stdout)
   --preview-grid          Path to write preview PNG
   --preview-slides        Only these slides, enlarged, in the --preview-grid PNG,
