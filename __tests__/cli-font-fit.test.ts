@@ -771,6 +771,53 @@ describe("fontSuggestions, one wide slide among other fixes", () => {
   });
 });
 
+describe("a new slide override", () => {
+  /** The font size each given text is drawn with on a slide (1-based). */
+  const sizesOn = (args: DetectorArgs, slide: number) =>
+    Object.fromEntries(
+      (args.previewConfig as any).slides[slide - 1].objects.flatMap(
+        (object: any) =>
+          (object.text ?? [])
+            .filter((part: any) => (part.text ?? "").trim() !== "")
+            .map((part: any) => [
+              part.text.trim(),
+              part.style?.fontSize ?? object.style?.fontSize,
+            ]),
+      ),
+    );
+
+  it("styles its slide only, not the slide before or after", async () => {
+    const content = text(
+      "---- 晨光之歌",
+      "# 晨光之歌",
+      "--- Verse",
+      "第一行", // slide 2
+      "第二行",
+      "清晨的光", // slide 3
+      LONG,
+      "照亮大地", // slide 4
+      "第六行",
+      "***",
+    );
+    const calls: DetectorArgs[] = [];
+    const detector = sizeLimitDetector({ [LONG]: 54 }, calls);
+    const report = await analyze(content, { textOverflowDetector: detector });
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({ scope: "slide", insertAboveLine: 6 }),
+    ]);
+    calls.length = 0;
+    const fixed = await analyze(applySuggestions(content, report), {
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+    expect([2, 3, 4].map((slide) => sizesOn(calls[0], slide))).toEqual([
+      { 第一行: 60, 第二行: 60 },
+      { 清晨的光: 54, [LONG]: 54 },
+      { 照亮大地: 60, 第六行: 60 },
+    ]);
+  });
+});
+
 describe("applyFontSizes", () => {
   const contextOf = (content: string): FontFixContext => {
     const document = parseLyrics(content);
