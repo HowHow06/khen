@@ -484,11 +484,12 @@ Rules:
 
 - `"$scope":"slide"` is required. JSON without it in the middle of lyrics is the error `JSON_MISPLACED`.
 - A slide override directly below a `---- ` line is applied to the whole song and reported as `SLIDE_OVERRIDE_MISPLACED`.
+- A slide override with no lyric or title line after it in its song styles nothing and is reported as `SLIDE_OVERRIDE_UNUSED`.
 - `preset` must be an internal preset ID such as `onsiteEnglishPreset`, not `Default Onsite English` or `onsite-english`.
 - The directive is consumed and does not render as lyric text.
 - The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.
 - Allowed keys are `$scope`, `preset`, `general`, `cover` and `content`.
-- Changing `lineCountPerTextbox` or `textboxCountPerContentPerSlide` in a slide override can mis-paginate the slides after it. Font, size and colour changes are safe.
+- A slide override can change `lineCountPerTextbox` or `textboxCountPerContentPerSlide`: its slide is laid out with those counts, and the next slide goes back to the song's counts. A `textboxCountPerContentPerSlide` above the number of textboxes the settings define fails with `undefined target textbox settings`.
 
 You can also use explicit settings:
 
@@ -792,6 +793,7 @@ Lyric syntax (always checked; `lib/lyrics/syntax.ts`, `lib/lyrics/validate.ts`):
 | `JSON_INVALID`             | error   | Not a valid JSON object; its settings are ignored.                                        |
 | `JSON_DUPLICATE`           | error   | A second settings line in the same position; only the first is applied.                   |
 | `SLIDE_OVERRIDE_MISPLACED` | error   | `"$scope":"slide"` where song or deck settings go; it applies to the whole song.          |
+| `SLIDE_OVERRIDE_UNUSED`    | warning | A slide override with no lyric or title line after it in its song; it styles nothing.     |
 | `ALLOW_MALFORMED`          | error   | `@khen-allow` without codes or without a `-- reason`.                                     |
 | `ALLOW_OUTSIDE_SONG`       | error   | `@khen-allow` before the first song.                                                      |
 | `NOTE_OUTSIDE_SONG`        | error   | `@khen-*-note` before the first song.                                                     |

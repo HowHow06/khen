@@ -1,0 +1,10 @@
+---- Song
+# 歌 ## Song
+--- Verse
+一
+{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}
+二
+@note: inside the override's slide
+三
+四
+五
