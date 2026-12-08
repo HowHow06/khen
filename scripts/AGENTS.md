@@ -318,10 +318,11 @@ snapshotted, so a change shows there as a snapshot diff. In short:
 Other limitations:
 
 - Text measurement (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, `TEXT_OVERLAP`) uses
-  the Microsoft YaHei and Ebrima files in `public/fonts`. `Candara` (the
-  English cover font) and any other font are not bundled and are
-  measured with a fallback installed on the machine, so English covers can
-  give different results on different machines; this is why an unused
+  the Microsoft YaHei, Ebrima and Candara files (regular and bold) in
+  `public/fonts`, the fonts the presets use. Any other font (for example
+  `Calibri` set in a slide override) is not bundled and is measured with a
+  fallback installed on the machine, so text in it can give different
+  results on different machines; this is why an unused
   `@khen-allow` is `info`, not a warning.
 - Chromium is launched with `--font-render-hinting=none` for measurement and
   for the preview grid. Without it Linux hints glyphs and widths differ from
