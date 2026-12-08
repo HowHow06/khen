@@ -68,6 +68,18 @@ const INSTRUCTIONS: Array<{
       return result;
     },
   },
+  {
+    pattern: new RegExp(
+      String.raw`Insert a new line directly above ${ANCHOR}(?: \(line \d+\))? \(skip this if the line directly above it is already this exact line\), and leave the song's settings line unchanged: $`,
+    ),
+    apply: (lines, json, match) => {
+      const below = resolve(lines, match);
+      if (below > 0 && lines[below - 1].trim() === json) return lines;
+      const result = [...lines];
+      result.splice(below, 0, json);
+      return result;
+    },
+  },
 ];
 
 /** The end of the JSON object that starts at `start`. */

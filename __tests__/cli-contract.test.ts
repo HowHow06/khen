@@ -8,7 +8,7 @@
  * The browser-based overflow detector is always replaced by a stub.
  */
 
-import { mkdtemp, readdir, writeFile } from "fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
 import {
@@ -20,6 +20,7 @@ import {
 import type { CliReport, WorkflowOptions } from "../scripts/cli/workflow";
 import { buildTextOverlapWarnings } from "../scripts/cli/text-overlap";
 import { applyFixText } from "./helpers/apply-fix";
+import { sizeLimitDetector } from "./helpers/size-limit-detector";
 import { buildVariantWorkflowOptions } from "../scripts/cli/batch";
 
 type Detector = NonNullable<WorkflowOptions["textOverflowDetector"]>;
@@ -1196,5 +1197,78 @@ describe("ENGLISH_SONG_CHINESE_PRESET", () => {
     expect(codes(accepted.acknowledged)).toEqual([
       "ENGLISH_SONG_CHINESE_PRESET",
     ]);
+  });
+});
+
+describe("fontSuggestions: song line or slide line", () => {
+  const FIXTURE = "__tests__/fixtures/cli/font-one-wide-slide.txt";
+  const WIDE = "前我失丧今被寻回瞎眼今得看见"; // line 9, slide 3
+  const ALSO_WIDE = "初信之时即蒙恩惠"; // line 14, slide 5
+
+  async function analyzeText(content: string, limits: Record<string, number>) {
+    return analyzeWorkflow(
+      await options(content, {
+        preset: "onsite-chinese",
+        textOverflowDetector: sizeLimitDetector(limits),
+      }),
+    );
+  }
+
+  it("styles the one slide that is too wide with a new slide override above its first lyric line", async () => {
+    const content = await readFile(FIXTURE, "utf-8");
+    const limits = { [WIDE]: 44 };
+    const summary = summarizeReport(await analyzeText(content, limits));
+    expect(summary.fontSuggestions).toEqual([
+      {
+        song: 1,
+        file: "main",
+        setting: "content.main.text.fontSize",
+        scope: "slide",
+        insertAboveLine: 8,
+        currentSize: 48,
+        fitSize: 44,
+        slides: [3],
+        fix: 'Insert a new line directly above "我罪已得赦免" (line 8) (skip this if the line directly above it is already this exact line), and leave the song\'s settings line unchanged: {"$scope":"slide","content":{"main":{"text":{"fontSize":44}}}}.',
+      },
+    ]);
+
+    const fixedText = applyFixText(content, summary.fontSuggestions[0].fix);
+    const before = content.split("\n");
+    const after = fixedText.split("\n");
+    expect(after.slice(0, 3)).toEqual(before.slice(0, 3)); // deck and song lines
+    expect(after.slice(6, 10)).toEqual([
+      "何等甘甜",
+      '{"$scope":"slide","content":{"main":{"text":{"fontSize":44}}}}',
+      "我罪已得赦免",
+      WIDE,
+    ]);
+    const rerun = summarizeReport(await analyzeText(fixedText, limits));
+    expect(rerun.errors).toEqual([]);
+    expect(rerun.warnings).toEqual([]);
+    expect(rerun.fontSuggestions).toEqual([]);
+  });
+
+  it("lowers the size on the song line when two slides are too wide", async () => {
+    const content = await readFile(FIXTURE, "utf-8");
+    const limits = { [WIDE]: 44, [ALSO_WIDE]: 46 };
+    const summary = summarizeReport(await analyzeText(content, limits));
+    expect(summary.fontSuggestions).toEqual([
+      {
+        song: 1,
+        file: "main",
+        setting: "content.main.text.fontSize",
+        scope: "song",
+        currentSize: 48,
+        fitSize: 44,
+        slides: [3, 5],
+        fix: 'Make the line directly below "---- 奇异恩典" (line 2) this settings line, replacing the settings line there if there is one: {"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":44}}}}.',
+      },
+    ]);
+
+    const fixedText = applyFixText(content, summary.fontSuggestions[0].fix);
+    expect(fixedText).not.toContain('"$scope"');
+    const rerun = summarizeReport(await analyzeText(fixedText, limits));
+    expect(rerun.errors).toEqual([]);
+    expect(rerun.warnings).toEqual([]);
   });
 });

@@ -714,7 +714,9 @@ type FontSuggestion = {
   song: number;
   file: string;
   setting: string;
+  scope: "song" | "slide";
   slideOverrideLine?: number;
+  insertAboveLine?: number;
   currentSize: number;
   fitSize: number | null;
   slides: number[];
@@ -729,7 +731,8 @@ const fontWarnings = (report: CliReport) =>
 /**
  * fontSuggestions must agree with a real run: the lyrics with the entry's
  * `fix` applied as written give no TEXT_WRAP / TEXT_NEAR_BOUNDARY, and with
- * one point more they still do.
+ * one point more they still do. One slide too wide gets a new slide
+ * override line (`scope: "slide"`), two or more the song's line.
  */
 const FONT_SUGGESTION_CASES: Array<{
   name: string;
@@ -747,6 +750,8 @@ const FONT_SUGGESTION_CASES: Array<{
       song: 1,
       file: "secondary",
       setting: "content.secondary.text.fontSize",
+      scope: "slide",
+      insertAboveLine: 4,
       currentSize: 18,
     },
   },
@@ -760,6 +765,22 @@ const FONT_SUGGESTION_CASES: Array<{
       song: 1,
       file: "main",
       setting: "content.main.text.fontSize",
+      scope: "slide",
+      insertAboveLine: 6,
+      currentSize: 44,
+    },
+  },
+  {
+    // The same wrapping line on two slides: the song's line.
+    name: "wrap-merged-line-two-slides",
+    main: "__tests__/fixtures/cli/wrap-merged-line-two-slides.txt",
+    preset: "Default Onsite Chinese",
+    expected: {
+      song: 1,
+      file: "main",
+      setting: "content.main.text.fontSize",
+      scope: "song",
+      insertAboveLine: undefined,
       currentSize: 44,
     },
   },
@@ -803,9 +824,27 @@ async function runFontSuggestionSmoke() {
       `${name}: the fix does not write ${sizeIn}: ${suggestion.fix}`,
     );
 
+    // One point more, written where the fix wrote the size: on a new slide
+    // override that is the inserted line, directly above `insertAboveLine`.
+    const oneMore = (() => {
+      const sizeOneMore = `"fontSize":${fitSize + 1}}`;
+      if (suggestion.insertAboveLine === undefined) {
+        return fixed.replace(sizeIn, sizeOneMore);
+      }
+      const lines = fixed.split("\n");
+      const index = suggestion.insertAboveLine - 1;
+      assert(
+        lines[index]?.startsWith('{"$scope":"slide"') &&
+          lines[index].includes(sizeIn),
+        `${name}: no inserted slide override with ${sizeIn} above line ${suggestion.insertAboveLine}: ${lines[index]}`,
+      );
+      lines[index] = lines[index].replace(sizeIn, sizeOneMore);
+      return lines.join("\n");
+    })();
+
     for (const [size, text, shouldWarn] of [
       [fitSize, fixed, false],
-      [fitSize + 1, fixed.replace(sizeIn, `"fontSize":${fitSize + 1}}`), true],
+      [fitSize + 1, oneMore, true],
     ] as const) {
       const mainPath = path.join(outputDir, `font-${name}-${size}.txt`);
       await writeFile(mainPath, text);

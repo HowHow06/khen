@@ -89,20 +89,33 @@ Then:
   `suggestFontSizes` then fills `fontSuggestions`: `findFontTargets` groups
   the warnings by the setting that sizes their text (song or slide override,
   `text.fontSize` or the textbox's `textboxFontSize`, read from the plan's
-  textbox styles), and `searchFitSizes` lowers every group one point per
-  round. Each round `applyFontSizes` writes the sizes into a copy of the main
-  text and that copy goes through `prepareLyrics`, `layOut` and `measure`
-  (`wrapOnly`, no overlap stage) in the same measuring page
-  (`openTextMeasurer`). A group clears when its warnings are gone and its
-  song has no warning the original run did not have (`stillWarningTargets`).
+  textbox styles). `preferSlideLines` applies the owner's rule: a song's
+  groups without a slide override (main and secondary together) whose
+  warnings are all on one slide get a new slide override line directly above
+  that slide's first lyric line (`insertAboveIndex`) instead of the song's
+  line; it falls back to the song's line when that first line is not a lyric
+  line of the song, directly follows the `---- ` line, or has a slide
+  override above it, and `suggestFontSizes` skips it with a `--secondary`
+  file (which would have to mirror the new line). `searchFitSizes` lowers
+  every group one point per round. Each round `editFontSizes` writes the
+  sizes, as the fix will, into a copy of the main text and that copy goes
+  through `prepareLyrics`, `layOut` and `measure` (`wrapOnly`, no overlap
+  stage) in the same measuring page (`openTextMeasurer`). A slide override
+  line is a rendered line, so an inserted one moves the rendered lines below
+  it: the candidate's warnings and slide override indices are mapped back to
+  the original's rendered lines (`originalIndex`) before they are matched. A
+  group clears when its warnings are gone and its song has no warning the
+  original run did not have (`stillWarningTargets`).
   Measuring the real layout, not scaling, is what makes `fitSize` agree with
   a re-run. A failure here becomes the info `FONT_SUGGESTIONS_SKIPPED`.
 - `cli/settings-fix.ts` builds a settings-line change both as edits and as
   the instruction text an agent applies (`fix`), for `fontSuggestions` and
   `ENGLISH_SONG_CHINESE_PRESET` alike, so the agent is told exactly what was
   measured. An instruction names a line by its text, and by which occurrence
-  in the file when the text is not unique (fixes change only settings lines,
-  so the count holds while they are applied). Change the wording there and in
+  in the file when the text is not unique (fixes change or insert only JSON
+  lines, so the count holds while they are applied). Every edit names a line
+  of the text as analyzed, so the edits of several fixes do not shift each
+  other (`editSettingsLines`). Change the wording there and in
   `__tests__/helpers/apply-fix.ts`, which applies a fix text word for word in
   tests and throws on an anchor that is not unique.
 - `generateWorkflow` runs the analysis and writes the PPTX only when `report.ok`.
@@ -248,7 +261,8 @@ Playwright overflow detector with a stub (`textOverflowDetector` option,
 `noOverflowDetector` in `__tests__/helpers/slide-digest.ts`), so they do not
 need a browser. A stub that returns lyric-line warnings is called again, with
 `wrapOnly: true`, for each round of the font size search;
-`__tests__/cli-font-fit.test.ts` has a stub that warns by font size.
+`__tests__/helpers/size-limit-detector.ts` has a stub that warns by font
+size.
 
 CI then installs Playwright's `chromium-headless-shell` and runs
 `npm run test:cli` (about 30 seconds).

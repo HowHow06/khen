@@ -1,0 +1,15 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 奇异恩典
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":48}}}}
+# 奇异恩典 ## Amazing Grace
+--- Verse
+奇异恩典
+何等甘甜
+我罪已得赦免
+前我失丧今被寻回瞎眼今得看见
+--- Chorus
+如此恩典
+使我敬畏
+使我心得安慰
+初信之时即蒙恩惠
+***
