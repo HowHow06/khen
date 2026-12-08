@@ -714,7 +714,9 @@ type FontSuggestion = {
   song: number;
   file: string;
   setting: string;
+  scope: "song" | "slide";
   slideOverrideLine?: number;
+  insertAboveLine?: number;
   currentSize: number;
   fitSize: number | null;
   slides: number[];
@@ -729,7 +731,8 @@ const fontWarnings = (report: CliReport) =>
 /**
  * fontSuggestions must agree with a real run: the lyrics with the entry's
  * `fix` applied as written give no TEXT_WRAP / TEXT_NEAR_BOUNDARY, and with
- * one point more they still do.
+ * one point more they still do. One slide too wide gets a new slide
+ * override line (`scope: "slide"`), two or more the song's line.
  */
 const FONT_SUGGESTION_CASES: Array<{
   name: string;
@@ -747,6 +750,8 @@ const FONT_SUGGESTION_CASES: Array<{
       song: 1,
       file: "secondary",
       setting: "content.secondary.text.fontSize",
+      scope: "slide",
+      insertAboveLine: 4,
       currentSize: 18,
     },
   },
@@ -760,6 +765,22 @@ const FONT_SUGGESTION_CASES: Array<{
       song: 1,
       file: "main",
       setting: "content.main.text.fontSize",
+      scope: "slide",
+      insertAboveLine: 6,
+      currentSize: 44,
+    },
+  },
+  {
+    // The same wrapping line on two slides: the song's line.
+    name: "wrap-merged-line-two-slides",
+    main: "__tests__/fixtures/cli/wrap-merged-line-two-slides.txt",
+    preset: "Default Onsite Chinese",
+    expected: {
+      song: 1,
+      file: "main",
+      setting: "content.main.text.fontSize",
+      scope: "song",
+      insertAboveLine: undefined,
       currentSize: 44,
     },
   },
