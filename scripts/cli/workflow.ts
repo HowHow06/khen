@@ -53,6 +53,8 @@ export type WorkflowOptions = {
   autoPinyin: boolean;
   output: string;
   filename?: string;
+  /** Appended to the file name as `-<variantName>` (one variant of `batch`). */
+  variantName?: string;
   preset?: string;
   previewGrid?: string;
   /** Slides the preview image shows, enlarged, instead of the whole deck. */
@@ -497,9 +499,6 @@ async function prepareLyrics(
   await hydrateCliImageSettings(baseSettings, PROJECT_ROOT);
   if (options.sectionPresets.length > 0) {
     baseSettings.general.useDifferentSettingForEachSection = true;
-  }
-  if (options.filename) {
-    baseSettings.file.filename = options.filename;
   }
 
   const sectionOverwrites = new Map<any, Record<string, any> | null>();
@@ -1085,12 +1084,16 @@ export async function generateWorkflow(
   const { report, pres } = await runAnalysis(prepared);
 
   if (report.ok && pres) {
-    const { file } = prepared.settings;
-    const { fileName } = prepared.runtime.parsePptFilename({
-      filename: file.filename,
-      prefix: file.filenamePrefix,
-      suffix: file.filenameSuffix,
+    // The preset's file name prefix and suffix (such as "(live)") are for
+    // the web app's download; the CLI writes exactly the name it is given.
+    const { cleanFileName } = prepared.runtime.parsePptFilename({
+      filename: options.filename || prepared.settings.file.filename,
+      prefix: undefined,
+      suffix: undefined,
     });
+    const fileName = options.variantName
+      ? `${cleanFileName}-${options.variantName}.pptx`
+      : `${cleanFileName}.pptx`;
     const pptxPath = path.join(options.output, fileName);
     await mkdir(options.output, { recursive: true });
     const content = await pres.write({ outputType: "nodebuffer" });

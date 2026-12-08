@@ -90,6 +90,7 @@ export function validateLyricsDocument(
     validateJsonLine(line, report);
     validateDirective(line, report);
   }
+  validateSlideOverridesUsed(document.lines, report);
 
   if (serviceConventions) {
     validateServiceConventions(document, report);
@@ -152,6 +153,41 @@ function validateJsonLine(line: ParsedLine, report: Report): void {
       "Move the slide override to just above the lyric line whose slide it should change.",
     );
   }
+}
+
+/**
+ * A slide override styles the slide of the next title or lyric line in its
+ * song. One with no such line before the next song line, or the end of the
+ * file, is dropped.
+ */
+function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
+  let waiting: ParsedLine[] = [];
+  const reportWaiting = () => {
+    for (const line of waiting) {
+      report(
+        line,
+        "warning",
+        "SLIDE_OVERRIDE_UNUSED",
+        "is a slide override with no lyric or title line after it in its song, so it styles nothing",
+        "Move it to just above the first lyric line of the slide it should style, or delete it.",
+      );
+    }
+    waiting = [];
+  };
+  for (const line of lines) {
+    if (line.kind === "song") {
+      reportWaiting();
+    } else if (line.kind === "json" && line.jsonRole === "slide") {
+      waiting.push(line);
+    } else if (
+      line.kind === "lyric" ||
+      line.kind === "cover" ||
+      (line.kind === "json" && line.jsonRole === "stray")
+    ) {
+      waiting = [];
+    }
+  }
+  reportWaiting();
 }
 
 function validateDirective(line: ParsedLine, report: Report): void {

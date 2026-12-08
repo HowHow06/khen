@@ -40,8 +40,6 @@ scripts/
   preview-image-generator.ts   Renders the preview grid PNG with Playwright
   test-khen-ppt-cli.ts         npm run test:cli smoke test (shells out to the CLI)
   layout-compare.ts            Old-vs-new output comparison over a lyrics shelf (see below)
-  generate-ppt-from-lyrics.ts  Legacy CLI, superseded by khen-ppt.ts. Do not extend it.
-  presets/, samples/           JSON settings and sample lyrics used by the legacy CLI
 __tests__/fixtures/lyrics/     Service files used by golden and contract tests
 __tests__/fixtures/cli/        Older CLI fixtures (mixed-input, wrap-error, live-input)
 __tests__/fixtures/layout-edge-cases/  Pagination corner cases for layout-compare.ts
@@ -174,15 +172,15 @@ Slides are made in three steps, the same for the web app and the CLI
 
 Pagination in the planner: a slide has `lineCountPerTextbox ×
 textboxCountPerContentPerSlide` line slots, textbox N holds the Nth group of
-`lineCountPerTextbox` slots. A cursor walks the lines. A run of lyric lines
-(at most one textbox worth; it stops at any other line) is placed at the
-cursor and moves it on; it starts a new slide when the cursor is at a slide
-start. Covers and `***` always start a slide; `**`, section lines and covers
-move the cursor to the next slide start; metadata lines do nothing. Slide
-overrides style the slide that starts at the next cover or lyric line. The
-cursor is a count of slots, read modulo the slide size; the comment at
-"Cursor" in `slide-planner.ts` says when that count and the slide size can
-disagree (they do in two quirks).
+`lineCountPerTextbox` slots. The planner keeps the next free slot on the
+current slide. A run of lyric lines (at most one textbox worth; metadata lines
+inside it take no slot, any other line ends it) is placed at that slot and
+moves it on; it starts a new slide when the slot is 0. Covers and `***` always
+start a slide; `**`, section lines, song lines, slide override lines and covers
+end the slide (slot 0); metadata lines do nothing. Slide overrides style the
+slide that starts at the next cover or lyric line, laid out with the
+override's counts. The slide size changes only where the slot is 0 (a song
+line, and where an override's slide starts and ends).
 
 To add a marker: give it a kind in `lib/lyrics/syntax.ts` (`classifyLyricLine`),
 map the kind in `layoutKindOf` in `slide-planner.ts`, handle it in
@@ -193,9 +191,8 @@ file in `__tests__/fixtures/layout-edge-cases/`, whose plans
 `__tests__/layout-edge-cases.test.ts` snapshots). The writer needs no change
 unless the marker draws something new.
 
-The planner reproduces the old generator's output exactly, including the
-surprising cases. Each is marked `QUIRK_*` in `slide-planner.ts` with the fix
-it would need; see Known Limitations. Read consumers (preview, CLI report,
+The few surprising behaviours the planner keeps are marked `QUIRK_*` in
+`slide-planner.ts`; see Known Limitations. Read consumers (preview, CLI report,
 overflow check) should take layout facts from the plan, not from pptxgenjs.
 `buildPreviewConfigFromPres` is the one place that reads pptxgenjs internals,
 to describe the drawn deck for the preview and the overflow check.
@@ -301,60 +298,28 @@ pass: a refactor of parsing or validation should leave the snapshots unchanged.
 
 ## Known Limitations
 
-Layout quirks, kept so the output does not change. Each has a `QUIRK_*`
-comment in `lib/utils/ppt-generator/slide-planner.ts` that names every place
-a fix must change; the plans of `__tests__/fixtures/layout-edge-cases/` are
-snapshotted, so a fix shows there as a snapshot diff. In short:
+Layout quirks. Each has a `QUIRK_*` comment in
+`lib/utils/ppt-generator/slide-planner.ts` that names every place a change
+must touch; the plans of `__tests__/fixtures/layout-edge-cases/` are
+snapshotted, so a change shows there as a snapshot diff. In short:
 
-- `QUIRK_FINAL_NEWLINE`: a blank line is drawn as an empty lyric line, so the
-  empty last line a final newline leaves takes a slot: an extra empty slide
-  when it falls on a slide start, otherwise an empty line on the last slide.
-  The golden snapshots include it; `--strict` does not report it. Fix: leave a
-  blank last line out of the planner's lines.
-- `QUIRK_OVERRIDE_MID_SLIDE`: a slide override between two lines of a slide
-  ends that slide, so the override starts with a fresh slide. Fix: drop the
-  move at the override line and let a waiting override start only at a slide
-  start.
-- `QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS`: an override with no lyric line after
-  it in its song styles the next song's cover. Fix: drop a waiting override at
-  a song line.
-- `QUIRK_OVERRIDE_LINE_COUNTS`: an override that changes `lineCountPerTextbox`
-  or `textboxCountPerContentPerSlide` applies the counts to its first line only,
-  which starts a slide only if the cursor happens to be at a slide start for
-  the override's size, so that slide and the ones after it are mis-paginated. Font, size and colour overrides are safe. Fix: start a slide
-  for the override, lay out its whole slide with its counts, and re-align the
-  cursor to the song's slide size when it ends.
-- `QUIRK_OVERRIDE_ENDS_AT_ANY_LINE`: a metadata line or marker inside an
-  override's slide ends the override for the rest of that slide.
-- `QUIRK_RUN_STARTS_INSIDE_TEXTBOX`: lyric lines are placed wherever the cursor
-  is. After a metadata line between lines of one textbox (or after a slide
-  size change), the next lines are drawn at the same textbox position, on top
-  of the ones before, and the slide may never fill, so later lines pile onto it.
-- `QUIRK_SONG_START_CURSOR`: a song is meant to start on a new slide, but the
-  cursor after a song line counts the lines since the last named song plus
-  one slide of the previous song's size. So lines above the first song share
-  a slide with its first lines; with per-song settings a song whose slide size
-  differs from the one before (or that follows an unnamed song) can put its
-  first lyric line on the previous song's last slide.
-- `QUIRK_FIRST_SECTION_KEEPS_SLIDE`: a `---` line that is the deck's first
-  section does not start a slide (lines above it share one with lines below).
-- `QUIRK_COVER_IN_FIRST_SECTION`: a cover in the deck's first section does not
-  end its slide; with the cursor inside a slide the next lyric line is drawn
-  on the cover slide. `@author: x` above `---- Song` / `# Title` does this,
-  through `QUIRK_SONG_START_CURSOR`; both need fixing for that case.
-- `QUIRK_COVER_AT_CURSOR_TEXTBOX`: a cover starts a slide but takes its
-  horizontal position from the textbox at the cursor, e.g. textbox 2 after
-  half a slide of lyrics.
-- `QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER`: a numbered section name
-  (`--- 3. Verse`) sets the song number used by automatic numbering.
-- `QUIRK_EMPTY_SLIDE_LINE_POINTS_BACK`: the line mapping of a `***` line points
-  at the slide before the empty slide.
+- `QUIRK_FINAL_NEWLINE` (accepted behaviour): a blank line is drawn as an
+  empty lyric line, so the empty last line a final newline leaves takes a
+  slot: an extra empty slide when it falls on a slide start, otherwise an
+  empty line on the last slide. The golden snapshots include it; `--strict`
+  does not report it. To change it: leave a blank last line out of the
+  planner's lines.
+- `QUIRK_OVERRIDE_MID_SLIDE` (accepted behaviour): a slide override between
+  two lines of a slide ends that slide, so the override starts with a fresh
+  slide. To change it: drop the reset at the override line, let a waiting
+  override start only at a cover or at a lyric line at a slide start, and drop
+  the reset where it starts.
 
 Other limitations:
 
 - Text measurement (`TEXT_WRAP`, `TEXT_NEAR_BOUNDARY`, `TEXT_OVERLAP`) uses
-  the Microsoft YaHei and Ebrima files in `public/fonts`. `Segoe Print` (the
-  onsite English cover font) and any other font are not bundled and are
+  the Microsoft YaHei and Ebrima files in `public/fonts`. `Candara` (the
+  English cover font) and any other font are not bundled and are
   measured with a fallback installed on the machine, so English covers can
   give different results on different machines; this is why an unused
   `@khen-allow` is `info`, not a warning.

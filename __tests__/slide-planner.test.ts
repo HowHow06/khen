@@ -2,8 +2,7 @@
  * @jest-environment node
  *
  * The slide planner, one behaviour at a time. Expected plans are written by
- * hand from the generator's known output (cross-checked against the code
- * before the planner with scripts/layout-compare.ts).
+ * hand.
  *
  * Preset layouts used here:
  * - onsite Chinese: 2 textboxes x 1 line, secondary text on
@@ -135,7 +134,7 @@ describe("planSlides", () => {
     expect(result.slides[0].textboxes[0].isCover).toBe(true);
   });
 
-  it("*** adds an empty slide with the empty-slide background; its line points at the slide before", () => {
+  it("*** adds an empty slide with the empty-slide background; its line points at the empty slide", () => {
     const result = plan(
       onsiteChinesePreset,
       "---- Song\n一\n***\n二",
@@ -160,7 +159,7 @@ describe("planSlides", () => {
     expect(lines(result)).toEqual([
       "section@0",
       "normal@1",
-      "empty_slide@1",
+      "empty_slide@2",
       "normal@3",
     ]);
   });
@@ -211,6 +210,45 @@ describe("planSlides", () => {
     expect(result.songs).toEqual([
       { sectionName: "1. Song", startLineIndex: 0, endLineIndex: 4 },
       { sectionName: "5. Other", startLineIndex: 5, endLineIndex: 7 },
+    ]);
+  });
+
+  it("starts a slide at the deck's first section too", () => {
+    const result = plan(
+      onsiteChinesePreset,
+      "前奏\n--- Verse\n一",
+      "qian zou\n--- Verse\nyi",
+    );
+    expect(slides(result)).toEqual([
+      { reason: "first-slide", section: "", boxes: [[1, "前奏", "qian zou"]] },
+      {
+        reason: "previous-slide-ended",
+        section: "0.1 Verse",
+        boxes: [[1, "一", "yi"]],
+      },
+    ]);
+  });
+
+  it("ends the cover's slide in the deck's first section too", () => {
+    const result = plan(
+      onsiteChinesePreset,
+      "一\n# 歌 ## S\n二",
+      "yi\n# Ge ## S\ner",
+    );
+    expect(slides(result).map((slide) => [slide.reason, slide.boxes])).toEqual([
+      ["first-slide", [[1, "一", "yi"]]],
+      ["cover", [[1, "歌", "S"]]],
+      ["previous-slide-ended", [[1, "二", "er"]]],
+    ]);
+  });
+
+  it("does not draw a run on top of one a cover cut short", () => {
+    const result = plan(onsiteEnglishPreset, "a\n# T ## T\nb\nc\nd");
+    expect(slides(result).map((slide) => slide.boxes)).toEqual([
+      [[1, "a", null]],
+      [[1, "T", null]],
+      [[1, "b|c", null]],
+      [[1, "d", null]],
     ]);
   });
 
@@ -297,7 +335,7 @@ describe("planSlides", () => {
       expect(lines(result)[3]).toBe("slide_override@1");
     });
 
-    it("QUIRK_OVERRIDE_MID_SLIDE: an override between two lines of a slide starts a new slide", () => {
+    it("QUIRK_OVERRIDE_MID_SLIDE (accepted): an override between two lines of a slide starts a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
         [
@@ -314,7 +352,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_OVERRIDE_CARRIES_ACROSS_SONGS: an override with no lyric line after it styles the next song's cover", () => {
+    it("an override with no lyric line after it in its song is dropped at the next song", () => {
       const result = plan(
         liveChinesePreset,
         [
@@ -331,11 +369,12 @@ describe("planSlides", () => {
         "cover",
         "previous-slide-ended",
       ]);
-      expect(fontSizes(result)[1]).toEqual([52]);
-      expect(fontSizes(result)[2]).toEqual([30]); // live Chinese's own size
+      // 30: live Chinese's own size.
+      expect(fontSizes(result)[1]).toEqual([30]);
+      expect(fontSizes(result)[2]).toEqual([30]);
     });
 
-    it("QUIRK_OVERRIDE_ENDS_AT_ANY_LINE: a metadata line inside the override's slide ends it", () => {
+    it("a metadata line inside the override's slide does not end it", () => {
       const base = combineWithDefaultSettings(onsiteChinesePreset).content.main
         .text?.fontSize;
       const result = plan(
@@ -347,20 +386,18 @@ describe("planSlides", () => {
           "一",
           "@author: x",
           "二",
+          "三",
         ].join("\n"),
       );
       expect(slides(result).map((slide) => slide.boxes.map((box) => box[1]))).toEqual([
         ["一", "二"],
+        ["三"],
       ]);
-      expect(fontSizes(result)).toEqual([[52, base]]);
+      expect(fontSizes(result)).toEqual([[52, 52], [base]]);
     });
 
-    it("QUIRK_OVERRIDE_LINE_COUNTS: an override that changes the line count mis-paginates", () => {
-      // Onsite Chinese: 2 slots per slide. The override makes 3 lines per
-      // textbox (6 slots) for its first line only: the cursor is at slot 4
-      // of 6, so the run joins the current slide in textbox 2 and holds 3
-      // lines; the next line is back at 2 slots per slide, at slot 1, so it
-      // also lands in textbox 2 of that slide.
+    it("an override that changes the line count lays out its whole slide with it", () => {
+      // Onsite Chinese: 2 textboxes x 1 line. The override makes 2 x 3.
       const result = plan(
         onsiteChinesePreset,
         [
@@ -371,9 +408,13 @@ describe("planSlides", () => {
           '{"$scope":"slide","general":{"lineCountPerTextbox":3}}',
           "四",
           "五",
+          "@note: x",
           "六",
           "七",
+          "**",
           "八",
+          "九",
+          "十",
         ].join("\n"),
       );
       expect(
@@ -383,18 +424,44 @@ describe("planSlides", () => {
           [1, "一"],
           [2, "二"],
         ],
+        [[1, "三"]],
         [
-          [1, "三"],
-          [2, "四|五|六"],
+          [1, "四|五|六"],
           [2, "七"],
         ],
-        [[1, "八"]],
+        [
+          [1, "八"],
+          [2, "九"],
+        ],
+        [[1, "十"]],
+      ]);
+    });
+
+    it("an override that shrinks the slide ends with its slide", () => {
+      // Onsite English: 1 textbox x 2 lines. The override makes 1 x 1.
+      const result = plan(
+        onsiteEnglishPreset,
+        [
+          "---- Song",
+          "a",
+          '{"$scope":"slide","general":{"lineCountPerTextbox":1}}',
+          "b",
+          "c",
+          "d",
+          "e",
+        ].join("\n"),
+      );
+      expect(slides(result).map((slide) => slide.boxes.map((box) => [box[0], box[1]]))).toEqual([
+        [[1, "a"]],
+        [[1, "b"]],
+        [[1, "c|d"]],
+        [[1, "e"]],
       ]);
     });
   });
 
-  describe("other preserved quirks", () => {
-    it("QUIRK_FINAL_NEWLINE: the empty last line takes a slot: a new empty slide at a slide start", () => {
+  describe("other layout cases", () => {
+    it("QUIRK_FINAL_NEWLINE (accepted): the empty last line takes a slot: a new empty slide at a slide start", () => {
       const result = plan(liveChinesePreset, "---- Song\n一\n");
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
         [[1, "一", ""]],
@@ -413,7 +480,7 @@ describe("planSlides", () => {
       ]);
     });
 
-    it("QUIRK_SONG_START_CURSOR: lines above the first song share a slide with the song's first lines", () => {
+    it("a song starts on a new slide after lines above the first song", () => {
       const result = plan(
         onsiteChinesePreset,
         "前奏\n---- Song\n一",
@@ -423,20 +490,18 @@ describe("planSlides", () => {
         {
           reason: "first-slide",
           section: "",
-          boxes: [
-            [1, "前奏", "qian zou"],
-            [2, "一", "yi"],
-          ],
+          boxes: [[1, "前奏", "qian zou"]],
+        },
+        {
+          reason: "previous-slide-ended",
+          section: "1. Song",
+          boxes: [[1, "一", "yi"]],
         },
       ]);
       expect(result.sections[0].slidesBefore).toBe(1);
     });
 
-    it("QUIRK_SONG_START_CURSOR with QUIRK_COVER_IN_FIRST_SECTION: a line above the first song puts its first lyric line on the cover slide", () => {
-      // The header is line 1 and the deck's first section, so the cursor is
-      // at slot 1: the cover is drawn at textbox 2's position
-      // (QUIRK_COVER_AT_CURSOR_TEXTBOX), does not move the cursor, and 一
-      // joins the cover slide.
+    it("a metadata line above the first song does not put a lyric line on the cover slide", () => {
       const result = plan(
         onsiteChinesePreset,
         "@author: x\n---- Song\n# 歌 ## S\n一\n二",
@@ -446,20 +511,20 @@ describe("planSlides", () => {
         {
           reason: "cover",
           section: "1. Song",
-          boxes: [
-            [2, "歌", "S"],
-            [2, "一", "yi"],
-          ],
+          boxes: [[1, "歌", "S"]],
         },
         {
           reason: "previous-slide-ended",
           section: "1. Song",
-          boxes: [[1, "二", "er"]],
+          boxes: [
+            [1, "一", "yi"],
+            [2, "二", "er"],
+          ],
         },
       ]);
     });
 
-    it("QUIRK_COVER_AT_CURSOR_TEXTBOX: a cover after half a slide is drawn at textbox 2's position", () => {
+    it("a cover after half a slide is drawn at textbox 1's position", () => {
       const result = plan(
         onsiteChinesePreset,
         "---- S\n--- V\n一\n# C ## C\n二",
@@ -467,12 +532,12 @@ describe("planSlides", () => {
       );
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
         [[1, "一", "yi"]],
-        [[2, "C", "C"]],
+        [[1, "C", "C"]],
         [[1, "二", "er"]],
       ]);
     });
 
-    it("QUIRK_NUMBERED_SECTION_SETS_SONG_NUMBER: '--- 3. Verse' sets the song number used by automatic numbering", () => {
+    it("a numbered section name ('--- 3. Verse') is kept as it is and does not change the song number", () => {
       const result = plan(
         onsiteChinesePreset,
         "---- A\n--- 3. Verse\n--- Chorus\n---- B\n--- Verse",
@@ -480,31 +545,48 @@ describe("planSlides", () => {
       expect(result.sections.map((section) => section.title)).toEqual([
         "1. A",
         "3. Verse",
-        "3.2 Chorus",
-        "4. B",
-        "4.1 Verse",
+        "1.2 Chorus",
+        "2. B",
+        "2.1 Verse",
       ]);
     });
 
-    it("QUIRK_RUN_STARTS_INSIDE_TEXTBOX: a metadata line inside a textbox splits it into runs drawn on top of each other", () => {
+    it("a metadata line inside a textbox takes no slot: the textbox continues after it", () => {
       const result = plan(
         onsiteEnglishPreset,
         "---- Song\na\n@author: x\nb\nc\nd",
       );
-      // The run "b|c" starts at slot 1 of 2 and ends at slot 3, which is
-      // slot 1 again: the slide never fills, so "d" is drawn there too.
       expect(slides(result).map((slide) => slide.boxes)).toEqual([
-        [
-          [1, "a", null],
-          [1, "b|c", null],
-          [1, "d", null],
-        ],
+        [[1, "a|b", null]],
+        [[1, "c|d", null]],
+      ]);
+      expect(result.slides[0].textboxes[0].lineIndices).toEqual([1, 3]);
+      expect(lines(result)).toEqual([
+        "section@0",
+        "normal@1",
+        "metadata@1",
+        "skipped@1",
+        "normal@2",
+        "skipped@2",
       ]);
     });
 
-    it("QUIRK_SONG_START_CURSOR: after a song with a different slide size, the first lyric line can join the previous song's last slide", () => {
-      // Song A has 2 slots per slide, song B 3. The cursor after B's header
-      // is 2 (a slide start for A), which is slot 2 of 3 for B.
+    it("a metadata line after a full textbox is not taken into the run", () => {
+      const result = plan(onsiteEnglishPreset, "---- Song\na\nb\n@author: x\nc");
+      expect(slides(result).map((slide) => slide.boxes)).toEqual([
+        [[1, "a|b", null]],
+        [[1, "c", null]],
+      ]);
+      expect(lines(result)).toEqual([
+        "section@0",
+        "normal@1",
+        "skipped@1",
+        "metadata@1",
+        "normal@2",
+      ]);
+    });
+
+    it("a song with a different slide size starts on a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
         [
@@ -535,14 +617,9 @@ describe("planSlides", () => {
             [2, "二"],
           ],
         ],
-        [
-          "1. A",
-          [
-            [1, "三"],
-            [1, "四|五|六"],
-            [1, "七"],
-          ],
-        ],
+        ["1. A", [[1, "三"]]],
+        ["2. B", [[1, "四|五|六"]]],
+        ["2. B", [[1, "七"]]],
       ]);
     });
   });

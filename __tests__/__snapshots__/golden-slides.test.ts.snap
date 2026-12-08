@@ -44,7 +44,7 @@ exports[`golden slide output live service: section override with a smaller secon
   [x=0% y=92% 16pt Ebrima #ffffff bold center] zhi dao yong yuan",
   "slide 15 | section=2.2 Chorus | master=section2_COLOR",
   "slide 16 | section=3. Song of the Harbor | master=section3_IMAGE
-  [x=0% y=87% 32pt Segoe Print ##FFFFFF bold center] Song of the Harbor",
+  [x=0% y=87% 32pt Candara ##FFFFFF bold center] Song of the Harbor",
   "slide 17 | section=3.1 Verse 1 | master=section3_IMAGE
   [x=0% y=87% 26pt Ebrima #FFFFFF bold center] The harbor lights are shining Guiding every sailor home",
   "slide 18 | section=3.1 Verse 1 | master=section3_IMAGE
@@ -86,7 +86,7 @@ exports[`golden slide output main with a mirrored custom secondary file 1`] = `
   [x=0% y=39% 31pt Ebrima #ffffff bold center] Forevermore",
   "slide 6 | section=1.2 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
   "slide 7 | section=2. River of Peace | master=section2_IMAGE
-  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] River of Peace",
+  [x=0% y=44% 72pt Candara ##FFFFFF bold center] River of Peace",
   "slide 8 | section=2.1 Verse 1 | master=section2_IMAGE
   [x=0% y=45% 44pt Ebrima #FFFFFF bold center] Peace like a river / Flowing through my heart",
   "slide 9 | section=2.1 Verse 1 | master=section2_IMAGE
@@ -164,7 +164,7 @@ exports[`golden slide output onsite service: Chinese songs with auto pinyin and 
   [x=0% y=39% 31pt Ebrima #ffffff bold center] zhi dao yong yuan",
   "slide 16 | section=2.3 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
   "slide 17 | section=3. Song of the Harbor | master=section3_IMAGE
-  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] Song of the Harbor",
+  [x=0% y=44% 72pt Candara ##FFFFFF bold center] Song of the Harbor",
   "slide 18 | section=3.1 Verse 1 | master=section3_IMAGE
   [x=0% y=45% 44pt Ebrima #FFFFFF bold center] The harbor lights are shining / Guiding every sailor home",
   "slide 19 | section=3.1 Verse 1 | master=section3_IMAGE
@@ -346,7 +346,7 @@ exports[`golden slide output onsite service: Chinese songs with auto pinyin and 
     "lineNumber": 24,
     "lineType": "empty_slide",
     "sectionName": "1.3 Ending",
-    "slideIndex": 8,
+    "slideIndex": 9,
   },
   {
     "isSpecialLine": true,
@@ -465,7 +465,7 @@ exports[`golden slide output onsite service: Chinese songs with auto pinyin and 
     "lineNumber": 41,
     "lineType": "empty_slide",
     "sectionName": "2.3 Chorus",
-    "slideIndex": 15,
+    "slideIndex": 16,
   },
   {
     "isSpecialLine": true,
@@ -598,7 +598,7 @@ exports[`golden slide output onsite service: Chinese songs with auto pinyin and 
     "lineNumber": 61,
     "lineType": "empty_slide",
     "sectionName": "3.3 Bridge",
-    "slideIndex": 24,
+    "slideIndex": 25,
   },
   {
     "isSpecialLine": false,
@@ -652,7 +652,7 @@ exports[`golden slide output section presets chosen on the command line 1`] = `
   [x=0% y=69% 31pt Ebrima #ffffff bold center] wo zui yi de she mian",
   "slide 9 | section=1.4 Ending | master=MASTER_SLIDE_BACKGROUND_COLOR",
   "slide 10 | section=2. What a friend we have in Jesus | master=section2_IMAGE
-  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] What a friend we have in Jesus",
+  [x=0% y=44% 72pt Candara ##FFFFFF bold center] What a friend we have in Jesus",
   "slide 11 | section=2.1 1 | master=section2_IMAGE
   [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a friend we have in Jesus / all our sins and griefs to bear",
   "slide 12 | section=2.1 1 | master=section2_IMAGE
@@ -712,7 +712,7 @@ exports[`golden slide output section presets chosen on the command line 1`] = `
   [x=0% y=45% 44pt Ebrima #FFFFFF bold center] So we say / "Merry Christmas" Today",
   "slide 29 | section=3.2 Chorus | master=MASTER_SLIDE_BACKGROUND_COLOR",
   "slide 30 | section=4. Second way | master=section4_IMAGE
-  [x=0% y=44% 72pt Segoe Print ##FFFFFF bold center] Testing Song",
+  [x=0% y=44% 72pt Candara ##FFFFFF bold center] Testing Song",
   "slide 31 | section=4.1 1 | master=section4_IMAGE
   [x=0% y=45% 44pt Ebrima #FFFFFF bold center] What a friend we have in Jesus / all our sins and griefs to bear",
   "slide 32 | section=4.1 1 | master=section4_IMAGE

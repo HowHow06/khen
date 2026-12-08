@@ -15,8 +15,6 @@ node /path/to/khen/bin/khen-ppt.mjs <command> [options]
 
 Use `--silent` with `npm run` when you parse stdout: without it npm prints its own banner before the JSON.
 
-`scripts/generate-ppt-from-lyrics.ts` is the legacy CLI. It is kept in the tree but superseded by `scripts/khen-ppt.ts`; do not use it for new automation.
-
 Maintainers changing the CLI code should read [scripts/AGENTS.md](../scripts/AGENTS.md).
 
 ## Prerequisites
@@ -90,7 +88,7 @@ npx tsx scripts/khen-ppt.ts generate \
   --report /tmp/khen/generate-report.json
 ```
 
-This writes `/tmp/khen/20240101 PNW.pptx`. Khen filename prefix/suffix settings still apply to the name.
+This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx`. The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
 
 ### `batch`
 
@@ -108,7 +106,7 @@ npx tsx scripts/khen-ppt.ts batch \
   --report /tmp/khen/batch-report.json
 ```
 
-This writes `sunday-songs-onsite.pptx`, `sunday-songs-live(live).pptx` (the live preset adds its own `(live)` filename suffix), `batch-preview-onsite.png` and `batch-preview-live.png`.
+This writes `sunday-songs-onsite.pptx`, `sunday-songs-live.pptx`, `batch-preview-onsite.png` and `batch-preview-live.png`. Without `--filename` the variant name is appended to the name `generate` would use, for example `Sample Presentation-live.pptx`.
 
 The report file contains an array with one full report per variant. With `--report` or `--summary`, `batch` prints an array of short summaries, one per variant; otherwise it prints the array of full reports.
 
@@ -173,7 +171,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
 | `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
 | `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
-| `--filename`, `-f`    | `generate`, `batch`                     | Base filename without extension.                                                                                          |
+| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added.                                                             |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
 | `--preview-slides`    | `analyze`, `generate`                   | With `--preview-grid`: the PNG shows only these slides, 960px wide (twice the grid size), two per row. Format: `3,7-9`; numbers are the `slide` numbers of warnings. A slide the deck does not have stops the run (exit `1`) before text is measured. Not with `batch`, whose variants number their slides differently. |
@@ -225,7 +223,7 @@ Summary printed by the `analyze` example above:
 }
 ```
 
-Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Segoe Print` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
+Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Candara` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
 
 ## Presets
 
@@ -487,11 +485,12 @@ Rules:
 
 - `"$scope":"slide"` is required. JSON without it in the middle of lyrics is the error `JSON_MISPLACED`.
 - A slide override directly below a `---- ` line is applied to the whole song and reported as `SLIDE_OVERRIDE_MISPLACED`.
+- A slide override with no lyric or title line after it in its song styles nothing and is reported as `SLIDE_OVERRIDE_UNUSED`.
 - `preset` must be an internal preset ID such as `onsiteEnglishPreset`, not `Default Onsite English` or `onsite-english`.
 - The directive is consumed and does not render as lyric text.
 - The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.
 - Allowed keys are `$scope`, `preset`, `general`, `cover` and `content`.
-- Changing `lineCountPerTextbox` or `textboxCountPerContentPerSlide` in a slide override can mis-paginate the slides after it. Font, size and colour changes are safe.
+- A slide override can change `lineCountPerTextbox` or `textboxCountPerContentPerSlide`: its slide is laid out with those counts, and the next slide goes back to the song's counts. A `textboxCountPerContentPerSlide` above the number of textboxes the settings define fails with `undefined target textbox settings`.
 
 You can also use explicit settings:
 
@@ -728,7 +727,7 @@ Example from the `analyze` run on `service-onsite.txt`:
 
 Agents should use `lineNumber`, `lineType`, `contentType`, `text`, and `sourceText` to decide whether to edit the source lyrics. A Mandarin line may produce both a `main` warning and a `secondary` pinyin warning for the same source line. Cover warnings use `lineType: "cover"` and point to the `# ... ## ...` source line.
 
-Text is measured in Chromium with the Microsoft YaHei and Ebrima files bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Segoe Print` on English covers, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
+Text is measured in Chromium with the Microsoft YaHei and Ebrima files bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Candara` on English covers, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
 
 ### Font Size Suggestions
 
@@ -847,6 +846,7 @@ Lyric syntax (always checked; `lib/lyrics/syntax.ts`, `lib/lyrics/validate.ts`):
 | `JSON_INVALID`             | error   | Not a valid JSON object; its settings are ignored.                                        |
 | `JSON_DUPLICATE`           | error   | A second settings line in the same position; only the first is applied.                   |
 | `SLIDE_OVERRIDE_MISPLACED` | error   | `"$scope":"slide"` where song or deck settings go; it applies to the whole song.          |
+| `SLIDE_OVERRIDE_UNUSED`    | warning | A slide override with no lyric or title line after it in its song; it styles nothing.     |
 | `ALLOW_MALFORMED`          | error   | `@khen-allow` without codes or without a `-- reason`.                                     |
 | `ALLOW_OUTSIDE_SONG`       | error   | `@khen-allow` before the first song.                                                      |
 | `NOTE_OUTSIDE_SONG`        | error   | `@khen-*-note` before the first song.                                                     |
