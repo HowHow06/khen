@@ -57,8 +57,8 @@ function ordinal(n: number): string {
 
 /**
  * How an instruction names a line: by its text, and when that text is on
- * several lines of the file, also by which of them it is. Fixes change only
- * settings lines, so the count stays right while fixes are applied.
+ * several lines of the file, also by which of them it is. Fixes change or
+ * insert only JSON lines, so the count stays right while fixes are applied.
  */
 function anchor(document: LyricsDocument, line: ParsedLine): string {
   const text = line.raw.trim();

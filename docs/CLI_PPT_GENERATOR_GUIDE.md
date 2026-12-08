@@ -734,7 +734,11 @@ Text is measured in Chromium with the Microsoft YaHei, Ebrima and Candara files 
 
 ### Font Size Suggestions
 
-When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyric or secondary lines (not covers) that no `@khen-allow` accepts, the same run also works out the largest whole-point font size at which those warnings are gone, and reports it in `fontSuggestions`, in the full report and in the summary. There is one entry per song, file and setting. A real entry (`20260816_choir_onsite.txt` with its song size removed):
+When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyric or secondary lines (not covers) that no `@khen-allow` accepts, the same run also works out the largest whole-point font size at which those warnings are gone, and reports it in `fontSuggestions`, in the full report and in the summary. There is one entry per song, file and setting.
+
+Where the size goes follows one rule: lower the size for the whole song, unless only one slide of the song is too wide; then change that slide alone. So when all of a song's warned lines (main and secondary together) that have no slide override are on one slide, the fix inserts a new slide override line directly above that slide's first lyric line (the slide's first line, even when the wide line is its second) and leaves the song's settings line alone (`"scope": "slide"`, with `insertAboveLine`). When they are on two or more slides, the fix is the song's settings line (`"scope": "song"`). Lines already styled by a slide override get that override line changed, on any number of slides (`"scope": "slide"`, with `slideOverrideLine`). The song's line is used for one slide too when a new slide override cannot be placed there: the slide's first line directly follows the `---- ` line (an override there would be the song's settings) or is not a lyric line, or the run has a `--secondary` file (which would have to mirror the new line).
+
+A real entry (`20260816_choir_onsite.txt` with its song size removed), with warnings on four slides:
 
 ```json
 "fontSuggestions": [
@@ -742,6 +746,7 @@ When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyri
     "song": 1,
     "file": "main",
     "setting": "content.main.text.fontSize",
+    "scope": "song",
     "currentSize": 44,
     "fitSize": 41,
     "slides": [7, 14, 15, 21],
@@ -755,7 +760,9 @@ When `analyze` or `generate` reports `TEXT_WRAP` or `TEXT_NEAR_BOUNDARY` on lyri
 | `song`              | Song number (`---- ` lines counted from 1), as in `songs[].index`.                                        |
 | `file`              | `main` (lyrics) or `secondary` (pinyin or translation).                                                   |
 | `setting`           | The setting that sizes the lines: `content.<file>.text.fontSize`, or `content.<file>.textbox.textboxN.textboxFontSize` when the lines are in a textbox with its own size. |
-| `slideOverrideLine` | Only when the lines are styled by a slide override: the line of that `{"$scope":"slide",...}` JSON. The size goes there, not on the song's line. |
+| `scope`             | Where `fix` writes the size: `song` (the song's settings line, the whole song) or `slide` (a slide override line, that slide only). |
+| `slideOverrideLine` | Only when the lines are styled by a slide override that is already in the file: the line of that `{"$scope":"slide",...}` JSON. The size goes there, not on the song's line. |
+| `insertAboveLine`   | Only when one slide without a slide override is too wide: the line number of that slide's first lyric line. `fix` inserts a new slide override line directly above it. |
 | `currentSize`       | The size the lines are drawn at now, after deck, song, slide and textbox settings.                        |
 | `fitSize`           | The largest size at which none of that song's lines sized by this setting warns, and no other line of the song starts to. `null` when nothing down to 10 points below `currentSize` does: split the line instead. |
 | `slides`            | The slides with the warnings.                                                                             |
@@ -766,10 +773,11 @@ Apply `fix` as written. Its instructions are:
 - `Make the line directly below "---- Name" (line N) this settings line, replacing the settings line there if there is one: {...}.` The song's settings line. It keeps what the song line had and, for a song that used the deck's settings, what the deck line sets (sizes, colours), with `"useMainBackgroundColor":true` / `"useMainBackgroundImage":true` when the deck line sets `mainBackgroundColor` / `mainBackgroundImage`, so only the suggested size changes.
 - `If the first line of the file is not a settings line, add this as its first line: {...}.` or `Replace the first line of the file with: {...}.` Per-song settings must be on in the deck line for a song line to apply.
 - `Replace the slide override line directly above "lyric line" (line N) with: {...}.`
+- `Insert a new line directly above "lyric line" (line N) (skip this if the line directly above it is already this exact line), and leave the song's settings line unchanged: {"$scope":"slide","content":{"main":{"text":{"fontSize":43}}}}.` One slide only. The JSON has a part for each entry of the slide (`main`, `secondary`, or a `textbox.textboxN.textboxFontSize`).
 
-Entries that change the same line share one `fix` that sets all of their sizes (a song's main and secondary sizes are one song line). Every instruction finds its place by the text of a nearby line; when several lines of the file have that text, it says which one, e.g. `directly below the 2nd line "---- Same Title"` or `directly above the 2nd line "主祢真伟大"` (counted from the top of the file, among lines with exactly that text). Every instruction and gives the same file when applied again, so the fixes of all entries can be applied one after another; the line numbers in brackets are those of the file as analyzed. A warning that an entry clears says so in its own `fix` (`Lower the font size to 41 ...`).
+Entries that change the same line share one `fix` that sets all of their sizes (a song's main and secondary sizes are one song line, or one new slide override line). Every instruction finds its place by the text of a nearby line; when several lines of the file have that text, it says which one, e.g. `directly below the 2nd line "---- Same Title"` or `directly above the 2nd line "主祢真伟大"` (counted from the top of the file, among lines with exactly that text). Every instruction and gives the same file when applied again, so the fixes of all entries can be applied one after another; the line numbers in brackets are those of the file as analyzed. A warning that an entry clears says so in its own `fix` (`Lower the font size to 41 ...`, or `Lower the font size of this slide only to 41 ...` for a `slide` entry).
 
-The size is not estimated: each candidate is written into a copy of the lyrics file with these same edits, and the copy is laid out and measured with the same check that gives the warnings, in the same browser. So `fitSize` clears the warnings when the `fix` is applied, and `fitSize + 1` does not. All entries go down one point per round; a round lays the deck out again and runs the wrap and edge check (not the overlap check), at most 10 rounds, plus one when an entry is `null`, to measure the found sizes alone. On a laptop a round of an 88-slide deck takes about 30 ms, so the search adds up to about 0.3 to 0.5 s; expect several times that on a small host. Overlap (`TEXT_OVERLAP`) is not part of the search: rerun `analyze` after the change. A song with an unaccepted `ENGLISH_SONG_CHINESE_PRESET` gets no entry: its fix is the English preset. If the search itself fails, the warnings are still complete and `info[]` has `FONT_SUGGESTIONS_SKIPPED`.
+The size is not estimated: each candidate is written into a copy of the lyrics file with these same edits (for one slide, as the new slide override line), and the copy is laid out and measured with the same check that gives the warnings, in the same browser. So `fitSize` clears the warnings when the `fix` is applied, and `fitSize + 1` does not. All entries go down one point per round; a round lays the deck out again and runs the wrap and edge check (not the overlap check), at most 10 rounds, plus one when an entry is `null`, to measure the found sizes alone. On a laptop a round of an 88-slide deck takes about 30 ms, so the search adds up to about 0.3 to 0.5 s; expect several times that on a small host. Overlap (`TEXT_OVERLAP`) is not part of the search: rerun `analyze` after the change. A song with an unaccepted `ENGLISH_SONG_CHINESE_PRESET` gets no entry: its fix is the English preset. If the search itself fails, the warnings are still complete and `info[]` has `FONT_SUGGESTIONS_SKIPPED`.
 
 ### Repair Loop For Agents
 
