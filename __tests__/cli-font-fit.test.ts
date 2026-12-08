@@ -311,6 +311,33 @@ describe("fontSuggestions", () => {
     ]);
   });
 
+  it("does not carry an override left waiting at a song line into the next song", async () => {
+    const report = await analyze(
+      text(
+        "---- 晨光之歌", // 1
+        "# 晨光之歌", // 2
+        "--- Verse", // 3
+        "清晨的光", // 4
+        '{"$scope":"slide","content":{"main":{"text":{"fontSize":66}}}}', // 5: styles nothing
+        "---- 晚歌", // 6: no title or section line before the lyric
+        LONG, // 7
+        "***", // 8
+      ),
+      { textOverflowDetector: sizeLimitDetector({ [LONG]: 54 }) },
+    );
+    expect(report.fontSuggestions).toEqual([
+      {
+        song: 2,
+        file: "main",
+        setting: "content.main.text.fontSize",
+        currentSize: 60,
+        fitSize: 54,
+        slides: [3],
+        fix: expect.any(String),
+      },
+    ]);
+  });
+
   it("names textboxFontSize when the textbox has its own size", async () => {
     const report = await analyze(
       text(

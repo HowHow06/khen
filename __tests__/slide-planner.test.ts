@@ -355,6 +355,18 @@ describe("planSlides", () => {
       ).toEqual([[null], [2, 2], [null]]);
     });
 
+    it("records no override for lines after a slide override line with broken JSON", () => {
+      const result = plan(
+        onsiteChinesePreset,
+        ["---- Song", "一", '{"$scope":"slide", broken}', "二", "三"].join("\n"),
+      );
+      expect(
+        result.slides.map((slide) =>
+          slide.textboxes.map((box) => box.slideOverrideLineIndex ?? null),
+        ),
+      ).toEqual([[null], [null, null]]);
+    });
+
     it("QUIRK_OVERRIDE_MID_SLIDE (accepted): an override between two lines of a slide starts a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
