@@ -17,7 +17,6 @@ export function pptxFilenameProblem(name: string): string | undefined {
   if (trimmed === "." || trimmed === "..") {
     return '"." and ".." are not file names.';
   }
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f-\u009f]/.test(name)) {
     return "the name contains a control character (such as a tab or a line break).";
   }
