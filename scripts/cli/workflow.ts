@@ -26,6 +26,7 @@ import {
   buildInlineOverrideSchema,
   validateInlineOverrides,
 } from "./inline-overrides";
+import { MAX_FILENAME_BYTES, utf8Bytes } from "./output";
 import { CLI_PRESETS, resolvePresetId } from "./presets";
 import { songSettingsFix } from "./settings-fix";
 import { checkPreviewSlides, previewBadges } from "./preview";
@@ -1081,20 +1082,30 @@ export async function generateWorkflow(
   options: WorkflowOptions,
 ): Promise<CliReport> {
   const prepared = await prepareWorkflow(options);
+  // The preset's file name prefix and suffix (such as "(live)") are for
+  // the web app's download; the CLI writes exactly the name it is given.
+  const { cleanFileName } = prepared.runtime.parsePptFilename({
+    filename: options.filename || prepared.settings.file.filename,
+    prefix: undefined,
+    suffix: undefined,
+  });
+  const baseName = options.variantName
+    ? `${cleanFileName}-${options.variantName}`
+    : cleanFileName;
+  // Checked before the analysis: the file system would refuse it only at the
+  // end. Input errors (such as a bad file.filename) block the run anyway.
+  const hasInputErrors = prepared.diagnostics.some(
+    (diagnostic) => diagnostic.type === "error",
+  );
+  if (!hasInputErrors && utf8Bytes(baseName) > MAX_FILENAME_BYTES) {
+    throw new Error(
+      `The PPTX file name ${JSON.stringify(baseName)} is ${utf8Bytes(baseName)} bytes long (UTF-8); at most ${MAX_FILENAME_BYTES} are allowed.`,
+    );
+  }
   const { report, pres } = await runAnalysis(prepared);
 
   if (report.ok && pres) {
-    // The preset's file name prefix and suffix (such as "(live)") are for
-    // the web app's download; the CLI writes exactly the name it is given.
-    const { cleanFileName } = prepared.runtime.parsePptFilename({
-      filename: options.filename || prepared.settings.file.filename,
-      prefix: undefined,
-      suffix: undefined,
-    });
-    const fileName = options.variantName
-      ? `${cleanFileName}-${options.variantName}.pptx`
-      : `${cleanFileName}.pptx`;
-    const pptxPath = path.join(options.output, fileName);
+    const pptxPath = path.join(options.output, `${baseName}.pptx`);
     await mkdir(options.output, { recursive: true });
     const content = await pres.write({ outputType: "nodebuffer" });
     await writeFile(pptxPath, content as Buffer);

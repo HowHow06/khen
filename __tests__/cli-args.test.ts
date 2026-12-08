@@ -187,4 +187,31 @@ describe("--filename", () => {
       'Invalid --filename "a\\tb": the name contains a control character (such as a tab or a line break).',
     );
   });
+
+  it("allows a name of up to 200 UTF-8 bytes and rejects a longer one", () => {
+    const longest = "长".repeat(66) + "ab"; // 200 bytes
+    expect(parseFilename(longest)).toBe(longest);
+    expect(() => parseFilename(longest + "c")).toThrow(
+      `Invalid --filename "${longest}c": the name is 201 bytes long (UTF-8); at most 200 are allowed.`,
+    );
+  });
+
+  it("counts the batch variant suffix towards the 200 bytes", () => {
+    const name = "a".repeat(194); // "-onsite" makes 201
+    expect(() =>
+      parseCliArgs([
+        "batch",
+        "--main",
+        "a.txt",
+        "--filename",
+        name,
+        "--variant",
+        "live=live-chinese",
+        "--variant",
+        "onsite=onsite-chinese",
+      ]),
+    ).toThrow(
+      `Invalid --filename "${name}": the name is 201 bytes long (UTF-8) with "-onsite"; at most 200 are allowed.`,
+    );
+  });
 });

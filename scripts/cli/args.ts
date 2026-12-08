@@ -89,12 +89,22 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
   }
 
   const filename = values.filename as string | undefined;
-  const filenameProblem =
-    filename === undefined ? undefined : pptxFilenameProblem(filename);
-  if (filenameProblem) {
-    throw new Error(
-      `Invalid --filename ${JSON.stringify(filename)}: ${filenameProblem}`,
-    );
+  if (filename !== undefined) {
+    // batch appends "-<variant>" to the name.
+    const suffixes =
+      command === "batch"
+        ? (values.variant as string[]).map(
+            (variant) => `-${variant.split("=")[0].trim()}`,
+          )
+        : [];
+    for (const suffix of ["", ...suffixes]) {
+      const problem = pptxFilenameProblem(filename, suffix);
+      if (problem) {
+        throw new Error(
+          `Invalid --filename ${JSON.stringify(filename)}: ${problem}`,
+        );
+      }
+    }
   }
 
   return {

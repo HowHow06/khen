@@ -211,4 +211,35 @@ So we say
     ]);
     expect(report.outputs.pptx).toBeUndefined();
   });
+
+  it("stops before the analysis when the deck file name with the variant is over 200 bytes", async () => {
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), "khen-cli-test-"));
+    const lyricPath = path.join(outputDir, "lyrics.txt");
+    const deckName = "a".repeat(195);
+    await writeFile(
+      lyricPath,
+      `{"file":{"filename":"${deckName}"}}
+---- Song
+# Song ## Test
+--- Verse
+第一行
+***`,
+    );
+
+    await expect(
+      generateWorkflow({
+        main: lyricPath,
+        autoPinyin: false,
+        output: path.join(outputDir, "out"),
+        preset: "Default Onsite Chinese",
+        sectionPresets: [],
+        variantName: "onsite",
+        textOverflowDetector: async () => {
+          throw new Error("the analysis must not run");
+        },
+      }),
+    ).rejects.toThrow(
+      `The PPTX file name "${deckName}-onsite" is 202 bytes long (UTF-8); at most 200 are allowed.`,
+    );
+  });
 });

@@ -5,15 +5,26 @@ export function shouldPrintReportToStdout(reportPath: string | undefined) {
 const PATH_SEPARATOR = /[/\\]/;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
 
+/** Longest PPTX name, without ".pptx": file systems allow 255 bytes. */
+export const MAX_FILENAME_BYTES = 200;
+
+export function utf8Bytes(text: string): number {
+  return Buffer.byteLength(text, "utf8");
+}
+
 /**
  * Why `name` cannot be the PPTX file name, or undefined when it can. The
  * name is used literally inside the output folder, so it must be one plain
  * file name: not empty, no folder part, not `.` or `..`, no control
  * characters. Spaces, dots inside, brackets and any script are fine. The
  * checks hold for the name as it is written: without a `.pptx` ending
- * (`parsePptFilename` takes it off) and trimmed.
+ * (`parsePptFilename` takes it off) and trimmed. `suffix` is what `batch`
+ * appends (`-<variant>`), counted towards `MAX_FILENAME_BYTES`.
  */
-export function pptxFilenameProblem(name: string): string | undefined {
+export function pptxFilenameProblem(
+  name: string,
+  suffix = "",
+): string | undefined {
   if (name.trim() === "") return "the name is empty.";
   if (PATH_SEPARATOR.test(name)) {
     return 'a file name cannot contain "/" or "\\". Put the folder in --output.';
@@ -28,6 +39,10 @@ export function pptxFilenameProblem(name: string): string | undefined {
   }
   if (written === "." || written === "..") {
     return '"." and ".." are not file names.';
+  }
+  const bytes = utf8Bytes(written + suffix);
+  if (bytes > MAX_FILENAME_BYTES) {
+    return `the name is ${bytes} bytes long (UTF-8)${suffix ? ` with ${JSON.stringify(suffix)}` : ""}; at most ${MAX_FILENAME_BYTES} are allowed.`;
   }
   return undefined;
 }
