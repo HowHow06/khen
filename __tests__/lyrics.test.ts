@@ -627,18 +627,52 @@ describe("validateLyricsDocument", () => {
       expect(single(diagnostics, "JSON_INVALID")).toMatchObject({ lineNumber: 6 });
     });
 
-    it("reports each dropped override of three in a row, and an unused last one once", () => {
+    it("names the override that styles the slide when three in a row are followed by a lyric line", () => {
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", SLIDE_JSON, SLIDE_JSON, SLIDE_JSON, "la"),
+      );
+      expect(
+        diagnostics
+          .filter((d) => d.code === "SLIDE_OVERRIDE_UNUSED")
+          .map((d) => [d.lineNumber, d.message, d.suggestion]),
+      ).toEqual([
+        [
+          5,
+          "Line 5 is a slide override followed by another slide override (line 6) before any lyric or title line, so it is dropped: only line 7 styles the slide.",
+          "Merge the slide overrides (lines 5, 6 and 7) into one JSON line above the slide's first lyric line, or delete the ones you do not want.",
+        ],
+        [
+          6,
+          "Line 6 is a slide override followed by another slide override (line 7) before any lyric or title line, so it is dropped: only line 7 styles the slide.",
+          "Merge the slide overrides (lines 5, 6 and 7) into one JSON line above the slide's first lyric line, or delete the ones you do not want.",
+        ],
+      ]);
+    });
+
+    it("does not claim a later override styles the slide when none of a run of overrides is used", () => {
       const diagnostics = validate(
         text("---- A", "# A", "--- V", "la", SLIDE_JSON, SLIDE_JSON, SLIDE_JSON, "---- B", "# B"),
       );
       expect(
         diagnostics
           .filter((d) => d.code === "SLIDE_OVERRIDE_UNUSED")
-          .map((d) => [d.lineNumber, d.suggestion?.startsWith("Merge")]),
+          .map((d) => [d.lineNumber, d.message, d.suggestion]),
       ).toEqual([
-        [5, true],
-        [6, true],
-        [7, false],
+        [
+          5,
+          "Line 5 is a slide override followed by another slide override (line 6) before any lyric or title line, so it styles nothing; line 7, the last of these overrides, has no lyric or title line after it in its song and is reported too.",
+          "Merge the slide overrides (lines 5, 6 and 7) into one JSON line just above the first lyric line of the slide it should style, or delete them.",
+        ],
+        [
+          6,
+          "Line 6 is a slide override followed by another slide override (line 7) before any lyric or title line, so it styles nothing; line 7, the last of these overrides, has no lyric or title line after it in its song and is reported too.",
+          "Merge the slide overrides (lines 5, 6 and 7) into one JSON line just above the first lyric line of the slide it should style, or delete them.",
+        ],
+        [
+          7,
+          "Line 7 is a slide override with no lyric or title line after it in its song, so it styles nothing.",
+          "Move it to just above the first lyric line of the slide it should style, or delete it.",
+        ],
       ]);
     });
 

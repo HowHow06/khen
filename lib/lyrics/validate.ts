@@ -163,10 +163,41 @@ function validateJsonLine(line: ParsedLine, report: Report): void {
  */
 function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
   let waiting: ParsedLine[] = [];
-  // The override the planner is waiting with: a blank line, drawn as an
-  // empty lyric line, starts its slide too.
-  let pending: ParsedLine | null = null;
+  // The overrides in a row the planner is waiting with, the last one kept: a
+  // blank line, drawn as an empty lyric line, starts their slide too.
+  let pending: ParsedLine[] | null = null;
+  // Runs of two or more overrides whose dropped ones are not reported yet:
+  // the wording depends on whether the last of the run styles a slide.
+  let runs: ParsedLine[][] = [];
+
+  const reportRuns = (lastIsUsed: boolean) => {
+    for (const run of runs) {
+      const last = run[run.length - 1];
+      const numbers = run.map((line) => line.lineNumber);
+      const listed =
+        numbers.length === 2
+          ? `the two slide overrides (lines ${numbers[0]} and ${numbers[1]})`
+          : `the slide overrides (lines ${numbers.slice(0, -1).join(", ")} and ${last.lineNumber})`;
+      run.slice(0, -1).forEach((line, index) => {
+        const next = run[index + 1].lineNumber;
+        const followed = `is a slide override followed by another slide override (line ${next}) before any lyric or title line, so it`;
+        report(
+          line,
+          "warning",
+          "SLIDE_OVERRIDE_UNUSED",
+          lastIsUsed
+            ? `${followed} is dropped: only line ${last.lineNumber} styles the slide`
+            : `${followed} styles nothing; line ${last.lineNumber}, the last of these overrides, has no lyric or title line after it in its song and is reported too`,
+          lastIsUsed
+            ? `Merge ${listed} into one JSON line above the slide's first lyric line, or delete the ${run.length === 2 ? "one" : "ones"} you do not want.`
+            : `Merge ${listed} into one JSON line just above the first lyric line of the slide it should style, or delete them.`,
+        );
+      });
+    }
+    runs = [];
+  };
   const reportWaiting = () => {
+    reportRuns(false);
     for (const line of waiting) {
       report(
         line,
@@ -190,23 +221,20 @@ function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
         continue;
       }
       if (pending) {
-        const dropped = pending;
-        report(
-          dropped,
-          "warning",
-          "SLIDE_OVERRIDE_UNUSED",
-          `is a slide override followed by another slide override (line ${line.lineNumber}) before any lyric or title line, so it is dropped: only line ${line.lineNumber} styles the slide`,
-          `Merge the two slide overrides (lines ${dropped.lineNumber} and ${line.lineNumber}) into one JSON line above the slide's first lyric line, or delete the one you do not want.`,
-        );
+        const dropped = pending[pending.length - 1];
         waiting = waiting.filter((waitingLine) => waitingLine !== dropped);
+        if (pending.length === 1) runs.push(pending);
+        pending.push(line);
+      } else {
+        pending = [line];
       }
       waiting.push(line);
-      pending = line;
     } else if (
       line.kind === "lyric" ||
       line.kind === "cover" ||
       (line.kind === "json" && line.jsonRole === "stray")
     ) {
+      reportRuns(true);
       waiting = [];
       pending = null;
     } else if (line.kind === "blank") {
