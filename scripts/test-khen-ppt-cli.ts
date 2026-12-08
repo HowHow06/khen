@@ -359,6 +359,70 @@ async function runPinyinSpacingNearBoundarySmoke() {
 }
 
 /**
+ * English covers are drawn in Candara Bold. This all-caps title fits on one
+ * line in Candara Bold, but the default font a machine without Candara falls
+ * back to (Times on macOS) draws it about 18% wider and it wraps. With Candara
+ * bundled the result must be the same on every machine: no warning.
+ */
+async function runBundledCandaraCoverSmoke() {
+  const reportPath = path.join(outputDir, "cover-candara-caps-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/cover-candara-caps.txt",
+    "--preset",
+    "Default Onsite English",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assert(
+    fontWarnings(report).length === 0,
+    `Expected no TEXT_WRAP / TEXT_NEAR_BOUNDARY for a cover title that fits in Candara Bold, but got:\n${JSON.stringify(fontWarnings(report), null, 2)}`,
+  );
+  const missing = (report.info ?? []).filter(
+    (item) => item.code === "TEXT_FONT_MISSING",
+  );
+  assert(
+    missing.length === 0,
+    `Expected every bundled font to load, but got:\n${JSON.stringify(missing, null, 2)}`,
+  );
+}
+
+/**
+ * The font CSS the measurement page and the preview grid embed must carry
+ * Candara regular and bold, served from the files in public/fonts.
+ */
+async function runBundledCandaraFontCssSmoke() {
+  const { loadBundledFontCSS } = await import("./preview-image-generator");
+  const { css, missing } = await loadBundledFontCSS();
+  assert(
+    missing.length === 0,
+    `Expected every bundled font file to be readable, missing: ${missing.join(", ")}`,
+  );
+  const faces = css.match(/@font-face\s*{[^}]*}/g) ?? [];
+  for (const { weight, file } of [
+    { weight: /font-weight:\s*(400|normal)\s*;/, file: "Candara.woff2" },
+    { weight: /font-weight:\s*(700|bold)\s*;/, file: "Candara_Bold.woff2" },
+  ]) {
+    const expected = (
+      await readFile(path.join(rootDir, "public", "fonts", file))
+    ).toString("base64");
+    const face = faces.find(
+      (candidate) =>
+        /font-family:\s*"Candara"\s*;/.test(candidate) &&
+        weight.test(candidate),
+    );
+    assert(face, `Expected an embedded @font-face for Candara (${file}).`);
+    assert(
+      face.includes(`url("data:font/woff2;base64,${expected}")`),
+      `Expected the Candara @font-face to embed public/fonts/${file}.`,
+    );
+  }
+}
+
+/**
  * This pinyin line fills 96% of the live lyric bar, just under the 97%
  * threshold. With Linux font hinting left on it measures 97.6% and warns, so
  * the same file would pass on one machine and fail on another.
@@ -833,6 +897,8 @@ async function main() {
   await runMergedLineWrapSmoke();
   await runPinyinSpacingNearBoundarySmoke();
   await runHintingIndependentWidthSmoke();
+  await runBundledCandaraFontCssSmoke();
+  await runBundledCandaraCoverSmoke();
   await runPreviewSlidesSmoke();
   await runFontSuggestionSmoke();
   await runBatchSmoke();
