@@ -13,6 +13,7 @@ import {
   SHADOW_TYPE,
 } from "../../lib/constant/ppt-generator";
 import { parseLyrics } from "../../lib/lyrics/parse";
+import { pptxFilenameProblem } from "./output";
 
 type SettingMeta = Record<string, any>;
 type Warning = Record<string, any>;
@@ -117,6 +118,22 @@ function validateFieldValue({
     case SETTING_FIELD_TYPE.TRANSITION:
       if (typeof value !== "string") {
         pushTypeWarning("a string");
+        break;
+      }
+      // The CLI writes `<file.filename>.pptx` in --output; "" means the default name.
+      if (path === "file.filename" && value !== "") {
+        const problem = pptxFilenameProblem(value);
+        if (problem) {
+          warnings.push(
+            warning({
+              ...base,
+              code: "INLINE_OVERRIDE_VALUE_INVALID",
+              message: `Inline override "${path}" ${JSON.stringify(value)}: ${problem}`,
+              expected: "a file name without a folder",
+              actual: value,
+            }),
+          );
+        }
       }
       break;
     case SETTING_FIELD_TYPE.BOOLEAN:

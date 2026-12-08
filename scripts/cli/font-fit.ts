@@ -43,7 +43,7 @@ export type FontTarget = {
   song: number;
   file: "main" | "secondary";
   setting: string;
-  /** Index among rendered lines of the slide override that styles the lines. */
+  /** Index among rendered lines of the slide override that styles the lines (the plan's `slideOverrideLineIndex`). */
   slideOverrideIndex?: number;
   currentSize: number;
   slides: number[];
@@ -53,35 +53,6 @@ export type FontTarget = {
 
 /** A warning as the detector returns it: `lineNumber` counts rendered lines. */
 type DetectorWarning = Record<string, any>;
-
-const CONTENT_ROLES = new Set(["normal", "skipped", "cover"]);
-
-/**
- * Which slide override styles each line (by line index), following the
- * planner: an override waits for the next cover or lyric line and styles it
- * and the lines after it on the same slide, until any other line.
- * Mirrors SlidePlanner.advanceSlideOverride in lib/utils/ppt-generator/slide-planner.ts.
- */
-function slideOverrideByLine(plan: SlidePlan): Map<number, number> {
-  const result = new Map<number, number>();
-  let waiting: number | null = null;
-  let styling: { override: number; slide: number } | null = null;
-  for (const line of plan.lines) {
-    if (!CONTENT_ROLES.has(line.role)) {
-      styling = null;
-      if (line.role === "slide_override") waiting = line.lineIndex;
-      continue;
-    }
-    if (waiting !== null) {
-      styling = { override: waiting, slide: line.slideNumber };
-      waiting = null;
-    } else if (styling && styling.slide !== line.slideNumber) {
-      styling = null;
-    }
-    if (styling) result.set(line.lineIndex, styling.override);
-  }
-  return result;
-}
 
 function positiveNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value > 0
@@ -117,7 +88,6 @@ export function findFontTargets({
   /** Songs that get no suggestion. */
   skipSongs?: Set<number>;
 }): Map<string, FontTarget> {
-  const overrides = slideOverrideByLine(plan);
   const targets = new Map<string, FontTarget>();
 
   for (const warning of warnings) {
@@ -152,7 +122,7 @@ export function findFontTargets({
       : `content.${file}.text.fontSize`;
     const currentSize = textboxSize ?? positiveNumber(content.text?.fontSize);
     if (currentSize === undefined) continue;
-    const slideOverrideIndex = overrides.get(lineIndex);
+    const { slideOverrideLineIndex: slideOverrideIndex } = textbox;
 
     const key = [songNumber, file, slideOverrideIndex ?? "song", setting].join(
       "|",

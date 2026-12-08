@@ -1,4 +1,5 @@
 import path from "path";
+import { variantNameProblem } from "./output";
 import type { WorkflowOptions } from "./workflow";
 
 export type BatchVariant = {
@@ -14,8 +15,13 @@ export function parseVariant(value: string): BatchVariant {
     );
   }
 
+  const name = value.slice(0, separatorIndex).trim();
+  const problem = variantNameProblem(name);
+  if (problem) {
+    throw new Error(`Invalid --variant ${JSON.stringify(value)}: ${problem}`);
+  }
   return {
-    name: value.slice(0, separatorIndex).trim(),
+    name,
     preset: value.slice(separatorIndex + 1).trim(),
   };
 }

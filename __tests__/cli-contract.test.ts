@@ -185,6 +185,31 @@ describe("checkWorkflow", () => {
     ]);
   });
 
+  it("reports the first of two slide overrides in a row as SLIDE_OVERRIDE_UNUSED, with the merge as its fix", async () => {
+    const report = await checkWorkflow(
+      await options(
+        text(
+          "---- A", // 1
+          "# A", // 2
+          "--- V", // 3
+          "一", // 4
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}', // 5
+          '{"$scope":"slide","general":{"lineCountPerTextbox":2}}', // 6
+          "二", // 7
+          "***", // 8
+        ),
+        { textOverflowDetector: mustNotRun },
+      ),
+    );
+    expect(summarizeReport(report).warnings).toEqual([
+      expect.objectContaining({
+        code: "SLIDE_OVERRIDE_UNUSED",
+        line: 5,
+        fix: "Merge the two slide overrides (lines 5 and 6) into one JSON line above the slide's first lyric line, or delete the one you do not want.",
+      }),
+    ]);
+  });
+
   it("applies service conventions only when strict is set", async () => {
     const input = text("---- A", "# A", "la", "***");
     const loose = await checkWorkflow(await options(input));

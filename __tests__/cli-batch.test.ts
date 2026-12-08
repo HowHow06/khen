@@ -21,6 +21,25 @@ describe("khen-ppt batch helpers", () => {
     expect(() => parseVariant("onsite")).toThrow(/Expected format/);
   });
 
+  it.each(["x/../../escaped", "a\\b", "", "  ", ".", "..", "a\tb"])(
+    "rejects the variant name %p, which would leave the output folder or is not a file name part",
+    (name) => {
+      expect(() => parseVariant(`${name}=onsite-chinese`)).toThrow(
+        /^Invalid --variant /,
+      );
+    },
+  );
+
+  it("says what is wrong with a variant name", () => {
+    expect(() => parseVariant("x/../../escaped=onsite-chinese")).toThrow(
+      'Invalid --variant "x/../../escaped=onsite-chinese": the name "x/../../escaped" cannot contain "/" or "\\".',
+    );
+  });
+
+  it.each(["live v2", "现场", "live.v2", "(live)"])("keeps the variant name %p", (name) => {
+    expect(parseVariant(`${name}=onsite-chinese`).name).toBe(name);
+  });
+
   it("suffixes preview-grid paths for each variant", () => {
     expect(suffixPath("tmp/preview.png", "onsite")).toBe(
       "tmp/preview-onsite.png",

@@ -335,6 +335,38 @@ describe("planSlides", () => {
       expect(lines(result)[3]).toBe("slide_override@1");
     });
 
+    it("records on each textbox it styles the line index of the override", () => {
+      const result = plan(
+        onsiteChinesePreset,
+        [
+          "---- Song", // 0
+          "一", // 1
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}', // 2
+          "二", // 3
+          "@author: x", // 4
+          "三", // 5
+          "四", // 6
+        ].join("\n"),
+      );
+      expect(
+        result.slides.map((slide) =>
+          slide.textboxes.map((box) => box.slideOverrideLineIndex ?? null),
+        ),
+      ).toEqual([[null], [2, 2], [null]]);
+    });
+
+    it("records no override for lines after a slide override line with broken JSON", () => {
+      const result = plan(
+        onsiteChinesePreset,
+        ["---- Song", "一", '{"$scope":"slide", broken}', "二", "三"].join("\n"),
+      );
+      expect(
+        result.slides.map((slide) =>
+          slide.textboxes.map((box) => box.slideOverrideLineIndex ?? null),
+        ),
+      ).toEqual([[null], [null, null]]);
+    });
+
     it("QUIRK_OVERRIDE_MID_SLIDE (accepted): an override between two lines of a slide starts a new slide", () => {
       const result = plan(
         onsiteChinesePreset,
@@ -372,6 +404,28 @@ describe("planSlides", () => {
       // 30: live Chinese's own size.
       expect(fontSizes(result)[1]).toEqual([30]);
       expect(fontSizes(result)[2]).toEqual([30]);
+    });
+
+    it("of two overrides in a row, only the second styles the slide: the first is dropped, not merged", () => {
+      const base = combineWithDefaultSettings(onsiteChinesePreset).content.main
+        .text?.fontSize;
+      const result = plan(
+        onsiteChinesePreset,
+        [
+          "---- Song",
+          "一",
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}',
+          '{"$scope":"slide","general":{"lineCountPerTextbox":2}}',
+          "二",
+          "三",
+          "四",
+        ].join("\n"),
+      );
+      expect(slides(result).map((slide) => slide.boxes.map((box) => [box[0], box[1]]))).toEqual([
+        [[1, "一"]],
+        [[1, "二|三"], [2, "四"]],
+      ]);
+      expect(fontSizes(result)).toEqual([[base], [base, base]]);
     });
 
     it("a metadata line inside the override's slide does not end it", () => {

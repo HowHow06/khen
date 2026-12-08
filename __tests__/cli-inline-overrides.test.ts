@@ -169,6 +169,30 @@ Line one
     );
   });
 
+  it("rejects a deck file.filename that is not a plain file name, and keeps the others", () => {
+    const deckLine = (filename: string) =>
+      validateInlineOverrides(
+        `${JSON.stringify({ file: { filename } })}\n---- Song\n# Song ## Test\n--- Verse\nLine one`,
+      );
+
+    for (const filename of ["", "Christmas (live)", "20261108_pnw_onsite.v2", "圣诞崇拜"]) {
+      expect(deckLine(filename)).toEqual([]);
+    }
+    for (const filename of ["  ", ".", "..", "out/deck", "..\\deck", "a\tb", ".pptx", "..pptx", "x".repeat(201)]) {
+      expect(deckLine(filename)).toEqual([
+        expect.objectContaining({
+          type: "error",
+          code: "INLINE_OVERRIDE_VALUE_INVALID",
+          lineNumber: 1,
+          path: "file.filename",
+        }),
+      ]);
+    }
+    expect(deckLine("out/deck")[0].message).toBe(
+      'Inline override "file.filename" "out/deck": a file name cannot contain "/" or "\\". Put the folder in --output.',
+    );
+  });
+
   it("dumps a simplified inline override schema by default", () => {
     const schema = buildInlineOverrideSchema() as any;
 

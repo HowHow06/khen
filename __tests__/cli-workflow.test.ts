@@ -5,7 +5,7 @@
 import { mkdtemp, readFile, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
-import { analyzeWorkflow } from "../scripts/cli/workflow";
+import { analyzeWorkflow, generateWorkflow } from "../scripts/cli/workflow";
 
 const noOverflowDetector = async () => ({
   warnings: [],
@@ -177,5 +177,69 @@ So we say
 
     const savedReport = JSON.parse(await readFile(reportPath, "utf-8"));
     expect(savedReport.lineMappings).toEqual(report.lineMappings);
+  });
+
+  it("writes no PPTX when the deck file.filename names a folder", async () => {
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), "khen-cli-test-"));
+    const lyricPath = path.join(outputDir, "lyrics.txt");
+    await writeFile(
+      lyricPath,
+      `{"file":{"filename":"../escape"}}
+---- Song
+# Song ## Test
+--- Verse
+第一行
+***`,
+    );
+
+    const report = await generateWorkflow({
+      main: lyricPath,
+      autoPinyin: false,
+      output: path.join(outputDir, "out"),
+      preset: "Default Onsite Chinese",
+      sectionPresets: [],
+      textOverflowDetector: noOverflowDetector,
+    });
+
+    expect(report.ok).toBe(false);
+    expect(report.errors).toEqual([
+      expect.objectContaining({
+        code: "INLINE_OVERRIDE_VALUE_INVALID",
+        lineNumber: 1,
+        path: "file.filename",
+      }),
+    ]);
+    expect(report.outputs.pptx).toBeUndefined();
+  });
+
+  it("stops before the analysis when the deck file name with the variant is over 200 bytes", async () => {
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), "khen-cli-test-"));
+    const lyricPath = path.join(outputDir, "lyrics.txt");
+    const deckName = "a".repeat(195);
+    await writeFile(
+      lyricPath,
+      `{"file":{"filename":"${deckName}"}}
+---- Song
+# Song ## Test
+--- Verse
+第一行
+***`,
+    );
+
+    await expect(
+      generateWorkflow({
+        main: lyricPath,
+        autoPinyin: false,
+        output: path.join(outputDir, "out"),
+        preset: "Default Onsite Chinese",
+        sectionPresets: [],
+        variantName: "onsite",
+        textOverflowDetector: async () => {
+          throw new Error("the analysis must not run");
+        },
+      }),
+    ).rejects.toThrow(
+      `The PPTX file name "${deckName}-onsite" is 202 bytes long (UTF-8); at most 200 are allowed.`,
+    );
   });
 });

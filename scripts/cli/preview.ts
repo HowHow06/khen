@@ -1,11 +1,13 @@
 import type { CliReport } from "./workflow";
 
-export type PreviewBadge = "WRAP" | "NEAR EDGE";
+export type PreviewBadge = "OVERLAP" | "WRAP" | "NEAR EDGE";
 
 /**
- * The badge of each slide in `overflowSlideIndices`: `WRAP` when text on it
- * wraps, `NEAR EDGE` when its text only comes near the edge of the content
- * area. Acknowledged warnings count: the badge shows what is on the slide.
+ * One badge per slide, for the worst problem on it: `OVERLAP` when text on it
+ * overlaps other text (`TEXT_OVERLAP`), else, for a slide in
+ * `overflowSlideIndices`, `WRAP` when text on it wraps and `NEAR EDGE` when
+ * its text only comes near the edge of the content area. Acknowledged
+ * warnings count: the badge shows what is on the slide.
  */
 export function previewBadges(
   report: Pick<CliReport, "overflowSlideIndices" | "warnings" | "acknowledged">,
@@ -16,14 +18,23 @@ export function previewBadges(
       (diagnostic) =>
         diagnostic.code === code && diagnostic.slideIndex === slideIndex,
     );
+  const overlapSlides = diagnostics
+    .filter((diagnostic) => diagnostic.code === "TEXT_OVERLAP")
+    .map((diagnostic) => diagnostic.slideIndex)
+    .filter((slideIndex): slideIndex is number => slideIndex !== undefined);
+  const slides = [
+    ...new Set([...report.overflowSlideIndices, ...overlapSlides]),
+  ].sort((a, b) => a - b);
 
   return new Map(
-    report.overflowSlideIndices.map((slideIndex) => [
+    slides.map((slideIndex) => [
       slideIndex,
-      !onSlide("TEXT_WRAP", slideIndex) &&
-      onSlide("TEXT_NEAR_BOUNDARY", slideIndex)
-        ? "NEAR EDGE"
-        : "WRAP",
+      onSlide("TEXT_OVERLAP", slideIndex)
+        ? "OVERLAP"
+        : !onSlide("TEXT_WRAP", slideIndex) &&
+            onSlide("TEXT_NEAR_BOUNDARY", slideIndex)
+          ? "NEAR EDGE"
+          : "WRAP",
     ]),
   );
 }

@@ -285,6 +285,59 @@ describe("fontSuggestions", () => {
     ]);
   });
 
+  it("names the slide override line for a line after a metadata line on the override's slide", async () => {
+    // Onsite Chinese: 2 textboxes x 1 line. The metadata line does not end the
+    // override's slide, so LONG is drawn with the override's size.
+    const report = await analyze(
+      text(
+        "---- 晨光之歌", // 1
+        "# 晨光之歌", // 2
+        "--- Verse", // 3
+        '{"$scope":"slide","content":{"main":{"text":{"fontSize":66}}}}', // 4
+        "清晨的光", // 5
+        "@author: x", // 6
+        LONG, // 7
+        "***", // 8
+      ),
+      { textOverflowDetector: sizeLimitDetector({ [LONG]: 62 }) },
+    );
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({
+        setting: "content.main.text.fontSize",
+        slideOverrideLine: 4,
+        currentSize: 66,
+        fitSize: 62,
+      }),
+    ]);
+  });
+
+  it("does not carry an override left waiting at a song line into the next song", async () => {
+    const report = await analyze(
+      text(
+        "---- 晨光之歌", // 1
+        "# 晨光之歌", // 2
+        "--- Verse", // 3
+        "清晨的光", // 4
+        '{"$scope":"slide","content":{"main":{"text":{"fontSize":66}}}}', // 5: styles nothing
+        "---- 晚歌", // 6: no title or section line before the lyric
+        LONG, // 7
+        "***", // 8
+      ),
+      { textOverflowDetector: sizeLimitDetector({ [LONG]: 54 }) },
+    );
+    expect(report.fontSuggestions).toEqual([
+      {
+        song: 2,
+        file: "main",
+        setting: "content.main.text.fontSize",
+        currentSize: 60,
+        fitSize: 54,
+        slides: [3],
+        fix: expect.any(String),
+      },
+    ]);
+  });
+
   it("names textboxFontSize when the textbox has its own size", async () => {
     const report = await analyze(
       text(

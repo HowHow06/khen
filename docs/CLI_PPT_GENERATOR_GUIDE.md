@@ -88,11 +88,13 @@ npx tsx scripts/khen-ppt.ts generate \
   --report /tmp/khen/generate-report.json
 ```
 
-This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx`. The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
+This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx` (a `.pptx` ending in the value is not doubled: `--filename deck.pptx` writes `deck.pptx`). The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
+
+The name must be one plain file name: spaces, dots inside the name (`20261108_pnw_onsite.v2`), brackets and Chinese characters are fine. A `--filename` that is empty or only spaces, contains `/` or `\`, is `.` or `..` (also once a `.pptx` ending is taken off, so `.pptx` and `..pptx` are rejected), contains a control character (a tab or a line break), or is longer than 200 bytes in UTF-8 (a Chinese character is 3 bytes; with `batch`, counting `-<variant>`) stops the CLI before anything is read, with `Invalid --filename "...": <reason>` on stderr and exit code `1`; put the folder in `--output`. The same rule applies to a non-empty `file.filename` in the deck settings line, which is then the error `INLINE_OVERRIDE_VALUE_INVALID` on that line (`check`, `analyze` and `generate` alike; `""` still means the default name). When the deck line's name with a `batch` variant appended is over 200 bytes, `generate` stops with an error before the analysis.
 
 ### `batch`
 
-Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path.
+Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path. Because of that the `name` follows the `--filename` rule (not empty, no `/` or `\`, not `.` or `..`, no control characters); otherwise the CLI stops with `Invalid --variant "...": <reason>` and exit code `1`.
 
 ```bash
 npx tsx scripts/khen-ppt.ts batch \
@@ -171,7 +173,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
 | `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
 | `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
-| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added.                                                             |
+| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added. No `/`, `\`, control characters, `.`/`..` or blank name.    |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
 | `--preview-slides`    | `analyze`, `generate`                   | With `--preview-grid`: the PNG shows only these slides, 960px wide (twice the grid size), two per row. Format: `3,7-9`; numbers are the `slide` numbers of warnings. A slide the deck does not have stops the run (exit `1`) before text is measured. Not with `batch`, whose variants number their slides differently. |
@@ -486,6 +488,7 @@ Rules:
 - `"$scope":"slide"` is required. JSON without it in the middle of lyrics is the error `JSON_MISPLACED`.
 - A slide override directly below a `---- ` line is applied to the whole song and reported as `SLIDE_OVERRIDE_MISPLACED`.
 - A slide override with no lyric or title line after it in its song styles nothing and is reported as `SLIDE_OVERRIDE_UNUSED`.
+- Of two valid slide overrides in a row (with no lyric, title or blank line between them; a line with broken JSON is `JSON_INVALID` and does not count), only the second styles the slide; the first is dropped, not merged, and is reported as `SLIDE_OVERRIDE_UNUSED` on its line, with a `fix` to merge them into one JSON line. When the last override of the run has no lyric or title line after it in its song either, the message says that none of them styles a slide, and the last one gets its own `SLIDE_OVERRIDE_UNUSED`.
 - `preset` must be an internal preset ID such as `onsiteEnglishPreset`, not `Default Onsite English` or `onsite-english`.
 - The directive is consumed and does not render as lyric text.
 - The next lyric line starts a new slide, and the override applies to that whole slide. The following slides return to the song's normal settings.
@@ -644,7 +647,7 @@ Use the preview grid when an agent needs visual feedback before creating the fin
 - Verify English songs ignore pinyin when an English preset is applied.
 - Locate the slide number that needs lyric edits.
 
-When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and a badge: `WRAP` when text on the slide wraps (`TEXT_WRAP`), `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY` and no `TEXT_WRAP`). Accepted warnings are badged too. `TEXT_OVERLAP` gets no badge. The JSON report remains the source of truth for the exact line numbers.
+When `analyze` detects wrapped or overlapping text, the preview grid marks affected slides with an amber outline and one badge, for the worst problem on the slide: `OVERLAP` when text on the slide overlaps other text (`TEXT_OVERLAP`), else `WRAP` when text on the slide wraps (`TEXT_WRAP`), else `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY`). A slide with several kinds shows only the first of these. Accepted warnings are badged too. The JSON report remains the source of truth for the exact line numbers.
 
 To look closely at a few slides, add `--preview-slides` with their numbers (the `slide` of a warning). The image at the `--preview-grid` path then holds only those slides, enlarged, each labelled with its number and section, and with the same badges:
 
@@ -817,7 +820,7 @@ To fix a cover overlap, do both: split the title with a literal `\n` at a natura
 
 Tune `cover.main.coverTitlePositionY`, `cover.main.coverTitleFontSize`, `cover.secondary.coverTitlePositionY` and `cover.secondary.coverTitleFontSize` further if the warning stays. To fix a content overlap, split the lyric line into two physical lines; when the secondary text wrapped (`contentType: "secondary"`), shorten the translation or split the line at the same place in both files. If the overlap is acceptable, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.
 
-A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices` or give a slide a badge in the preview grid: that field lists slides with text that does not fit its box.
+A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices`: that field lists slides with text that does not fit its box. The preview grid gives a slide with `TEXT_OVERLAP` the `OVERLAP` badge.
 
 ### Repair Loop For Long Titles And Cover Slides
 
@@ -846,7 +849,7 @@ Lyric syntax (always checked; `lib/lyrics/syntax.ts`, `lib/lyrics/validate.ts`):
 | `JSON_INVALID`             | error   | Not a valid JSON object; its settings are ignored.                                        |
 | `JSON_DUPLICATE`           | error   | A second settings line in the same position; only the first is applied.                   |
 | `SLIDE_OVERRIDE_MISPLACED` | error   | `"$scope":"slide"` where song or deck settings go; it applies to the whole song.          |
-| `SLIDE_OVERRIDE_UNUSED`    | warning | A slide override with no lyric or title line after it in its song; it styles nothing.     |
+| `SLIDE_OVERRIDE_UNUSED`    | warning | A slide override with no lyric or title line after it in its song, or one followed by another slide override before its slide starts (merge the two); it styles nothing. |
 | `ALLOW_MALFORMED`          | error   | `@khen-allow` without codes or without a `-- reason`.                                     |
 | `ALLOW_OUTSIDE_SONG`       | error   | `@khen-allow` before the first song.                                                      |
 | `NOTE_OUTSIDE_SONG`        | error   | `@khen-*-note` before the first song.                                                     |
@@ -889,7 +892,7 @@ Settings and options (`scripts/cli/workflow.ts`, `scripts/cli/inline-overrides.t
 | `NO_CONTENT`                             | error   | The main file has no cover line and no lyric line, so there is nothing to put on a slide.   |
 | `PRESET_OVERRIDDEN_BY_FILE`              | warning | `--preset` names one preset, the deck settings line in the file names another; the file wins. |
 | `INLINE_OVERRIDE_KEY_UNKNOWN`            | error   | The JSON contains a key Khen does not recognize or will not apply in that position.        |
-| `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format.                            |
+| `INLINE_OVERRIDE_VALUE_INVALID`          | error   | A value has the wrong type, range, enum value, or color format, or `file.filename` is not a plain file name (see [`generate`](#generate)). |
 | `INLINE_OVERRIDE_PRESET_INVALID`         | error   | `general.presetChosen` or slide `preset` is not an internal preset ID.                     |
 | `INLINE_OVERRIDE_MISSING_REQUIRED_FIELD` | warning | Song JSON without `general.useMainSectionSettings`.                                        |
 | `ENGLISH_SONG_CHINESE_PRESET`            | warning | A song whose lyric lines have letters but no Chinese (CJK) character is laid out with `onsiteChinesePreset` or `liveChinesePreset`. `fix` gives the exact song settings line that switches it to the matching English preset (keeping a `mainBackgroundColor` / `mainBackgroundImage` the deck line sets; otherwise the song gets the English preset's background), and the deck line change it needs, in the words of a `fontSuggestions` fix (see [Font Size Suggestions](#font-size-suggestions)), so the fixes of several songs can be applied one after another. When `--section-preset` chose the Chinese preset, `fix` says to change that option. Not reported for a song with `SONG_SETTINGS_IGNORED`. A song that is meant to use the Chinese preset (for example a song of only `Hallelujah` lines) can be accepted with `@khen-allow`. |
