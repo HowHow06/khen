@@ -94,7 +94,7 @@ The name must be one plain file name: spaces, dots inside the name (`20261108_pn
 
 ### `batch`
 
-Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path.
+Generates multiple PPTX variants from the same lyrics. Each `--variant` is `name=preset`. The `name` is appended to the output filename and the preview grid path. Because of that the `name` follows the `--filename` rule (not empty, no `/` or `\`, not `.` or `..`, no control characters); otherwise the CLI stops with `Invalid --variant "...": <reason>` and exit code `1`.
 
 ```bash
 npx tsx scripts/khen-ppt.ts batch \
