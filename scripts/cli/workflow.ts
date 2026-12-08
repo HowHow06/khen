@@ -1002,7 +1002,7 @@ function pointToFontSuggestions(
     if (entry && diagnostic.suggestion) {
       diagnostic.suggestion = diagnostic.suggestion.replace(
         "Lower the font size",
-        `Lower the font size to ${entry.fitSize} (the fix of the fontSuggestions entry for song ${entry.song} gives the exact line)`,
+        `Lower the font size${entry.scope === "slide" ? " of this slide only" : ""} to ${entry.fitSize} (the fix of the fontSuggestions entry for song ${entry.song} gives the exact line)`,
       );
     }
   }

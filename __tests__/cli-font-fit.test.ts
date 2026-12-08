@@ -503,6 +503,30 @@ describe("fontSuggestions fix", () => {
     expect(fixed.warnings).toEqual([]);
   });
 
+  it("gives the main and secondary sizes of a song on two slides one song line", async () => {
+    const detector = sizeLimitDetector({ [LONG]: 54, [PINYIN]: 28 });
+    const report = await analyze(TWO_SLIDES, {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(
+      report.fontSuggestions.map(({ file, scope }) => ({ file, scope })),
+    ).toEqual([
+      { file: "main", scope: "song" },
+      { file: "secondary", scope: "song" },
+    ]);
+    const [main, secondary] = report.fontSuggestions;
+    expect(main.fix).toBe(secondary.fix);
+    expect(main.fix).toContain(
+      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
+    );
+    const fixed = await analyze(applySuggestions(TWO_SLIDES, report), {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+  });
+
   it("keeps the sizes the deck line sets for the rest of the song", async () => {
     const deck =
       '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}';
@@ -539,8 +563,17 @@ describe("fontSuggestions fix", () => {
     const fixOf = (lineType: string) =>
       report.warnings.find((warning) => warning.lineType === lineType)
         ?.suggestion;
-    expect(fixOf("normal")).toContain("fontSuggestions");
+    expect(fixOf("normal")).toBe(
+      "Lower the font size of this slide only to 54 (the fix of the fontSuggestions entry for song 1 gives the exact line) or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+    );
     expect(fixOf("cover")).not.toContain("fontSuggestions");
+
+    const twoSlides = await analyze(TWO_SLIDES, {
+      textOverflowDetector: sizeLimitDetector({ [LONG]: 54 }),
+    });
+    expect(twoSlides.warnings[0].suggestion).toBe(
+      "Lower the font size to 54 (the fix of the fontSuggestions entry for song 1 gives the exact line) or split the line into two lines; do not change the words. If the wrap is accepted, add `@khen-allow: TEXT_WRAP -- reason` below the song's title line.",
+    );
   });
 
   it("is not given for a song whose fix is the English preset", async () => {
