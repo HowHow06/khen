@@ -106,6 +106,18 @@ const SONG = text(
   "***", // 6
 );
 
+/** SONG with LONG on two slides (onsite Chinese: two lines a slide). */
+const TWO_SLIDES = text(
+  "---- 晨光之歌", // 1
+  "# 晨光之歌", // 2
+  "--- Verse", // 3
+  "清晨的光", // 4: slide 2
+  LONG, // 5
+  "照亮大地", // 6: slide 3
+  LONG, // 7
+  "***", // 8
+);
+
 describe("fontSuggestions", () => {
   it("is empty for check and for a run without warnings", async () => {
     const main = path.join(workDir, "song.txt");
@@ -124,8 +136,8 @@ describe("fontSuggestions", () => {
     expect(summarizeReport(analyzed).fontSuggestions).toEqual([]);
   });
 
-  it("gives the largest song-level size that clears the warning", async () => {
-    const report = await analyze(SONG, {
+  it("gives the largest song-level size that clears the warning when two slides warn", async () => {
+    const report = await analyze(TWO_SLIDES, {
       textOverflowDetector: sizeLimitDetector({ [LONG]: 54 }),
     });
     expect(report.fontSuggestions).toEqual([
@@ -133,10 +145,11 @@ describe("fontSuggestions", () => {
         song: 1,
         file: "main",
         setting: "content.main.text.fontSize",
+        scope: "song",
         currentSize: 60,
         fitSize: 54,
-        slides: [2],
-        fix: expect.any(String),
+        slides: [2, 3],
+        fix: 'Make the line directly below "---- 晨光之歌" (line 1) this settings line, replacing the settings line there if there is one: {"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}}}}. If the first line of the file is not a settings line, add this as its first line: {"general":{"useDifferentSettingForEachSection":true}}.',
       },
     ]);
     expect(summarizeReport(report).fontSuggestions).toEqual(
@@ -207,6 +220,8 @@ describe("fontSuggestions", () => {
         song: 1,
         file: "secondary",
         setting: "content.secondary.text.fontSize",
+        scope: "slide",
+        insertAboveLine: 4,
         currentSize: 31,
         fitSize: 28,
         slides: [2],
@@ -276,6 +291,7 @@ describe("fontSuggestions", () => {
         song: 1,
         file: "main",
         setting: "content.main.text.fontSize",
+        scope: "slide",
         slideOverrideLine: 6,
         currentSize: 66,
         fitSize: 62,
@@ -325,11 +341,14 @@ describe("fontSuggestions", () => {
       ),
       { textOverflowDetector: sizeLimitDetector({ [LONG]: 54 }) },
     );
+    // One slide warns, but a slide override directly below "---- 晚歌" would
+    // be the song's settings: the size goes on the song's line.
     expect(report.fontSuggestions).toEqual([
       {
         song: 2,
         file: "main",
         setting: "content.main.text.fontSize",
+        scope: "song",
         currentSize: 60,
         fitSize: 54,
         slides: [3],
@@ -404,25 +423,29 @@ describe("fontSuggestions fix", () => {
   const PINYIN = "qing chen de guang zhao liang da di wo xin xiang ni";
 
   it("is a text that, applied as written, clears the warnings, for each way a song can be set", async () => {
-    const cases: Array<[string, string]> = [
-      ["no settings lines", SONG],
+    const songLineCases = (
+      label: string,
+      body: string,
+    ): Array<[string, string]> => [
+      [`${label}: no settings lines`, body],
       [
-        "a deck line without per-song settings",
-        text('{"general":{"presetChosen":"onsiteChinesePreset"}}', SONG),
+        `${label}: a deck line without per-song settings`,
+        text('{"general":{"presetChosen":"onsiteChinesePreset"}}', body),
       ],
       [
-        "a song line that uses the deck settings",
+        `${label}: a song line that uses the deck settings`,
         text(
           '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}',
-          "---- 晨光之歌",
-          '{"general":{"useMainSectionSettings":true}}',
-          "# 晨光之歌",
-          "--- Verse",
-          "清晨的光",
-          LONG,
-          "***",
+          body.replace(
+            "---- 晨光之歌",
+            '---- 晨光之歌\n{"general":{"useMainSectionSettings":true}}',
+          ),
         ),
       ],
+    ];
+    const cases: Array<[string, string]> = [
+      ...songLineCases("two slides", TWO_SLIDES),
+      ...songLineCases("one slide", SONG),
       [
         "a slide override",
         text(
@@ -460,8 +483,11 @@ describe("fontSuggestions fix", () => {
     ]);
     const [main, secondary] = report.fontSuggestions;
     expect(main.fix).toBe(secondary.fix);
-    expect(main.fix).toContain(
-      '{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}',
+    expect(main.fix).toBe(
+      'Insert a new line directly above "清晨的光" (line 4) (skip this if the line directly above it is already this exact line), and leave the song\'s settings line unchanged: {"$scope":"slide","content":{"main":{"text":{"fontSize":54}},"secondary":{"text":{"fontSize":28}}}}.',
+    );
+    expect(applySuggestions(applySuggestions(SONG, report), report)).toBe(
+      applySuggestions(SONG, report),
     );
     const fixed = await analyze(applySuggestions(SONG, report), {
       autoPinyin: true,
@@ -558,6 +584,44 @@ describe("fontSuggestions fix", () => {
   });
 });
 
+describe("fontSuggestions for one wide slide", () => {
+  it("inserts a slide override above the slide's first lyric line and leaves the song line alone", async () => {
+    const detector = sizeLimitDetector({ [LONG]: 54 });
+    const report = await analyze(SONG, { textOverflowDetector: detector });
+    expect(report.fontSuggestions).toEqual([
+      {
+        song: 1,
+        file: "main",
+        setting: "content.main.text.fontSize",
+        scope: "slide",
+        insertAboveLine: 4,
+        currentSize: 60,
+        fitSize: 54,
+        slides: [2],
+        fix: 'Insert a new line directly above "清晨的光" (line 4) (skip this if the line directly above it is already this exact line), and leave the song\'s settings line unchanged: {"$scope":"slide","content":{"main":{"text":{"fontSize":54}}}}.',
+      },
+    ]);
+
+    const fixedText = applySuggestions(SONG, report);
+    expect(fixedText).toBe(
+      text(
+        "---- 晨光之歌",
+        "# 晨光之歌",
+        "--- Verse",
+        '{"$scope":"slide","content":{"main":{"text":{"fontSize":54}}}}',
+        "清晨的光",
+        LONG,
+        "***",
+      ),
+    );
+    expect(applySuggestions(fixedText, report)).toBe(fixedText);
+    const fixed = await analyze(fixedText, { textOverflowDetector: detector });
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.warnings).toEqual([]);
+    expect(fixed.summary.slideCount).toBe(report.summary.slideCount);
+  });
+});
+
 describe("stillWarningTargets", () => {
   const target = (key: string, song: number) => ({
     key,
@@ -638,6 +702,7 @@ describe("fix anchors", () => {
   });
 
   it("names which of two songs with the same title it means", async () => {
+    // The long line on two slides, so the size goes on the song's line.
     const song = (line: string) =>
       text(
         "---- 同名 Same",
@@ -645,6 +710,8 @@ describe("fix anchors", () => {
         "--- Verse",
         line,
         "前我失丧",
+        line,
+        "今被寻回",
         "***",
       );
     const first = "奇异恩典何等甘甜我罪已得赦免";
@@ -656,7 +723,7 @@ describe("fix anchors", () => {
       56, 52,
     ]);
     expect(report.fontSuggestions[1].fix).toContain(
-      'Make the line directly below the 2nd line "---- 同名 Same" (line 7) this settings line',
+      'Make the line directly below the 2nd line "---- 同名 Same" (line 9) this settings line',
     );
     const fixed = await analyze(applySuggestions(content, report), {
       textOverflowDetector: detector,
@@ -665,11 +732,48 @@ describe("fix anchors", () => {
     expect(fixed.warnings).toEqual([]);
   });
 
-  it("keeps CRLF line endings when a fix is applied", async () => {
+  it("names which of two identical lyric lines a new slide override goes above", async () => {
+    const song = (title: string, line: string) =>
+      text(
+        `---- ${title}`,
+        `# ${title}`,
+        "--- Verse",
+        "主祢真伟大",
+        line,
+        "***",
+      );
+    const wide = "奇异恩典何等甘甜我罪已得赦免主恩";
+    const content = text(song("甲", "前我失丧"), song("乙", wide));
+    const detector = sizeLimitDetector({ [wide]: 52 });
+    const report = await analyze(content, { textOverflowDetector: detector });
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({
+        song: 2,
+        scope: "slide",
+        insertAboveLine: 10,
+        fitSize: 52,
+        fix: 'Insert a new line directly above the 2nd line "主祢真伟大" (line 10) (skip this if the line directly above it is already this exact line), and leave the song\'s settings line unchanged: {"$scope":"slide","content":{"main":{"text":{"fontSize":52}}}}.',
+      }),
+    ]);
+    const fixed = await analyze(applySuggestions(content, report), {
+      textOverflowDetector: detector,
+    });
+    expect(fixed.errors).toEqual([]);
+    expect(fixed.warnings).toEqual([]);
+  });
+
+  it.each([
+    ["a new slide override", SONG, "slide"],
+    ["a song line", TWO_SLIDES, "song"],
+  ])("keeps CRLF line endings when %s is written", async (_, body, scope) => {
     const detector = sizeLimitDetector({ [LONG]: 54 });
-    const crlf = SONG.split("\n").join("\r\n") + "\r\n";
+    const crlf = body.split("\n").join("\r\n") + "\r\n";
     const report = await analyze(crlf, { textOverflowDetector: detector });
+    expect(report.fontSuggestions.map((entry) => entry.scope)).toEqual([scope]);
     const fixedText = applySuggestions(crlf, report);
+    expect(fixedText.split("\n").length).toBeGreaterThan(
+      crlf.split("\n").length,
+    );
     expect(
       fixedText
         .split("\n")
@@ -697,7 +801,7 @@ describe("deck background", () => {
     const report = await analyze(
       text(
         '{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"liveChinesePreset"}}',
-        SONG,
+        TWO_SLIDES,
       ),
       {
         preset: "live-chinese",
@@ -719,7 +823,7 @@ describe("deck background", () => {
     '{"general":{"presetChosen":"onsiteChinesePreset","mainBackgroundColor":"#203040","lineCountPerTextbox":1},"content":{"main":{"text":{"fontSize":40}},"secondary":{"text":{"fontSize":20}}}}';
 
   it("a new song line keeps every slide's background", async () => {
-    const content = text(DECK_WITH_BACKGROUND, SONG);
+    const content = text(DECK_WITH_BACKGROUND, TWO_SLIDES);
     const calls: DetectorArgs[] = [];
     const detector = sizeLimitDetector({ [LONG]: 38 }, calls);
     const report = await analyze(content, {
@@ -736,6 +840,31 @@ describe("deck background", () => {
     const before = slideBackgrounds(calls[0]);
     calls.length = 0;
     const fixed = await analyze(applySuggestions(content, report), {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(fixed.warnings).toEqual([]);
+    expect(slideBackgrounds(calls[0])).toEqual(before);
+  });
+
+  it("a new slide override keeps every slide's background", async () => {
+    const content = text(DECK_WITH_BACKGROUND, SONG);
+    const calls: DetectorArgs[] = [];
+    const detector = sizeLimitDetector({ [LONG]: 38 }, calls);
+    const report = await analyze(content, {
+      autoPinyin: true,
+      textOverflowDetector: detector,
+    });
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({ scope: "slide", fitSize: 38 }),
+    ]);
+    const before = slideBackgrounds(calls[0]);
+    calls.length = 0;
+    const fixedText = applySuggestions(content, report);
+    // Neither the deck line nor a song line is written.
+    expect(fixedText.split("\n")[0]).toBe(DECK_WITH_BACKGROUND);
+    expect(fixedText.split("\n")[2]).toBe("# 晨光之歌");
+    const fixed = await analyze(fixedText, {
       autoPinyin: true,
       textOverflowDetector: detector,
     });

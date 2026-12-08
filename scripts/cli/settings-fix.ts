@@ -21,6 +21,7 @@ export type SettingsFix = {
 type LineEdit =
   | { kind: "replace"; index: number; text: string }
   | { kind: "insertBelow"; index: number; text: string }
+  | { kind: "insertAbove"; index: number; text: string }
   | { kind: "insertFirst"; text: string };
 
 type Json = Record<string, any>;
@@ -216,13 +217,56 @@ export function slideOverrideFix({
   };
 }
 
+/**
+ * A new slide override line directly above the lyric line `line`, made from
+ * `{"$scope":"slide"}` by `change`. The song's settings line is left alone.
+ */
+export function newSlideOverrideFix({
+  document,
+  line,
+  change,
+}: {
+  document: LyricsDocument;
+  /** The first lyric line of the slide to style. */
+  line: ParsedLine;
+  change: (json: Json) => void;
+}): SettingsFix {
+  const json: Json = { $scope: "slide" };
+  change(json);
+  const text = JSON.stringify(json);
+  return {
+    edits: [{ kind: "insertAbove", index: line.index, text }],
+    instructions: [
+      `Insert a new line directly above ${anchor(document, line)} (line ${line.lineNumber}) (skip this if the line directly above it is already this exact line), and leave the song's settings line unchanged: ${text}.`,
+    ],
+  };
+}
+
 /** The text with every edit applied; edits that repeat each other count once. */
 export function applySettingsFixes(text: string, fixes: SettingsFix[]): string {
+  return editSettingsLines(text, fixes).text;
+}
+
+/**
+ * applySettingsFixes, also giving for each line of the result the index of
+ * the line of `text` it was (undefined for an inserted line). Every edit
+ * names a line of `text`, so edits do not shift each other.
+ */
+export function editSettingsLines(
+  text: string,
+  fixes: SettingsFix[],
+): { text: string; originalIndex: Array<number | undefined> } {
   const lines = text.split("\n");
   const ending = (index: number) => (lines[index]?.endsWith("\r") ? "\r" : "");
+  // A line inserted above the last line, which has no line break of its
+  // own, takes the line break of the line before.
+  const aboveEnding = (index: number) => ending(index) || ending(index - 1);
   const seen = new Set<string>();
+  const above = new Map<number, string[]>();
   const below = new Map<number, string[]>();
   const first: string[] = [];
+  const add = (map: Map<number, string[]>, index: number, line: string) =>
+    map.set(index, [...(map.get(index) ?? []), line]);
   for (const edit of fixes.flatMap((fix) => fix.edits)) {
     const key = JSON.stringify(edit);
     if (seen.has(key)) continue;
@@ -230,18 +274,25 @@ export function applySettingsFixes(text: string, fixes: SettingsFix[]): string {
     if (edit.kind === "replace") {
       lines[edit.index] = edit.text + ending(edit.index);
     } else if (edit.kind === "insertBelow") {
-      below.set(edit.index, [
-        ...(below.get(edit.index) ?? []),
-        edit.text + ending(edit.index),
-      ]);
+      add(below, edit.index, edit.text + ending(edit.index));
+    } else if (edit.kind === "insertAbove") {
+      add(above, edit.index, edit.text + aboveEnding(edit.index));
     } else {
       first.push(edit.text + ending(0));
     }
   }
-  return [
-    ...first,
-    ...lines.flatMap((line, index) => [line, ...(below.get(index) ?? [])]),
-  ].join("\n");
+  const result: Array<{ line: string; from?: number }> = [
+    ...first.map((line) => ({ line })),
+    ...lines.flatMap((line, index) => [
+      ...(above.get(index) ?? []).map((inserted) => ({ line: inserted })),
+      { line, from: index },
+      ...(below.get(index) ?? []).map((inserted) => ({ line: inserted })),
+    ]),
+  ];
+  return {
+    text: result.map((item) => item.line).join("\n"),
+    originalIndex: result.map((item) => item.from),
+  };
 }
 
 export function setPath(object: Json, path: string, value: unknown) {

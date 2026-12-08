@@ -12,9 +12,10 @@ import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-s
 import type { SlidePlan } from "../../lib/utils/ppt-generator/slide-planner";
 import { hydrateCliImageSettings } from "./assets";
 import {
-  applyFontSizes,
+  editFontSizes,
   FONT_FIT_CODES,
   findFontTargets,
+  preferSlideLines,
   searchFitSizes,
   songOfWarning,
   stillWarningTargets,
@@ -887,6 +888,7 @@ async function suggestFontSizes(
     current: PreparedWorkflow,
     currentPlan: SlidePlan,
     currentWarnings: Array<Record<string, any>>,
+    originalIndex?: (renderedIndex: number) => number | undefined,
   ) =>
     findFontTargets({
       plan: currentPlan,
@@ -894,21 +896,37 @@ async function suggestFontSizes(
       renderedLines: current.mainRenderedLines,
       warnings: currentWarnings,
       skipSongs,
+      originalIndex,
     });
-  const targets = [...targetsOf(prepared, plan, warnings).values()];
+  const found = [...targetsOf(prepared, plan, warnings).values()];
+  // A --secondary file has to mirror slide override lines, and the fix
+  // only edits the main file: there the size goes on the song's line.
+  const targets =
+    prepared.secondaryFileText === undefined
+      ? preferSlideLines(found, {
+          plan,
+          renderedLines: prepared.mainRenderedLines,
+        })
+      : found;
   if (targets.length === 0) {
     return { suggestions: [], fitByWarning: new Map() };
   }
 
+  /** Warning keys use rendered line numbers of the original file. */
   const keysOf = (
     current: PreparedWorkflow,
     currentWarnings: Array<Record<string, any>>,
+    originalIndex: (renderedIndex: number) => number | undefined = (index) =>
+      index,
   ) =>
     currentWarnings
       .filter((warning) => FONT_FIT_CODES.has(warning.code))
       .map((warning) => {
         const song = songOfWarning(warning, current.mainRenderedLines);
-        return { key: warningKey(warning, song), song };
+        const index = originalIndex(Number(warning.lineNumber) - 1);
+        const lineNumber =
+          index === undefined ? `new:${warning.lineNumber}` : index + 1;
+        return { key: warningKey({ ...warning, lineNumber }, song), song };
       });
   const originalWarnings = new Set(
     keysOf(prepared, warnings).map((warning) => warning.key),
@@ -920,25 +938,38 @@ async function suggestFontSizes(
     songsWithOwnSettings: prepared.songsWithOwnSettings,
   };
 
+  const renderedIndexByLine = new Map(
+    prepared.mainRenderedLines.map((line, index) => [line.index, index]),
+  );
   const fit = await searchFitSizes(targets, async (sizes) => {
+    const candidate = editFontSizes(prepared.mainText, context, sizes);
     const edited = await prepareLyrics(
       prepared.runtime,
       prepared.options,
-      applyFontSizes(prepared.mainText, context, sizes),
+      candidate.text,
       prepared.secondaryFileText,
     );
     if (edited.diagnostics.some((diagnostic) => diagnostic.type === "error")) {
       return new Set(targets.map((target) => target.key));
     }
+    // An inserted slide override line is a rendered line: map the
+    // candidate's rendered lines back to the original's.
+    const originalIndex = (renderedIndex: number) => {
+      const line = edited.mainRenderedLines[renderedIndex];
+      const fileIndex = line && candidate.originalIndex[line.index];
+      return fileIndex === undefined
+        ? undefined
+        : renderedIndexByLine.get(fileIndex);
+    };
     const layout = await layOut(edited);
     const measured = await measure(layout, detect, { wrapOnly: true });
     return stillWarningTargets({
       targets,
       originalWarnings,
       candidateTargetKeys: new Set(
-        targetsOf(edited, layout.plan, measured.warnings).keys(),
+        targetsOf(edited, layout.plan, measured.warnings, originalIndex).keys(),
       ),
-      candidateWarnings: keysOf(edited, measured.warnings),
+      candidateWarnings: keysOf(edited, measured.warnings, originalIndex),
     });
   });
 

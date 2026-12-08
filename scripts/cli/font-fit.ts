@@ -1,7 +1,8 @@
 import type { LyricsDocument, ParsedLine } from "../../lib/lyrics/parse";
 import type { SlidePlan } from "../../lib/utils/ppt-generator/slide-planner";
 import {
-  applySettingsFixes,
+  editSettingsLines,
+  newSlideOverrideFix,
   setPath,
   slideOverrideFix,
   songSettingsFix,
@@ -19,8 +20,19 @@ export type FontSuggestion = {
   file: "main" | "secondary";
   /** Settings path, e.g. `content.main.text.fontSize`. */
   setting: string;
+  /**
+   * Where `fix` writes the size: `song` on the song's settings line (the
+   * size of the whole song), `slide` on a slide override line (one slide).
+   */
+  scope: "song" | "slide";
   /** Set when the lines are styled by a slide override: the line of that JSON. */
   slideOverrideLine?: number;
+  /**
+   * Set when only one slide of the song warns and it has no slide override:
+   * the first lyric line of that slide, which the new slide override line
+   * of `fix` goes directly above.
+   */
+  insertAboveLine?: number;
   currentSize: number;
   /** Null when nothing down to `MAX_FONT_SIZE_DROP` points below currentSize clears them. */
   fitSize: number | null;
@@ -45,6 +57,11 @@ export type FontTarget = {
   setting: string;
   /** Index among rendered lines of the slide override that styles the lines (the plan's `slideOverrideLineIndex`). */
   slideOverrideIndex?: number;
+  /**
+   * Index among rendered lines of the lyric line a new slide override goes
+   * directly above (set by `preferSlideLines`), instead of the song's line.
+   */
+  insertAboveIndex?: number;
   currentSize: number;
   slides: number[];
   /** The warnings it was made from: main file line, file and slide. */
@@ -79,6 +96,7 @@ export function findFontTargets({
   renderedLines,
   warnings,
   skipSongs = new Set(),
+  originalIndex = (index) => index,
 }: {
   plan: SlidePlan;
   document: LyricsDocument;
@@ -87,6 +105,12 @@ export function findFontTargets({
   warnings: DetectorWarning[];
   /** Songs that get no suggestion. */
   skipSongs?: Set<number>;
+  /**
+   * For a candidate layout: the rendered index in the original file of a
+   * rendered line, undefined for a line the candidate inserted. Keys are made
+   * with it, so a candidate's targets have the keys of the original's.
+   */
+  originalIndex?: (renderedIndex: number) => number | undefined;
 }): Map<string, FontTarget> {
   const targets = new Map<string, FontTarget>();
 
@@ -124,9 +148,16 @@ export function findFontTargets({
     if (currentSize === undefined) continue;
     const { slideOverrideLineIndex: slideOverrideIndex } = textbox;
 
-    const key = [songNumber, file, slideOverrideIndex ?? "song", setting].join(
-      "|",
-    );
+    // A slide override the candidate inserted stands for the original's
+    // target without one.
+    const key = [
+      songNumber,
+      file,
+      (slideOverrideIndex === undefined
+        ? undefined
+        : originalIndex(slideOverrideIndex)) ?? "song",
+      setting,
+    ].join("|");
     const target = targets.get(key) ?? {
       key,
       song: songNumber,
@@ -153,9 +184,13 @@ export function findFontTargets({
 
 /** Where a target's size is written: its song's settings line or a slide override. */
 function locationOf(target: FontTarget): string {
-  return target.slideOverrideIndex === undefined
-    ? `song:${target.song}`
-    : `slide:${target.slideOverrideIndex}`;
+  if (target.slideOverrideIndex !== undefined) {
+    return `slide:${target.slideOverrideIndex}`;
+  }
+  if (target.insertAboveIndex !== undefined) {
+    return `above:${target.insertAboveIndex}`;
+  }
+  return `song:${target.song}`;
 }
 
 export type FontFixContext = {
@@ -187,20 +222,26 @@ export function fontFixes(
     const { target } = items[0];
     fixes.set(
       location,
-      target.slideOverrideIndex === undefined
-        ? songSettingsFix({
-            document: context.document,
-            song: context.document.songs[target.song - 1],
-            preset: context.presetBySong.get(target.song),
-            usesOwnSettings: context.songsWithOwnSettings.has(target.song),
-            carryDeckSettings: true,
-            change,
-          })
-        : slideOverrideFix({
+      target.slideOverrideIndex !== undefined
+        ? slideOverrideFix({
             document: context.document,
             line: context.renderedLines[target.slideOverrideIndex],
             change,
-          }),
+          })
+        : target.insertAboveIndex !== undefined
+          ? newSlideOverrideFix({
+              document: context.document,
+              line: context.renderedLines[target.insertAboveIndex],
+              change,
+            })
+          : songSettingsFix({
+              document: context.document,
+              song: context.document.songs[target.song - 1],
+              preset: context.presetBySong.get(target.song),
+              usesOwnSettings: context.songsWithOwnSettings.has(target.song),
+              carryDeckSettings: true,
+              change,
+            }),
     );
   }
   return fixes;
@@ -212,7 +253,81 @@ export function applyFontSizes(
   context: FontFixContext,
   sizes: Array<{ target: FontTarget; size: number }>,
 ): string {
-  return applySettingsFixes(mainText, [...fontFixes(context, sizes).values()]);
+  return editFontSizes(mainText, context, sizes).text;
+}
+
+/**
+ * applyFontSizes, also giving for each line of the result the index of the
+ * line of `mainText` it was (undefined for an inserted line). A new slide
+ * override line is a rendered line, so it moves the rendered lines below it.
+ */
+export function editFontSizes(
+  mainText: string,
+  context: FontFixContext,
+  sizes: Array<{ target: FontTarget; size: number }>,
+): { text: string; originalIndex: Array<number | undefined> } {
+  return editSettingsLines(mainText, [...fontFixes(context, sizes).values()]);
+}
+
+/**
+ * The owner's rule: lower the size for the whole song, unless only one slide
+ * of the song is too wide; then style that slide alone with a new slide
+ * override line directly above its first lyric line. Applies to the targets
+ * that would go to the song's settings line (no `slideOverrideIndex`), main
+ * and secondary together. Falls back to the song's line when that line
+ * cannot be placed safely: the slide's first line is not a lyric line of the
+ * song, or it directly follows the song's `---- ` line (an override there is
+ * the song's settings), or a slide override already sits above it.
+ */
+export function preferSlideLines(
+  targets: FontTarget[],
+  { plan, renderedLines }: { plan: SlidePlan; renderedLines: ParsedLine[] },
+): FontTarget[] {
+  const bySong = new Map<number, FontTarget[]>();
+  for (const target of targets) {
+    if (target.slideOverrideIndex !== undefined) continue;
+    bySong.set(target.song, [...(bySong.get(target.song) ?? []), target]);
+  }
+  const above = new Map<number, number>();
+  for (const [song, songTargets] of bySong) {
+    const slides = new Set(songTargets.flatMap((target) => target.slides));
+    if (slides.size !== 1) continue;
+    const index = firstLyricIndex(plan, renderedLines, [...slides][0], song);
+    if (index !== undefined) above.set(song, index);
+  }
+  return targets.map((target) =>
+    target.slideOverrideIndex === undefined && above.has(target.song)
+      ? { ...target, insertAboveIndex: above.get(target.song) }
+      : target,
+  );
+}
+
+/** The rendered index of a slide's first line, when a new slide override can go above it. */
+function firstLyricIndex(
+  plan: SlidePlan,
+  renderedLines: ParsedLine[],
+  slideIndex: number,
+  song: number,
+): number | undefined {
+  const textboxes = plan.slides[slideIndex - 1]?.textboxes ?? [];
+  if (textboxes.length === 0 || textboxes.some((box) => box.isCover)) {
+    return undefined;
+  }
+  const index = Math.min(...textboxes.flatMap((box) => box.lineIndices));
+  const line = renderedLines[index];
+  const previous = renderedLines[index - 1];
+  if (
+    !Number.isFinite(index) ||
+    line?.kind !== "lyric" ||
+    line.songNumber !== song ||
+    !previous ||
+    previous.songNumber !== song ||
+    previous.kind === "song" ||
+    previous.jsonRole === "slide"
+  ) {
+    return undefined;
+  }
+  return index;
 }
 
 /**
@@ -323,11 +438,22 @@ export function toFontSuggestions(
       song: target.song,
       file: target.file,
       setting: target.setting,
+      scope:
+        target.slideOverrideIndex === undefined &&
+        target.insertAboveIndex === undefined
+          ? "song"
+          : "slide",
       ...(target.slideOverrideIndex === undefined
         ? {}
         : {
             slideOverrideLine:
               context.renderedLines[target.slideOverrideIndex].lineNumber,
+          }),
+      ...(target.insertAboveIndex === undefined
+        ? {}
+        : {
+            insertAboveLine:
+              context.renderedLines[target.insertAboveIndex].lineNumber,
           }),
       currentSize: target.currentSize,
       fitSize,
