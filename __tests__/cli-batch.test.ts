@@ -48,7 +48,7 @@ describe("khen-ppt batch helpers", () => {
     ).toEqual({
       ...workflowOptions,
       preset: "live-chinese",
-      filename: "sunday-live",
+      variantName: "live",
       previewGrid: "tmp/preview-live.png",
       report: undefined,
     });

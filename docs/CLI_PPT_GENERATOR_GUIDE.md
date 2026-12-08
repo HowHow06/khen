@@ -15,8 +15,6 @@ node /path/to/khen/bin/khen-ppt.mjs <command> [options]
 
 Use `--silent` with `npm run` when you parse stdout: without it npm prints its own banner before the JSON.
 
-`scripts/generate-ppt-from-lyrics.ts` is the legacy CLI. It is kept in the tree but superseded by `scripts/khen-ppt.ts`; do not use it for new automation.
-
 Maintainers changing the CLI code should read [scripts/AGENTS.md](../scripts/AGENTS.md).
 
 ## Prerequisites
@@ -90,7 +88,7 @@ npx tsx scripts/khen-ppt.ts generate \
   --report /tmp/khen/generate-report.json
 ```
 
-This writes `/tmp/khen/20240101 PNW.pptx`. Khen filename prefix/suffix settings still apply to the name.
+This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx`. The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
 
 ### `batch`
 
@@ -108,7 +106,7 @@ npx tsx scripts/khen-ppt.ts batch \
   --report /tmp/khen/batch-report.json
 ```
 
-This writes `sunday-songs-onsite.pptx`, `sunday-songs-live(live).pptx` (the live preset adds its own `(live)` filename suffix), `batch-preview-onsite.png` and `batch-preview-live.png`.
+This writes `sunday-songs-onsite.pptx`, `sunday-songs-live.pptx`, `batch-preview-onsite.png` and `batch-preview-live.png`. Without `--filename` the variant name is appended to the name `generate` would use, for example `Sample Presentation-live.pptx`.
 
 The report file contains an array with one full report per variant. With `--report` or `--summary`, `batch` prints an array of short summaries, one per variant; otherwise it prints the array of full reports.
 
@@ -173,7 +171,7 @@ npx tsx scripts/khen-ppt.ts override-schema --detail \
 | `--section-preset`    | `check`, `analyze`, `generate`, `batch` | Preset for one song. Format: `2=Default Onsite English` or `Song Name=onsite-english`. May be repeated.                    |
 | `--variant`           | `batch`                                 | Adds one generated variant. Format: `onsite=onsite-chinese`. May be repeated.                                             |
 | `--output`, `-o`      | `generate`, `batch`                     | Output directory for PPTX files. Created automatically. Default: current directory.                                      |
-| `--filename`, `-f`    | `generate`, `batch`                     | Base filename without extension.                                                                                          |
+| `--filename`, `-f`    | `generate`, `batch`                     | Output filename without extension; no preset suffix is added.                                                             |
 | `--out`               | `derive-live`                           | File to write the live lyrics to. Default: stdout.                                                                        |
 | `--preview-grid`      | `analyze`, `generate`, `batch`          | Writes a PNG contact sheet of all slides. Parent directories are created.                                                 |
 | `--report`            | `check`, `analyze`, `generate`, `batch`, `override-schema` | Writes the full JSON report to this file. Parent directories are created.                               |

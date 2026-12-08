@@ -643,6 +643,14 @@ async function runBatchSmoke() {
     await assertNonEmptyFile(report.outputs!.previewGrid!);
   }
 
+  const pptxNames = reports.map((report) =>
+    path.basename(report.outputs!.pptx!),
+  );
+  assert(
+    pptxNames.join(" ") === "batch-fixture-onsite.pptx batch-fixture-live.pptx",
+    `Expected the PPTX files to be named --filename-<variant>.pptx with no preset suffix, got ${pptxNames.join(", ")}.`,
+  );
+
   const liveReport = reports.find(
     (report) => report.input?.preset === "liveChinesePreset",
   );
