@@ -374,6 +374,28 @@ describe("planSlides", () => {
       expect(fontSizes(result)[2]).toEqual([30]);
     });
 
+    it("of two overrides in a row, only the second styles the slide: the first is dropped, not merged", () => {
+      const base = combineWithDefaultSettings(onsiteChinesePreset).content.main
+        .text?.fontSize;
+      const result = plan(
+        onsiteChinesePreset,
+        [
+          "---- Song",
+          "一",
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}',
+          '{"$scope":"slide","general":{"lineCountPerTextbox":2}}',
+          "二",
+          "三",
+          "四",
+        ].join("\n"),
+      );
+      expect(slides(result).map((slide) => slide.boxes.map((box) => [box[0], box[1]]))).toEqual([
+        [[1, "一"]],
+        [[1, "二|三"], [2, "四"]],
+      ]);
+      expect(fontSizes(result)).toEqual([[base], [base, base]]);
+    });
+
     it("a metadata line inside the override's slide does not end it", () => {
       const base = combineWithDefaultSettings(onsiteChinesePreset).content.main
         .text?.fontSize;

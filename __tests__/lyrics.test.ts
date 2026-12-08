@@ -600,6 +600,46 @@ describe("validateLyricsDocument", () => {
       ]);
     });
 
+    it("reports SLIDE_OVERRIDE_UNUSED on the first of two slide overrides in a row, which is dropped", () => {
+      const fontSize30 = '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}';
+      const twoLines = '{"$scope":"slide","general":{"lineCountPerTextbox":2}}';
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", fontSize30, "@note: x", twoLines, "la", "la"),
+      );
+      expect(diagnostics.filter((d) => d.code === "SLIDE_OVERRIDE_UNUSED")).toEqual([
+        expect.objectContaining({
+          type: "warning",
+          lineNumber: 5,
+          message:
+            "Line 5 is a slide override followed by another slide override (line 7) before any lyric or title line, so it is dropped: only line 7 styles the slide.",
+          suggestion:
+            "Merge the two slide overrides (lines 5 and 7) into one JSON line above the slide's first lyric line, or delete the one you do not want.",
+        }),
+      ]);
+    });
+
+    it("reports each dropped override of three in a row, and an unused last one once", () => {
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", SLIDE_JSON, SLIDE_JSON, SLIDE_JSON, "---- B", "# B"),
+      );
+      expect(
+        diagnostics
+          .filter((d) => d.code === "SLIDE_OVERRIDE_UNUSED")
+          .map((d) => [d.lineNumber, d.suggestion?.startsWith("Merge")]),
+      ).toEqual([
+        [5, true],
+        [6, true],
+        [7, false],
+      ]);
+    });
+
+    it("does not report a slide override whose slide a blank line starts before the next override", () => {
+      const diagnostics = validate(
+        text("---- A", "# A", "--- V", "la", SLIDE_JSON, "", SLIDE_JSON, "la"),
+      );
+      expect(diagnostics.map((d) => d.code)).not.toContain("SLIDE_OVERRIDE_UNUSED");
+    });
+
     it("does not report SLIDE_OVERRIDE_UNUSED when a lyric or title line follows in the song", () => {
       const diagnostics = validate(
         text("---- A", "# A", "--- V", SLIDE_JSON, "@note: x", "", "la", SLIDE_JSON, "# B"),

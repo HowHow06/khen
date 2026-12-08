@@ -158,10 +158,14 @@ function validateJsonLine(line: ParsedLine, report: Report): void {
 /**
  * A slide override styles the slide of the next title or lyric line in its
  * song. One with no such line before the next song line, or the end of the
- * file, is dropped.
+ * file, is dropped. So is one followed by another slide override before the
+ * slide starts: the planner keeps only the last (`waitWithSlideOverride`).
  */
 function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
   let waiting: ParsedLine[] = [];
+  // The override the planner is waiting with: a blank line, drawn as an
+  // empty lyric line, starts its slide too.
+  let pending: ParsedLine | null = null;
   const reportWaiting = () => {
     for (const line of waiting) {
       report(
@@ -173,18 +177,34 @@ function validateSlideOverridesUsed(lines: ParsedLine[], report: Report): void {
       );
     }
     waiting = [];
+    pending = null;
   };
   for (const line of lines) {
     if (line.kind === "song") {
       reportWaiting();
     } else if (line.kind === "json" && line.jsonRole === "slide") {
+      if (pending) {
+        const dropped = pending;
+        report(
+          dropped,
+          "warning",
+          "SLIDE_OVERRIDE_UNUSED",
+          `is a slide override followed by another slide override (line ${line.lineNumber}) before any lyric or title line, so it is dropped: only line ${line.lineNumber} styles the slide`,
+          `Merge the two slide overrides (lines ${dropped.lineNumber} and ${line.lineNumber}) into one JSON line above the slide's first lyric line, or delete the one you do not want.`,
+        );
+        waiting = waiting.filter((waitingLine) => waitingLine !== dropped);
+      }
       waiting.push(line);
+      pending = line;
     } else if (
       line.kind === "lyric" ||
       line.kind === "cover" ||
       (line.kind === "json" && line.jsonRole === "stray")
     ) {
       waiting = [];
+      pending = null;
+    } else if (line.kind === "blank") {
+      pending = null;
     }
   }
   reportWaiting();
