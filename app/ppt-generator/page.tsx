@@ -18,7 +18,8 @@ const PptGeneratorPage = () => {
       <style
         dangerouslySetInnerHTML={{
           __html: `@import url(/css/microsoft-yahei.css);
-        @import url(/css/ebrima.css);`,
+        @import url(/css/ebrima.css);
+        @import url(/css/candara.css);`,
         }}
       />
 

@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Candara";
+  src:
+    local("Candara"),
+    url("/fonts/Candara.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Candara";
+  src:
+    local("Candara Bold"),
+    url("/fonts/Candara_Bold.woff2") format("woff2");
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}

@@ -223,7 +223,7 @@ Summary printed by the `analyze` example above:
 }
 ```
 
-Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei and Ebrima files bundled in `public/fonts`; other fonts (for example `Candara` on English covers) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
+Summary entries for errors and warnings have `code`, `file` (`main` or `secondary`), `line`, `slide`, `message` and `fix` (the suggestion); fields without a value are omitted. The summary also carries `fontSuggestions` (see [Font Size Suggestions](#font-size-suggestions)), an empty array when there is nothing to suggest. `info` diagnostics are only in the full report. Text is measured with the Microsoft YaHei, Ebrima and Candara files bundled in `public/fonts`; other fonts (for example `Calibri` set in a slide override) come from the machine, so their `TEXT_WRAP` warnings can differ between machines.
 
 ## Presets
 
@@ -727,7 +727,7 @@ Example from the `analyze` run on `service-onsite.txt`:
 
 Agents should use `lineNumber`, `lineType`, `contentType`, `text`, and `sourceText` to decide whether to edit the source lyrics. A Mandarin line may produce both a `main` warning and a `secondary` pinyin warning for the same source line. Cover warnings use `lineType: "cover"` and point to the `# ... ## ...` source line.
 
-Text is measured in Chromium with the Microsoft YaHei and Ebrima files bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Candara` on English covers, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
+Text is measured in Chromium with the Microsoft YaHei, Ebrima and Candara files (regular and bold) bundled in `public/fonts` (the fonts the presets use and the preview grid draws with), so for those fonts the warnings are the same on every machine. Other fonts, such as `Calibri` set in a slide override, are not bundled and are measured with a font installed on the machine. If a bundled font file cannot be read, the report has an `info` diagnostic `TEXT_FONT_MISSING`.
 
 ### Font Size Suggestions
 

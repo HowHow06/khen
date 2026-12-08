@@ -21,7 +21,7 @@ export async function loadBundledFontCSS(): Promise<{
   css: string;
   missing: string[];
 }> {
-  const cssFiles = ["microsoft-yahei.css", "ebrima.css"];
+  const cssFiles = ["microsoft-yahei.css", "ebrima.css", "candara.css"];
   const fontCSSParts: string[] = [];
   const missing: string[] = [];
 

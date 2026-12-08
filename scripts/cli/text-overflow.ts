@@ -547,8 +547,8 @@ const browserDetector = `({
 
 /**
  * The page both measurements run in: the fonts from public/fonts embedded,
- * without `local()` sources, so Microsoft YaHei and Ebrima are the same files
- * on every machine.
+ * without `local()` sources, so Microsoft YaHei, Ebrima and Candara are the
+ * same files on every machine.
  */
 async function measuringPageHtml(): Promise<{
   html: string;
