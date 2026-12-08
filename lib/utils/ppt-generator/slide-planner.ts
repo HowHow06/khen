@@ -132,6 +132,8 @@ export type PlannedTextbox = {
   /** Null when the settings ignore secondary content. */
   secondaryLines: string[] | null;
   style: TextboxStyle;
+  /** Set when a slide override styles the textbox: the line index of that override line. */
+  slideOverrideLineIndex?: number;
 };
 
 export type PlannedSection = {
@@ -205,6 +207,8 @@ type ResolvedSettings = {
   /** Counts, backgrounds and secondary-text options (`DerivedPptConfig`). */
   config: DerivedPptConfig;
   style: TextboxStyle;
+  /** For a slide override's settings: the line index of the override line. */
+  slideOverrideLineIndex?: number;
 };
 
 /** What a line is planned with: the counts it is laid out with, and the rest. */
@@ -263,7 +267,7 @@ class SlidePlanner {
   };
   /** See "Slide overrides" below. */
   private slideOverride:
-    | { state: "waiting"; override: SlideOverride }
+    | { state: "waiting"; override: SlideOverride; lineIndex: number }
     | { state: "styling"; settings: ResolvedSettings }
     | null = null;
 
@@ -326,7 +330,7 @@ class SlidePlanner {
       case "slideOverride": {
         const override = parseSlideOverride(line.text);
         if (override) {
-          this.waitWithSlideOverride(override);
+          this.waitWithSlideOverride(override, index);
         }
         // QUIRK_OVERRIDE_MID_SLIDE (accepted behaviour): an override between
         // two lines of a slide ends that slide, so the override starts with a
@@ -399,8 +403,8 @@ class SlidePlanner {
   // advanceSlideOverride and startSong change it.
   // --------------------------------------------------------------------------
 
-  private waitWithSlideOverride(override: SlideOverride) {
-    this.slideOverride = { state: "waiting", override };
+  private waitWithSlideOverride(override: SlideOverride, lineIndex: number) {
+    this.slideOverride = { state: "waiting", override, lineIndex };
   }
 
   /**
@@ -416,7 +420,10 @@ class SlidePlanner {
       if (!isContent) return "none";
       this.slideOverride = {
         state: "styling",
-        settings: this.resolveSlideOverride(current.override),
+        settings: {
+          ...this.resolveSlideOverride(current.override),
+          slideOverrideLineIndex: current.lineIndex,
+        },
       };
       this.slot = 0;
       return "styled";
@@ -595,6 +602,9 @@ class SlidePlanner {
         ? lineIndices.map((i) => this.getSecondaryText(i, isCover, resolved.config))
         : null,
       style: resolved.style,
+      ...(resolved.slideOverrideLineIndex === undefined
+        ? {}
+        : { slideOverrideLineIndex: resolved.slideOverrideLineIndex }),
     });
   }
 

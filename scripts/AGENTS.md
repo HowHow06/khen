@@ -164,7 +164,9 @@ Slides are made in three steps, the same for the web app and the CLI
    ended, cover, `***`), its PPTX section and background, and its textboxes
    with the main and secondary lines, their source line indices and the
    `TextboxStyle` (text options, one object per song or slide override) they
-   are drawn with. `sections` lists the song and section lines, `lines` says
+   are drawn with, and, when a slide override styles the textbox, that
+   override's line index (`slideOverrideLineIndex`; `cli/font-fit.ts` writes
+   a size there). `sections` lists the song and section lines, `lines` says
    for every line what it did and which slide was current (the line
    mappings), `songs` the named songs' line ranges.
 3. **Write** (`writeSlidePlan` in `slide-writer.ts`): pptxgenjs calls only.

@@ -335,6 +335,26 @@ describe("planSlides", () => {
       expect(lines(result)[3]).toBe("slide_override@1");
     });
 
+    it("records on each textbox it styles the line index of the override", () => {
+      const result = plan(
+        onsiteChinesePreset,
+        [
+          "---- Song", // 0
+          "一", // 1
+          '{"$scope":"slide","content":{"main":{"text":{"fontSize":30}}}}', // 2
+          "二", // 3
+          "@author: x", // 4
+          "三", // 5
+          "四", // 6
+        ].join("\n"),
+      );
+      expect(
+        result.slides.map((slide) =>
+          slide.textboxes.map((box) => box.slideOverrideLineIndex ?? null),
+        ),
+      ).toEqual([[null], [2, 2], [null]]);
+    });
+
     it("QUIRK_OVERRIDE_MID_SLIDE (accepted): an override between two lines of a slide starts a new slide", () => {
       const result = plan(
         onsiteChinesePreset,

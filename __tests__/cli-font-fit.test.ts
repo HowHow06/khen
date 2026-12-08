@@ -285,6 +285,32 @@ describe("fontSuggestions", () => {
     ]);
   });
 
+  it("names the slide override line for a line after a metadata line on the override's slide", async () => {
+    // Onsite Chinese: 2 textboxes x 1 line. The metadata line does not end the
+    // override's slide, so LONG is drawn with the override's size.
+    const report = await analyze(
+      text(
+        "---- 晨光之歌", // 1
+        "# 晨光之歌", // 2
+        "--- Verse", // 3
+        '{"$scope":"slide","content":{"main":{"text":{"fontSize":66}}}}', // 4
+        "清晨的光", // 5
+        "@author: x", // 6
+        LONG, // 7
+        "***", // 8
+      ),
+      { textOverflowDetector: sizeLimitDetector({ [LONG]: 62 }) },
+    );
+    expect(report.fontSuggestions).toEqual([
+      expect.objectContaining({
+        setting: "content.main.text.fontSize",
+        slideOverrideLine: 4,
+        currentSize: 66,
+        fitSize: 62,
+      }),
+    ]);
+  });
+
   it("names textboxFontSize when the textbox has its own size", async () => {
     const report = await analyze(
       text(
