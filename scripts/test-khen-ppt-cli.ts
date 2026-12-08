@@ -824,9 +824,27 @@ async function runFontSuggestionSmoke() {
       `${name}: the fix does not write ${sizeIn}: ${suggestion.fix}`,
     );
 
+    // One point more, written where the fix wrote the size: on a new slide
+    // override that is the inserted line, directly above `insertAboveLine`.
+    const oneMore = (() => {
+      const sizeOneMore = `"fontSize":${fitSize + 1}}`;
+      if (suggestion.insertAboveLine === undefined) {
+        return fixed.replace(sizeIn, sizeOneMore);
+      }
+      const lines = fixed.split("\n");
+      const index = suggestion.insertAboveLine - 1;
+      assert(
+        lines[index]?.startsWith('{"$scope":"slide"') &&
+          lines[index].includes(sizeIn),
+        `${name}: no inserted slide override with ${sizeIn} above line ${suggestion.insertAboveLine}: ${lines[index]}`,
+      );
+      lines[index] = lines[index].replace(sizeIn, sizeOneMore);
+      return lines.join("\n");
+    })();
+
     for (const [size, text, shouldWarn] of [
       [fitSize, fixed, false],
-      [fitSize + 1, fixed.replace(sizeIn, `"fontSize":${fitSize + 1}}`), true],
+      [fitSize + 1, oneMore, true],
     ] as const) {
       const mainPath = path.join(outputDir, `font-${name}-${size}.txt`);
       await writeFile(mainPath, text);
