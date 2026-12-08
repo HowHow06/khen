@@ -143,6 +143,7 @@ describe("--filename", () => {
     "20240101 PNW",
     "Christmas (live)",
     "圣诞崇拜 2026",
+    "deck.pptx",
   ])("keeps %p as it is", (filename) => {
     expect(parseFilename(filename)).toBe(filename);
   });
@@ -161,6 +162,10 @@ describe("--filename", () => {
     ["deck\tname", /--filename/],
     ["deck\u0000", /--filename/],
     ["deck\u007f", /--filename/],
+    [".pptx", /--filename/],
+    ["  .PPTX", /--filename/],
+    ["..pptx", /--filename/],
+    ["...pptx", /--filename/],
   ])("rejects %p", (filename, message) => {
     expect(() => parseFilename(filename)).toThrow(message);
   });
@@ -174,6 +179,9 @@ describe("--filename", () => {
     );
     expect(() => parseFilename("..")).toThrow(
       'Invalid --filename "..": "." and ".." are not file names.',
+    );
+    expect(() => parseFilename(".pptx")).toThrow(
+      'Invalid --filename ".pptx": the name is empty once the ".pptx" ending is taken off.',
     );
     expect(() => parseFilename("a\tb")).toThrow(
       'Invalid --filename "a\\tb": the name contains a control character (such as a tab or a line break).',

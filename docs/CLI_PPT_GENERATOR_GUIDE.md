@@ -88,9 +88,9 @@ npx tsx scripts/khen-ppt.ts generate \
   --report /tmp/khen/generate-report.json
 ```
 
-This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx`. The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
+This writes `/tmp/khen/20240101 PNW.pptx`: the file is named exactly `<--filename>.pptx` (a `.pptx` ending in the value is not doubled: `--filename deck.pptx` writes `deck.pptx`). The file name prefix and suffix settings, such as the `(live)` suffix of the live presets, apply only to downloads from the web app. Without `--filename` the name is the deck settings line's `file.filename`, or `Sample Presentation`. The report's `outputs.pptx` is the path written.
 
-The name must be one plain file name: spaces, dots inside the name (`20261108_pnw_onsite.v2`), brackets and Chinese characters are fine. A `--filename` that is empty or only spaces, contains `/` or `\`, is `.` or `..`, or contains a control character (a tab or a line break) stops the CLI before anything is read, with `Invalid --filename "...": <reason>` on stderr and exit code `1`; put the folder in `--output`. The same rule applies to a non-empty `file.filename` in the deck settings line, which is then the error `INLINE_OVERRIDE_VALUE_INVALID` on that line (`check`, `analyze` and `generate` alike; `""` still means the default name).
+The name must be one plain file name: spaces, dots inside the name (`20261108_pnw_onsite.v2`), brackets and Chinese characters are fine. A `--filename` that is empty or only spaces, contains `/` or `\`, is `.` or `..` (also once a `.pptx` ending is taken off, so `.pptx` and `..pptx` are rejected), or contains a control character (a tab or a line break) stops the CLI before anything is read, with `Invalid --filename "...": <reason>` on stderr and exit code `1`; put the folder in `--output`. The same rule applies to a non-empty `file.filename` in the deck settings line, which is then the error `INLINE_OVERRIDE_VALUE_INVALID` on that line (`check`, `analyze` and `generate` alike; `""` still means the default name).
 
 ### `batch`
 

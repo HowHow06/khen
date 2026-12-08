@@ -178,7 +178,7 @@ Line one
     for (const filename of ["", "Christmas (live)", "20261108_pnw_onsite.v2", "圣诞崇拜"]) {
       expect(deckLine(filename)).toEqual([]);
     }
-    for (const filename of ["  ", ".", "..", "out/deck", "..\\deck", "a\tb"]) {
+    for (const filename of ["  ", ".", "..", "out/deck", "..\\deck", "a\tb", ".pptx", "..pptx"]) {
       expect(deckLine(filename)).toEqual([
         expect.objectContaining({
           type: "error",
