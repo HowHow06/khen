@@ -644,7 +644,7 @@ Use the preview grid when an agent needs visual feedback before creating the fin
 - Verify English songs ignore pinyin when an English preset is applied.
 - Locate the slide number that needs lyric edits.
 
-When `analyze` detects wrapped text, the preview grid marks affected slides with an amber outline and a badge: `WRAP` when text on the slide wraps (`TEXT_WRAP`), `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY` and no `TEXT_WRAP`). Accepted warnings are badged too. `TEXT_OVERLAP` gets no badge. The JSON report remains the source of truth for the exact line numbers.
+When `analyze` detects wrapped or overlapping text, the preview grid marks affected slides with an amber outline and one badge, for the worst problem on the slide: `OVERLAP` when text on the slide overlaps other text (`TEXT_OVERLAP`), else `WRAP` when text on the slide wraps (`TEXT_WRAP`), else `NEAR EDGE` when its text only comes near the edge of the content area (`TEXT_NEAR_BOUNDARY`). A slide with several kinds shows only the first of these. Accepted warnings are badged too. The JSON report remains the source of truth for the exact line numbers.
 
 To look closely at a few slides, add `--preview-slides` with their numbers (the `slide` of a warning). The image at the `--preview-grid` path then holds only those slides, enlarged, each labelled with its number and section, and with the same badges:
 
@@ -817,7 +817,7 @@ To fix a cover overlap, do both: split the title with a literal `\n` at a natura
 
 Tune `cover.main.coverTitlePositionY`, `cover.main.coverTitleFontSize`, `cover.secondary.coverTitlePositionY` and `cover.secondary.coverTitleFontSize` further if the warning stays. To fix a content overlap, split the lyric line into two physical lines; when the secondary text wrapped (`contentType: "secondary"`), shorten the translation or split the line at the same place in both files. If the overlap is acceptable, add `@khen-allow: TEXT_OVERLAP -- reason` below the song's title line.
 
-A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices` or give a slide a badge in the preview grid: that field lists slides with text that does not fit its box.
+A wrapped line that causes an overlap usually also has a `TEXT_WRAP` warning, which puts the slide in `overflowSlideIndices`. `TEXT_OVERLAP` itself does not add slides to `overflowSlideIndices`: that field lists slides with text that does not fit its box. The preview grid gives a slide with `TEXT_OVERLAP` the `OVERLAP` badge.
 
 ### Repair Loop For Long Titles And Cover Slides
 

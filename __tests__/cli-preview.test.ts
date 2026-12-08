@@ -30,13 +30,50 @@ describe("previewBadges", () => {
     });
   });
 
-  it("gives no badge to slides outside overflowSlideIndices", () => {
+  it("gives no badge to slides outside overflowSlideIndices without a TEXT_OVERLAP", () => {
+    const badges = previewBadges({
+      overflowSlideIndices: [],
+      warnings: [warning("ENGLISH_SONG_CHINESE_PRESET", 1)],
+      acknowledged: [],
+    });
+    expect(badges.size).toBe(0);
+  });
+
+  it("labels a slide with overlapping text OVERLAP, also when it is not in overflowSlideIndices", () => {
     const badges = previewBadges({
       overflowSlideIndices: [],
       warnings: [warning("TEXT_OVERLAP", 1)],
       acknowledged: [],
     });
-    expect(badges.size).toBe(0);
+    expect(Object.fromEntries(badges)).toEqual({ 1: "OVERLAP" });
+  });
+
+  it("shows one badge per slide: OVERLAP before WRAP before NEAR EDGE", () => {
+    const badges = previewBadges({
+      overflowSlideIndices: [2, 3, 4],
+      warnings: [
+        warning("TEXT_WRAP", 2),
+        warning("TEXT_OVERLAP", 2),
+        warning("TEXT_NEAR_BOUNDARY", 3),
+        warning("TEXT_OVERLAP", 3),
+        warning("TEXT_WRAP", 4),
+      ],
+      acknowledged: [],
+    });
+    expect(Object.fromEntries(badges)).toEqual({
+      2: "OVERLAP",
+      3: "OVERLAP",
+      4: "WRAP",
+    });
+  });
+
+  it("labels an acknowledged TEXT_OVERLAP as the other badges do: the badge shows what is on the slide", () => {
+    const badges = previewBadges({
+      overflowSlideIndices: [],
+      warnings: [],
+      acknowledged: [warning("TEXT_OVERLAP", 6)],
+    });
+    expect(Object.fromEntries(badges)).toEqual({ 6: "OVERLAP" });
   });
 
   it("falls back to WRAP for a flagged slide without a warning naming it", () => {
