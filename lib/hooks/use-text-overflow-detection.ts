@@ -1,6 +1,7 @@
 "use client";
 
 import { CONTENT_BOUNDS_WARNING_THRESHOLD } from "@/lib/constant/content-bounds";
+import { DEFAULT_TEXTBOX_SIDE_INSET_PT } from "@/lib/constant/textbox-inset";
 import { InternalPresentation } from "@/lib/react-pptx-preview/normalizer";
 import {
   calculatePercentage,
@@ -159,16 +160,14 @@ export const useTextOverflowDetection = ({
             measurer.style.lineHeight = `${pointsToPx(lineSpacing)}px`;
           }
 
-          // Apply margin/padding from the text object style
-          if (baseStyle.margin !== undefined) {
-            if (Array.isArray(baseStyle.margin)) {
-              measurer.style.padding = (baseStyle.margin as number[])
-                .map((m) => `${pointsToPx(m)}px`)
-                .join(" ");
-            } else {
-              measurer.style.padding = `0 ${pointsToPx(baseStyle.margin as number)}px`;
-            }
-          }
+          // The text box's insets narrow the width the text wraps at
+          const margin = baseStyle.margin ?? DEFAULT_TEXTBOX_SIDE_INSET_PT;
+          measurer.style.boxSizing = "border-box";
+          measurer.style.padding = Array.isArray(margin)
+            ? margin.map((m) => `${pointsToPx(m)}px`).join(" ")
+            : `0 ${pointsToPx(margin)}px`;
+          measurer.style.paddingTop = "0";
+          measurer.style.paddingBottom = "0";
 
           measurer.textContent = part.text;
           container.appendChild(measurer);
@@ -180,6 +179,8 @@ export const useTextOverflowDetection = ({
           // three between phrases), so the single-line width must count them too.
           singleLineMeasurer.style.whiteSpace = "pre";
           singleLineMeasurer.style.width = "auto";
+          // The width of the text alone, for the content boundary.
+          singleLineMeasurer.style.padding = "0";
           singleLineMeasurer.textContent = part.text;
           container.appendChild(singleLineMeasurer);
 

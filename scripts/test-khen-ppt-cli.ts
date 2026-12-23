@@ -326,6 +326,38 @@ async function runMergedLineWrapSmoke() {
 }
 
 /**
+ * PowerPoint wraps inside the text box's 0.1in side insets. At 56pt line 7
+ * is narrower than the 10in box but wider than the 9.8in inside the insets,
+ * so PowerPoint breaks it after 降; the check must say so.
+ */
+async function runTextboxInsetWrapSmoke() {
+  const reportPath = path.join(outputDir, "wrap-textbox-inset-report.json");
+  await runCli([
+    "analyze",
+    "--main",
+    "__tests__/fixtures/cli/wrap-textbox-inset.txt",
+    "--preset",
+    "Default Onsite Chinese",
+    "--auto-pinyin",
+    "--report",
+    reportPath,
+    "--json",
+  ]);
+  const report = await readJson<CliReport>(reportPath);
+  assertOverflowWarningsComplete(report, "wrap-textbox-inset");
+  assert(
+    fontWarnings(report).length === 1 &&
+      hasTextWrapWarning(report, {
+        lineNumber: 7,
+        contentType: "main",
+        slideIndex: 2,
+        text: "耶稣基督我们的神 今日降生",
+      }),
+    `Expected one TEXT_WRAP, for line 7 on slide 2, but got:\n${JSON.stringify(report.warnings, null, 2)}`,
+  );
+}
+
+/**
  * Auto pinyin separates phrases with three spaces, and the slide shows all
  * three. The single-line width must count them: this pinyin line fills the
  * live lyric bar from edge to edge, although with the spaces collapsed it
@@ -934,6 +966,7 @@ async function main() {
   await runAnalyzeSmoke();
   await runTextOverlapSmoke();
   await runMergedLineWrapSmoke();
+  await runTextboxInsetWrapSmoke();
   await runPinyinSpacingNearBoundarySmoke();
   await runHintingIndependentWidthSmoke();
   await runBundledCandaraFontCssSmoke();

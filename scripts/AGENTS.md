@@ -354,9 +354,12 @@ Other limitations:
   `parseInt`). The wrap check still uses the browser's `normal` line height
   when no `lineSpacing` is set; it compares heights, so this does not matter
   for wrapping.
-- PowerPoint's default text box insets (0.1in left and right, 0.05in top and
-  bottom; the PPTX sets no `lIns`/`rIns`) are not modelled: text is measured
-  across the full box width, so PowerPoint can wrap a line slightly earlier.
+- PowerPoint's default side insets (0.1in left and right; the PPTX sets no
+  `lIns`/`rIns`) are applied by the CLI and web overflow checks and by both
+  previews, from `DEFAULT_TEXTBOX_SIDE_INSET_PT` in
+  `lib/constant/textbox-inset.ts`; keep them in step. `TEXT_NEAR_BOUNDARY`
+  compares the width of the text alone. The top and bottom insets (0.05in)
+  are not modelled; they do not affect wrapping.
 - `batch` runs every variant on the same input. Deck and song JSON in the file
   (for example `presetChosen`) apply to every variant, so a live variant of an
   onsite file can keep onsite settings. Use `derive-live` to make a live file.

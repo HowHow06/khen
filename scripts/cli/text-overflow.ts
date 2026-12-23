@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import type { Page } from "playwright";
 import { CONTENT_BOUNDS_WARNING_THRESHOLD } from "../../lib/constant/content-bounds";
+import { DEFAULT_TEXTBOX_SIDE_INSET_PT } from "../../lib/constant/textbox-inset";
 import type { InternalPresentation } from "../../lib/react-pptx-preview/normalizer";
 import type { LineToSlideMapping } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
 import { LineType } from "../../lib/utils/ppt-generator/line-to-slide-mapper";
@@ -44,7 +45,7 @@ type BrowserDetectionResult = {
  * preview grid (scripts/preview-image-generator.ts), except where noted in
  * scripts/AGENTS.md.
  */
-const browserHelpers = `({ layout, measurementSlideWidth, pointsToInches }) => {
+const browserHelpers = `({ layout, measurementSlideWidth, pointsToInches, defaultSideInsetPt }) => {
   const layoutToInches = (layout) => {
     switch (layout) {
       case "16x10":
@@ -82,6 +83,13 @@ const browserHelpers = `({ layout, measurementSlideWidth, pointsToInches }) => {
       lineSpacingMultiple: pick("lineSpacingMultiple"),
     };
   };
+  /** The box's insets as CSS padding: its margin, else PowerPoint's default side insets. */
+  const boxPadding = (style) => {
+    const margin = style.margin ?? defaultSideInsetPt;
+    return Array.isArray(margin)
+      ? margin.map((value) => pointsToPx(value) + "px").join(" ")
+      : "0 " + pointsToPx(margin) + "px";
+  };
   const fontShorthand = (style) =>
     (style.italic ? "italic " : "") +
     (style.bold ? "bold " : "") +
@@ -114,6 +122,7 @@ const browserHelpers = `({ layout, measurementSlideWidth, pointsToInches }) => {
     pointsToPx,
     calculatePercentage,
     partStyle,
+    boxPadding,
     fontShorthand,
     textObjectsOf,
     loadFonts,
@@ -137,6 +146,7 @@ const browserInkCollector = `({
     pointsToPx,
     calculatePercentage,
     partStyle,
+    boxPadding,
     fontShorthand,
     textObjectsOf,
   } = window.khenMeasure;
@@ -182,11 +192,7 @@ const browserInkCollector = `({
       inner.style.width = "100%";
       inner.style.textAlign = base.align || "left";
       inner.style.fontSize = "0";
-      if (base.margin !== undefined) {
-        inner.style.padding = Array.isArray(base.margin)
-          ? base.margin.map((margin) => pointsToPx(margin) + "px").join(" ")
-          : "0 " + pointsToPx(base.margin) + "px";
-      }
+      inner.style.padding = boxPadding(base);
 
       const spans = [];
       object.text.forEach((part, partIndex) => {
@@ -294,7 +300,8 @@ const browserDetector = `({
   contentWidthPxBySlideIdx,
   contentBoundsThreshold,
 }) => {
-  const { dimensions, pointsToPx, calculatePercentage, partStyle } = window.khenMeasure;
+  const { dimensions, pointsToPx, calculatePercentage, partStyle, boxPadding } =
+    window.khenMeasure;
   const root = document.getElementById("overflow-root");
   if (!root) {
     return { warnings: [], overflowSlideIndices: [] };
@@ -401,16 +408,10 @@ const browserDetector = `({
         if (lineSpacing) {
           measurer.style.lineHeight = pointsToPx(lineSpacing) + "px";
         }
-        if (baseStyle.margin !== undefined) {
-          if (Array.isArray(baseStyle.margin)) {
-            measurer.style.padding = baseStyle.margin
-              .map((margin) => pointsToPx(margin) + "px")
-              .join(" ");
-          } else {
-            measurer.style.padding =
-              "0 " + pointsToPx(baseStyle.margin) + "px";
-          }
-        }
+        measurer.style.boxSizing = "border-box";
+        measurer.style.padding = boxPadding(baseStyle);
+        measurer.style.paddingTop = "0";
+        measurer.style.paddingBottom = "0";
 
         measurer.textContent = part.text;
         root.appendChild(measurer);
@@ -421,6 +422,8 @@ const browserDetector = `({
         // three between phrases), so the single-line width must count them too.
         singleLineMeasurer.style.whiteSpace = "pre";
         singleLineMeasurer.style.width = "auto";
+        // The width of the text alone, for the content boundary.
+        singleLineMeasurer.style.padding = "0";
         singleLineMeasurer.textContent = part.text;
         root.appendChild(singleLineMeasurer);
 
@@ -620,6 +623,7 @@ async function detectInPage(
     layout: previewConfig.layout,
     measurementSlideWidth: MEASUREMENT_SLIDE_WIDTH,
     pointsToInches: POINTS_TO_INCHES,
+    defaultSideInsetPt: DEFAULT_TEXTBOX_SIDE_INSET_PT,
   });
   await page.evaluate(
     `(async () => {
