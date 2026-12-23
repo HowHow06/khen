@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 import path from "path";
 import fs from "fs/promises";
 import { fileURLToPath, pathToFileURL } from "url";
+import { DEFAULT_TEXTBOX_SIDE_INSET_PT } from "../lib/constant/textbox-inset";
 
 // Get the project root directory (where public folder is located)
 const __filename = fileURLToPath(import.meta.url);
@@ -345,6 +346,8 @@ function renderTextObject(
   const innerStyles = [
     containerStyleCSS,
     "width: 100%",
+    // Wrap where PowerPoint does, inside the text box's side insets
+    `padding: 0 ${pointsToPx(DEFAULT_TEXTBOX_SIDE_INSET_PT, dimensions, slideWidth)}px`,
     "line-height: 1.2", // Consistent line height
     `text-align: ${textAlign}`,
   ]

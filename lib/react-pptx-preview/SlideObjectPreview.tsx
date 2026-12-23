@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_TEXTBOX_SIDE_INSET_PT } from "@/lib/constant/textbox-inset";
 import type {
   InternalShape,
   InternalSlideObject,
@@ -306,7 +307,14 @@ export const SlideObjectPreview = ({
       {object.kind === "text" ? (
         <div
           style={{
-            ...getTextStyleForPart(object.style, dimensions, slideWidth),
+            ...getTextStyleForPart(
+              {
+                ...object.style,
+                margin: object.style.margin ?? DEFAULT_TEXTBOX_SIDE_INSET_PT,
+              },
+              dimensions,
+              slideWidth,
+            ),
             height: "100%",
             display: "flex",
             textAlign: object.style.align,

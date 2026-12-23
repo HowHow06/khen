@@ -1,0 +1,8 @@
+{"general":{"useDifferentSettingForEachSection":true,"presetChosen":"onsiteChinesePreset"}}
+---- 测试
+{"general":{"useMainSectionSettings":false,"presetChosen":"onsiteChinesePreset"},"content":{"main":{"text":{"fontSize":56}}}}
+# 测试 ## Test
+--- Verse
+合利路亚 祂是和平君王
+耶稣基督我们的神 今日降生
+***
