@@ -2,6 +2,9 @@
 const nextConfig = {
   output: "export",
   images: { unoptimized: true },
+  // Keep `next dev` from writing its own instructions into AGENTS.md
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Security headers
   async headers() {
     return [
