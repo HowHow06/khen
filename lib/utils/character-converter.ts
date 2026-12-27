@@ -8,7 +8,9 @@ const customTraditionalToSimplifiedDict: [string, string][] = [
 
 export function convertToSimplified(text: string) {
   const converter = OpenCC.Converter({ from: "tw", to: "cn" });
-  const convertedText = converter(text);
+  // OpenCC reads a lone 么 as the Traditional form of 幺 (yāo), but in lyrics it
+  // is the Simplified 麼 (me), so only the text around it is converted.
+  const convertedText = text.split("么").map(converter).join("么");
   const customConverter = OpenCC.CustomConverter(
     customTraditionalToSimplifiedDict,
   );
